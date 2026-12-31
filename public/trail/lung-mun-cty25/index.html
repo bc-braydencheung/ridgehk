@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>龍門郊遊徑（川龍至城門菠蘿壩） 3D 地形預覽、出發時間模擬與深度攻略 | 山脊誌 RidgeHK</title>
+  <meta name="description" content="龍門郊遊徑（川龍至城門菠蘿壩）（川龍至菠蘿壩）：全長 5 公里、總爬升 113 米。附 3D 地形飛越、互動海拔剖面、天文台日落出發模擬器與原創交通攻略。"/>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23173b2d'/%3E%3Cpath d='M5 24l8-14 5 8 4-5 5 11H5z' fill='none' stroke='%23f6f5f0' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../../assets/styles.css"/>
+  
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet"/>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+</head>
+<body>
+  <div class="weather-bar" role="region" aria-label="即時香港行山天氣">
+    <div class="container weather-bar-inner">
+      <div class="weather-pill-group" id="weather-status">
+        <span><i class="weather-dot"></i>正在載入香港天文台即時天氣及今日日落時間…</span>
+      </div>
+      <span class="weather-src">即時數據：香港天文台開放數據</span>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../../">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 19l6-11 4 6 3-4 5 9H3z"/>
+            <path d="M3 19h18"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">山脊誌</span>
+          <span class="brand-sub">RIDGE HK</span>
+        </span>
+      </a>
+
+      <button class="menu-btn" id="menu-btn" type="button" aria-label="開啟導覽選單" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+
+      <nav class="nav-links" id="nav-links" aria-label="主導覽">
+        <a href="../../" class="">首頁</a>
+        <a href="../../trails/" class="active">30 條精選路線</a>
+        <a href="../../guides/" class="">行山專欄</a>
+        <a href="../../about/" class="">關於本站</a>
+        <a href="../../passport/" class="nav-passport ">山徑護照</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <nav class="breadcrumb" aria-label="麵包屑導覽">
+        <a href="../../">首頁</a><span>/</span>
+        <a href="../../trails/">精選路線</a><span>/</span>
+        <span>龍門郊遊徑（川龍至城門菠蘿壩）</span>
+      </nav>
+
+      <div class="trail-hero-bar">
+        <div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <span class="badge badge-region">新界西區</span>
+            <span class="badge badge-orange">費力</span>
+            <span class="badge badge-amber">郊遊徑</span>
+          </div>
+          <h1>龍門郊遊徑（川龍至城門菠蘿壩）</h1>
+          <p style="margin:0;color:var(--ink-soft);">川龍村飲完早茶起步，穿越城門峽谷奇石與密林山徑直抵城門水塘菠蘿壩</p>
+        </div>
+        <button id="passport-checkin-btn" type="button" class="btn btn-primary">+ 打卡加入香港山徑護照</button>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-card"><strong>5 km</strong><span>漁護署官方長度</span></div>
+        <div class="kpi-card"><strong>+113 m</strong><span>累計爬升（DEM）</span></div>
+        <div class="kpi-card"><strong>-226 m</strong><span>累計下降（DEM）</span></div>
+        <div class="kpi-card"><strong>402 m</strong><span>路線最高點</span></div>
+        <div class="kpi-card"><strong>37%</strong><span>最斜局部坡度（約 4.2km）</span></div>
+      </div>
+
+      <section class="interactive-stage" aria-label="互動 3D 地形與出發模擬器">
+        <div class="map-panel">
+          <div class="map-toolbar">
+            <div class="map-controls-left">
+              <button type="button" class="tool-btn fly-btn" id="btn-fly">▶ 3D 飛越路線</button>
+            </div>
+            <div class="map-controls-right">
+              <button type="button" class="tool-btn active" id="btn-view-3d">3D 地形</button>
+              <button type="button" class="tool-btn" id="btn-view-2d">2D 等高線</button>
+              <button type="button" class="tool-btn" id="btn-view-sat">衛星航拍</button>
+            </div>
+          </div>
+
+          <div class="map-wrap">
+            <div id="trail-map"></div>
+            <div class="map-hud" aria-live="polite">
+              <div><span>目前位置</span><strong id="hud-dist">0.00 km</strong></div>
+              <div><span>即時海拔</span><strong id="hud-elev">-- m</strong></div>
+              <div><span>局部坡度</span><strong id="hud-grad">0%</strong></div>
+            </div>
+            <div class="landsd-credit">© 香港特別行政區政府地政總署版權所有 · 路徑：漁護署／CSDI</div>
+          </div>
+
+          <div class="profile-box">
+            <div class="profile-head">
+              <strong>互動海拔剖面圖（紅段為 ≥20% 陡坡）</strong>
+              <span class="profile-hint">手指／滑鼠左右拖動，地圖標記即時連動</span>
+            </div>
+            <div class="profile-svg-wrap" id="elevation-profile"></div>
+          </div>
+        </div>
+
+        <aside class="sim-panel" aria-label="幾點出發最啱實時模擬器">
+          <h2>幾點出發最啱？</h2>
+          <p class="sim-sub">自動對照今日香港天文台日落時間與氣溫，評估天黑風險與帶水量。</p>
+
+          <div class="sim-field">
+            <div class="sim-field-head"><label for="sim-start">預計起步時間</label><output id="out-start">09:30</output></div>
+            <input id="sim-start" type="range" min="360" max="960" step="15" value="570"/>
+          </div>
+
+          <div class="sim-field">
+            <div class="sim-field-head"><label>個人步速</label></div>
+            <div class="pill-row">
+              <button type="button" class="pill-btn pace-btn" data-mult="1.25">新手慢行</button>
+              <button type="button" class="pill-btn pace-btn active" data-mult="1.0">一般行友</button>
+              <button type="button" class="pill-btn pace-btn" data-mult="0.8">快腳操山</button>
+            </div>
+          </div>
+
+          <div class="sim-field">
+            <div class="sim-field-head"><label for="sim-rest">影相與休息總時間</label><output id="out-rest">30 分鐘</output></div>
+            <input id="sim-rest" type="range" min="0" max="120" step="10" value="30"/>
+          </div>
+
+          <div class="sim-field">
+            <div class="sim-field-head"><label for="sim-temp">氣溫（自動載入天文台）</label><output id="out-temp">22°C</output></div>
+            <input id="sim-temp" type="range" min="8" max="36" step="1" value="22"/>
+          </div>
+
+          <div class="timeline-bar" aria-hidden="true">
+            <div class="timeline-hike" id="tl-hike"></div>
+            <div class="timeline-sunset" id="tl-sunset" title="今日日落"></div>
+          </div>
+          <div class="timeline-labels">
+            <span>06:00</span>
+            <span id="sim-sunset-label">今日日落 17:50</span>
+            <span>21:00</span>
+          </div>
+
+          <div class="sim-status ok" id="sim-status" role="status"></div>
+
+          <div class="sim-metrics">
+            <div class="sim-metric"><strong id="sim-finish">--:--</strong><span>預計抵達終點</span></div>
+            <div class="sim-metric"><strong id="sim-duration">--</strong><span>預計總需時</span></div>
+            <div class="sim-metric"><strong id="sim-water">--</strong><span>建議最少飲水量</span></div>
+            <div class="sim-metric"><strong>低（多樹蔭）</strong><span>路線暴曬程度</span></div>
+          </div>
+
+          <strong style="font-size:0.86rem;color:var(--pine);">動態裝備核對清單（紅底為重點建議）</strong>
+          <ul class="gear-list" id="sim-gear"></ul>
+        </aside>
+      </section>
+
+      <section class="editorial-layout">
+        <article class="article-body">
+          <h2>路線速查表與交通接駁</h2>
+          <table class="info-table">
+            <tbody>
+              <tr><th style="width:120px;">起點交通</th><td>荃灣西站／荃灣站乘九巴 51 號或川龍街乘紅色小巴 80 號至「川龍」下車起步。</td></tr>
+              <tr><th>終點交通</th><td>終點城門水塘菠蘿壩乘專線小巴 82 號返回荃灣兆和街。</td></tr>
+              <tr><th>即時到站預報</th><td><div class="enroute-links"><a class="enroute-link" href="https://enroutehk.com/route/51/" target="_blank" rel="noopener"><span>查 51 號即時到站</span><span class="enroute-tag">在途 EnRoute ↗</span></a><a class="enroute-link" href="https://enroutehk.com/route/82/" target="_blank" rel="noopener"><span>查 82 號即時到站</span><span class="enroute-tag">在途 EnRoute ↗</span></a></div></td></tr>
+              <tr><th>補給與公廁</th><td>起點川龍村有著名茶樓（端記、彩龍）及士多；中途 5 公里山徑無商店；終點菠蘿壩有汽水機及公廁。</td></tr>
+              <tr><th>中途撤退點</th><td>初段可折返川龍；後段接近城門林道可隨時沿車路出菠蘿壩。</td></tr>
+            </tbody>
+          </table>
+
+          
+    <h2 id="sec-1">路線總覽與川龍文化配搭</h2>
+    <p>龍門郊遊徑全長約 5 公里，連接大帽山南麓的川龍村與城門水塘菠蘿壩，高程模型顯示最高點約 402 米、累計爬升約 113 米、下降約 226 米，屬於「由高向低走為主」的舒適林蔭路線。</p><p>不少香港行友週末最愛的玩法，是先乘 51 號巴士到川龍村體驗傳統自助茶樓點心與山水西洋菜，再沿龍門郊遊徑穿過林蔭溪谷、跨過小橋流水緩步落城門水塘，既輕鬆又有濃濃本地生活氣息。</p>
+    <h2 id="sec-2">路況與防猴提示</h2>
+    <p>中段約 4.2 公里附近有一段較斜的泥石下行路，雨後容易積水濕滑。抵達城門水塘菠蘿壩一帶時偶有野生獼猴聚集，記得把食物收進背囊，切勿外露膠袋。</p>
+
+          <h2>資料來源與更新說明</h2>
+          <p>本頁路線幾何座標、起終點與官方長度資料取自香港特別行政區政府漁農自然護理署經 CSDI 空間數據共享平台發布之公開數據；地形底圖與衛星圖層由香港特別行政區政府地政總署開放地圖 API 提供；海拔剖面按公開數碼高程模型採樣計算，實際山徑或因工程、天氣或山泥傾瀉有所改動，出發前請留意漁護署及天文台最新公布。</p>
+        </article>
+
+        <aside>
+          <div class="sidebar-card">
+            <h3>本文目錄</h3>
+            <ul class="toc-list"><li><a href="#sec-1">1. 路線總覽與川龍文化配搭</a></li><li><a href="#sec-2">2. 路況與防猴提示</a></li></ul>
+          </div>
+
+          <div class="sidebar-card">
+            <h3>路線三大亮點</h3>
+            <ul class="toc-list">
+              <li>• 川龍村歎西洋菜早茶後起步</li><li>• 樹蔭充足、遠眺大帽山南坡</li><li>• 終點城門水塘菠蘿壩交通極便</li>
+            </ul>
+          </div>
+
+          <div class="sidebar-card">
+            <h3>其他精選路線</h3>
+            <ul class="toc-list"><li><a href="../dragon-back-hk8/">港島徑第八段（龍脊）（8.5km · +273m）</a></li><li><a href="../lion-rock-mc5/">麥理浩徑第五段（獅子山）（10.6km · +545m）</a></li><li><a href="../sunset-peak-lt2/">鳳凰徑第二段（大東山）（6.5km · +655m）</a></li></ul>
+          </div>
+        </aside>
+      </section>
+    </div>
+    </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h4>山脊誌 RidgeHK</h4>
+          <p>香港獨立開發者維護的免費山野數據互動誌，結合官方郊野公園路線、地形高程模型與原創實戰文字攻略，協助行友更安全、有準備地探索香港山嶺。</p>
+        </div>
+        <div>
+          <h4>探索內容</h4>
+          <ul class="footer-links">
+            <li><a href="../../#matcher">30 秒今日去邊行？</a></li>
+            <li><a href="../../trails/">30 條香港遠足路線誌</a></li>
+            <li><a href="../../passport/">香港山徑征服護照</a></li>
+            <li><a href="../../guides/">10 篇行山安全與科學專欄</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>網站資訊</h4>
+          <ul class="footer-links">
+            <li><a href="../../about/">關於山脊誌</a></li>
+            <li><a href="../../sources/">官方數據來源與鳴謝</a></li>
+            <li><a href="../../disclaimer/">行山安全免責聲明</a></li>
+            <li><a href="../../privacy/">私隱政策</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 山脊誌 RidgeHK · 免費開放使用</span>
+        <span>路線與地形底圖資料來源：香港特別行政區政府（漁農自然護理署、地政總署、香港天文台）及 CSDI 空間數據共享平台</span>
+      </div>
+    </div>
+  </footer>
+
+  
+  <script src="../../assets/app.js"></script>
+  <script>window.RIDGE_TRAIL = {"id":"cty_25","slug":"lung-mun-cty25","displayTitle":"龍門郊遊徑（川龍至城門菠蘿壩）","baseHours":2.5,"ascentM":113,"descentM":226,"maxElevM":402,"exposure":"low","bbox":[114.11836,22.3867,114.14449,22.39483],"center":[114.13142,22.39076],"profile":[{"d":0,"e":362,"lon":114.11836,"lat":22.390139},{"d":0.05,"e":359,"lon":114.118493,"lat":22.390581},{"d":0.1,"e":357,"lon":114.118643,"lat":22.390995},{"d":0.15,"e":352,"lon":114.119084,"lat":22.391218},{"d":0.2,"e":346,"lon":114.119414,"lat":22.391568},{"d":0.25,"e":344,"lon":114.119739,"lat":22.391894},{"d":0.3,"e":340,"lon":114.120079,"lat":22.392172},{"d":0.35,"e":338,"lon":114.120382,"lat":22.392501},{"d":0.4,"e":340,"lon":114.120883,"lat":22.392455},{"d":0.44,"e":338,"lon":114.120699,"lat":22.392766},{"d":0.48,"e":333,"lon":114.12065,"lat":22.393164},{"d":0.53,"e":330,"lon":114.121131,"lat":22.39325},{"d":0.58,"e":326,"lon":114.121419,"lat":22.393634},{"d":0.63,"e":320,"lon":114.121708,"lat":22.393932},{"d":0.68,"e":321,"lon":114.122165,"lat":22.39373},{"d":0.72,"e":323,"lon":114.12248,"lat":22.393931},{"d":0.77,"e":327,"lon":114.122592,"lat":22.394388},{"d":0.82,"e":330,"lon":114.122732,"lat":22.394828},{"d":0.86,"e":331,"lon":114.123074,"lat":22.394833},{"d":0.91,"e":330,"lon":114.12352,"lat":22.394748},{"d":0.96,"e":329,"lon":114.123758,"lat":22.394358},{"d":1.01,"e":328,"lon":114.123885,"lat":22.393911},{"d":1.05,"e":328,"lon":114.124108,"lat":22.393582},{"d":1.1,"e":326,"lon":114.124578,"lat":22.393697},{"d":1.13,"e":324,"lon":114.124798,"lat":22.393493},{"d":1.18,"e":323,"lon":114.124385,"lat":22.393238},{"d":1.23,"e":322,"lon":114.124422,"lat":22.392818},{"d":1.28,"e":320,"lon":114.124702,"lat":22.392427},{"d":1.33,"e":319,"lon":114.125018,"lat":22.392064},{"d":1.39,"e":319,"lon":114.125291,"lat":22.391669},{"d":1.43,"e":320,"lon":114.12559,"lat":22.391342},{"d":1.48,"e":320,"lon":114.125968,"lat":22.39111},{"d":1.53,"e":318,"lon":114.126447,"lat":22.391172},{"d":1.58,"e":321,"lon":114.126926,"lat":22.391108},{"d":1.62,"e":327,"lon":114.126883,"lat":22.390749},{"d":1.67,"e":329,"lon":114.126781,"lat":22.39031},{"d":1.72,"e":330,"lon":114.126656,"lat":22.389888},{"d":1.77,"e":332,"lon":114.12707,"lat":22.389712},{"d":1.82,"e":336,"lon":114.127458,"lat":22.38941},{"d":1.87,"e":331,"lon":114.127859,"lat":22.389132},{"d":1.92,"e":332,"lon":114.128351,"lat":22.389132},{"d":1.97,"e":333,"lon":114.128377,"lat":22.388701},{"d":2.01,"e":336,"lon":114.128743,"lat":22.388599},{"d":2.06,"e":339,"lon":114.129203,"lat":22.388453},{"d":2.11,"e":346,"lon":114.129692,"lat":22.388536},{"d":2.14,"e":350,"lon":114.130007,"lat":22.388391},{"d":2.19,"e":356,"lon":114.130114,"lat":22.38795},{"d":2.23,"e":357,"lon":114.130416,"lat":22.387837},{"d":2.27,"e":358,"lon":114.130821,"lat":22.387831},{"d":2.31,"e":358,"lon":114.13117,"lat":22.387769},{"d":2.33,"e":358,"lon":114.131383,"lat":22.387915},{"d":2.38,"e":359,"lon":114.131786,"lat":22.387838},{"d":2.42,"e":360,"lon":114.132097,"lat":22.388157},{"d":2.47,"e":361,"lon":114.132057,"lat":22.388567},{"d":2.5,"e":362,"lon":114.132302,"lat":22.38875},{"d":2.55,"e":364,"lon":114.132603,"lat":22.389104},{"d":2.6,"e":362,"lon":114.133025,"lat":22.389191},{"d":2.63,"e":361,"lon":114.133328,"lat":22.389183},{"d":2.68,"e":358,"lon":114.133752,"lat":22.388975},{"d":2.72,"e":360,"lon":114.13415,"lat":22.389135},{"d":2.74,"e":362,"lon":114.134328,"lat":22.389066},{"d":2.79,"e":367,"lon":114.134281,"lat":22.389524},{"d":2.84,"e":371,"lon":114.134384,"lat":22.389943},{"d":2.89,"e":376,"lon":114.134817,"lat":22.390184},{"d":2.93,"e":377,"lon":114.134856,"lat":22.390566},{"d":2.99,"e":377,"lon":114.135327,"lat":22.390683},{"d":3.04,"e":376,"lon":114.135829,"lat":22.390743},{"d":3.08,"e":373,"lon":114.136,"lat":22.391139},{"d":3.13,"e":373,"lon":114.136197,"lat":22.391522},{"d":3.17,"e":373,"lon":114.136578,"lat":22.391659},{"d":3.22,"e":376,"lon":114.136468,"lat":22.392091},{"d":3.27,"e":377,"lon":114.136902,"lat":22.392137},{"d":3.31,"e":382,"lon":114.137222,"lat":22.392313},{"d":3.34,"e":386,"lon":114.137553,"lat":22.392285},{"d":3.39,"e":390,"lon":114.138023,"lat":22.392179},{"d":3.44,"e":395,"lon":114.138473,"lat":22.3921},{"d":3.49,"e":400,"lon":114.138738,"lat":22.391736},{"d":3.54,"e":402,"lon":114.139221,"lat":22.391777},{"d":3.59,"e":402,"lon":114.139661,"lat":22.39157},{"d":3.64,"e":399,"lon":114.140108,"lat":22.391375},{"d":3.69,"e":392,"lon":114.140142,"lat":22.390925},{"d":3.74,"e":387,"lon":114.140289,"lat":22.39048},{"d":3.79,"e":381,"lon":114.140378,"lat":22.39002},{"d":3.84,"e":375,"lon":114.140399,"lat":22.389558},{"d":3.89,"e":369,"lon":114.14056,"lat":22.389116},{"d":3.95,"e":364,"lon":114.140778,"lat":22.388697},{"d":4,"e":356,"lon":114.141243,"lat":22.388575},{"d":4.04,"e":346,"lon":114.141534,"lat":22.388236},{"d":4.1,"e":337,"lon":114.141695,"lat":22.387795},{"d":4.15,"e":326,"lon":114.14213,"lat":22.387591},{"d":4.2,"e":316,"lon":114.142626,"lat":22.387559},{"d":4.24,"e":300,"lon":114.143041,"lat":22.387572},{"d":4.29,"e":284,"lon":114.143519,"lat":22.387512},{"d":4.33,"e":268,"lon":114.143766,"lat":22.387185},{"d":4.38,"e":259,"lon":114.144029,"lat":22.386812},{"d":4.43,"e":249,"lon":114.144487,"lat":22.386696}]};</script><script src="../../assets/trail.js"></script>
+</body>
+</html>

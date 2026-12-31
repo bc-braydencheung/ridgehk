@@ -1,4 +1,9 @@
-export const TRAILS_EDITORIAL = {
+import { TRAILS_HK_KLN } from './trails-hk-kln.mjs';
+import { TRAILS_SK_LANTAU } from './trails-sk-lantau.mjs';
+import { TRAILS_NT } from './trails-nt.mjs';
+import { GUIDES_EXTRA } from './guides-extra.mjs';
+
+const TRAILS_BASE = {
   hk_8: {
     slug: 'dragon-back-hk8',
     displayTitle: '港島徑第八段（龍脊）',
@@ -238,7 +243,14 @@ export const TRAILS_EDITORIAL = {
   }
 };
 
-export const GUIDES_EDITORIAL = [
+export const TRAILS_EDITORIAL = {
+  ...TRAILS_BASE,
+  ...TRAILS_HK_KLN,
+  ...TRAILS_SK_LANTAU,
+  ...TRAILS_NT,
+};
+
+const GUIDES_BASE = [
   {
     slug: 'hk-hiking-hydration-heat',
     title: '香港行山補水與防中暑實戰指南：幾度要帶幾多水？',
@@ -300,3 +312,5 @@ export const GUIDES_EDITORIAL = [
     ]
   }
 ];
+
+export const GUIDES_EDITORIAL = [...GUIDES_BASE, ...GUIDES_EXTRA];

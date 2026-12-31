@@ -129,8 +129,9 @@
   function updateBannerCount() {
     const el = document.getElementById('home-passport-count');
     if (!el) return;
+    const total = Number(el.dataset.total) || 53;
     const done = window.RidgeStore.getDone();
-    el.textContent = done.size ? `你已打卡 ${done.size} / 45 條山徑` : '免登入・本機即時記錄 45 條官方山徑';
+    el.textContent = done.size ? `你已打卡 ${done.size} / ${total} 條山徑` : `免登入・本機即時記錄 ${total} 條官方山徑`;
   }
   updateBannerCount();
   window.addEventListener('ridge:passport-change', updateBannerCount);

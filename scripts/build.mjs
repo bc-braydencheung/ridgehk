@@ -65,6 +65,7 @@ function layout({ title, description, activeNav = '', depth = 0, extraHead = '',
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>${esc(title)} | 山脊誌 RidgeHK</title>
   <meta name="description" content="${esc(description)}"/>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23173b2d'/%3E%3Cpath d='M5 24l8-14 5 8 4-5 5 11H5z' fill='none' stroke='%23f6f5f0' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet"/>
@@ -102,8 +103,8 @@ function layout({ title, description, activeNav = '', depth = 0, extraHead = '',
 
       <nav class="nav-links" id="nav-links" aria-label="主導覽">
         <a href="${prefix}/" class="${activeNav === 'home' ? 'active' : ''}">首頁</a>
-        <a href="${prefix}/#trails" class="${activeNav === 'trail' ? 'active' : ''}">精選路線</a>
-        <a href="${prefix}/#guides" class="${activeNav === 'guide' ? 'active' : ''}">行山專欄</a>
+        <a href="${prefix}/trails/" class="${activeNav === 'trail' ? 'active' : ''}">30 條精選路線</a>
+        <a href="${prefix}/guides/" class="${activeNav === 'guide' ? 'active' : ''}">行山專欄</a>
         <a href="${prefix}/about/" class="${activeNav === 'about' ? 'active' : ''}">關於本站</a>
         <a href="${prefix}/passport/" class="nav-passport ${activeNav === 'passport' ? 'active' : ''}">山徑護照</a>
       </nav>
@@ -123,9 +124,9 @@ function layout({ title, description, activeNav = '', depth = 0, extraHead = '',
           <h4>探索內容</h4>
           <ul class="footer-links">
             <li><a href="${prefix}/#matcher">30 秒今日去邊行？</a></li>
-            <li><a href="${prefix}/#trails">精選香港遠足路線</a></li>
+            <li><a href="${prefix}/trails/">30 條香港遠足路線誌</a></li>
             <li><a href="${prefix}/passport/">香港山徑征服護照</a></li>
-            <li><a href="${prefix}/#guides">行山安全與科學專欄</a></li>
+            <li><a href="${prefix}/guides/">10 篇行山安全與科學專欄</a></li>
           </ul>
         </div>
         <div>
@@ -265,6 +266,7 @@ const homeHtml = layout({
               <button type="button" class="pill-btn" data-key="region" data-val="sk">西貢</button>
               <button type="button" class="pill-btn" data-key="region" data-val="lantau">大嶼山</button>
               <button type="button" class="pill-btn" data-key="region" data-val="ntn">新界北</button>
+              <button type="button" class="pill-btn" data-key="region" data-val="ntw">新界西</button>
             </div>
           </div>
         </div>
@@ -279,13 +281,15 @@ const homeHtml = layout({
       <div class="section-head">
         <div>
           <div class="eyebrow">CURATED HONG KONG TRAILS</div>
-          <h2 class="section-title">精選香港遠足路線誌</h2>
+          <h2 class="section-title">精選香港遠足路線誌（共 ${trails.length} 條）</h2>
           <p class="section-desc">每條路線均附真實官方座標 3D 地形飛越、可拖動海拔剖面、實時出發模擬器與深度原創攻略。</p>
         </div>
+        <a class="btn btn-outline" href="./trails/">瀏覽全部 ${trails.length} 條路線 →</a>
       </div>
 
       <div class="trail-grid">
         ${trails
+          .slice(0, 9)
           .map(
             (t) => `
         <a class="trail-card" href="./trail/${t.slug}/">
@@ -318,7 +322,7 @@ const homeHtml = layout({
         <div>
           <div class="eyebrow" style="color:#ffb99e;">INTERACTIVE TRAIL PASSPORT</div>
           <h2>香港山徑征服護照 · 點亮你的專屬山野版圖</h2>
-          <p id="home-passport-count">免登入・本機即時記錄 45 條官方山徑</p>
+          <p id="home-passport-count" data-total="${passportCatalog.length}">免登入・本機即時記錄 ${passportCatalog.length} 條官方山徑</p>
           <p style="margin-top:6px;font-size:0.9rem;">打卡麥理浩徑、衞奕信徑、港島徑、鳳凰徑及精選郊遊徑，自動換算累計爬升等同幾座 IFC，一鍵輸出 3000px 海報級 WhatsApp 戰績圖。</p>
         </div>
         <a class="btn btn-primary" href="./passport/">打開我的山徑護照 →</a>
@@ -331,13 +335,14 @@ const homeHtml = layout({
       <div class="section-head">
         <div>
           <div class="eyebrow">FIELD NOTES & SAFETY</div>
-          <h2 class="section-title">香港行山安全與科學專欄</h2>
-          <p class="section-desc">結合香港亞熱帶氣候與四季日落特徵的原創實用教學。</p>
+          <h2 class="section-title">香港行山安全與科學專欄（共 ${GUIDES_EDITORIAL.length} 篇）</h2>
+          <p class="section-desc">結合香港亞熱帶氣候、標距柱求救、四季穿搭與無痕山林的原創實用教學。</p>
         </div>
+        <a class="btn btn-outline" href="./guides/">閱讀全部 ${GUIDES_EDITORIAL.length} 篇專欄 →</a>
       </div>
 
       <div class="guide-grid">
-        ${GUIDES_EDITORIAL.map(
+        ${GUIDES_EDITORIAL.slice(0, 4).map(
           (g) => `
         <a class="guide-card" href="./guide/${g.slug}/">
           <div class="card-top">
@@ -356,6 +361,130 @@ const homeHtml = layout({
   dataScripts: `<script>window.RIDGE_TRAILS = ${JSON.stringify(matcherPayload)};</script>`,
 });
 writePage('index.html', homeHtml);
+
+// 1b. Trails Directory Page (/trails/)
+const trailsIndexHtml = layout({
+  title: `香港 ${trails.length} 條精選行山路線總覽`,
+  description: `按港島、九龍、西貢、大嶼山及新界篩選全港 ${trails.length} 條官方遠足路線，附真實海拔剖面、3D 飛越預覽與在途 EnRoute 即時交通連結。`,
+  activeNav: 'trail',
+  depth: 1,
+  body: `
+  <div class="container">
+    <nav class="breadcrumb"><a href="../">首頁</a><span>/</span><span>精選行山路線總覽</span></nav>
+    <div class="section-head" style="margin-bottom:14px;">
+      <div>
+        <div class="eyebrow">COMPLETE TRAIL DIRECTORY</div>
+        <h1 class="section-title" style="font-size:clamp(1.75rem,3.4vw,2.45rem);">香港 ${trails.length} 條精選行山路線誌</h1>
+        <p class="section-desc">全部採用漁護署公開路徑與真實數碼高程模型採樣。按地區或難度即時篩選你的下一段山野行程。</p>
+      </div>
+    </div>
+
+    <div class="filter-bar" id="trails-filter">
+      <div class="pill-row" role="group" aria-label="按地區篩選">
+        <button type="button" class="pill-btn active" data-f="region" data-v="any">全港</button>
+        <button type="button" class="pill-btn" data-f="region" data-v="hk">港島</button>
+        <button type="button" class="pill-btn" data-f="region" data-v="kln">九龍新界中</button>
+        <button type="button" class="pill-btn" data-f="region" data-v="sk">西貢</button>
+        <button type="button" class="pill-btn" data-f="region" data-v="lantau">大嶼山</button>
+        <button type="button" class="pill-btn" data-f="region" data-v="ntn">新界北</button>
+        <button type="button" class="pill-btn" data-f="region" data-v="ntw">新界西</button>
+      </div>
+      <div class="pill-row" role="group" aria-label="按難度篩選">
+        <button type="button" class="pill-btn active" data-f="climb" data-v="any">全部難度</button>
+        <button type="button" class="pill-btn" data-f="climb" data-v="easy">輕鬆平緩</button>
+        <button type="button" class="pill-btn" data-f="climb" data-v="moderate">適中上落</button>
+        <button type="button" class="pill-btn" data-f="climb" data-v="hard">高山挑戰</button>
+      </div>
+      <span class="filter-count" id="trails-filter-count">顯示 ${trails.length} / ${trails.length} 條路線</span>
+    </div>
+
+    <div class="trail-grid" id="trails-directory-grid" style="margin-bottom:36px;">
+      ${trails
+        .map(
+          (t) => `
+      <a class="trail-card" href="../trail/${t.slug}/" data-region="${esc(t.regionKey)}" data-climb="${esc(t.climbLevel)}">
+        <div class="card-top">
+          <span class="badge badge-region">${esc(t.regionTc)}</span>
+          <span class="badge ${t.climbLevel === 'hard' ? 'badge-orange' : 'badge-amber'}">${esc(t.difficultyTc)}</span>
+        </div>
+        <div>
+          <h3>${esc(t.displayTitle)}</h3>
+          <p class="trail-route-sub">${esc(t.startTc)} → ${esc(t.finishTc)}</p>
+        </div>
+        <div class="mini-elev">${miniProfileSvg(t.profile)}</div>
+        <p style="margin:0;font-size:0.87rem;color:var(--ink-soft);">${esc(t.tagline)}</p>
+        <div class="card-stats">
+          <div class="stat-cell"><strong>${t.officialLenKm}km</strong><span>長度</span></div>
+          <div class="stat-cell"><strong>+${t.ascentM}m</strong><span>總爬升</span></div>
+          <div class="stat-cell"><strong>${t.maxElevM}m</strong><span>最高點</span></div>
+          <div class="stat-cell"><strong>${t.steepestPct}%</strong><span>最斜段</span></div>
+        </div>
+      </a>`
+        )
+        .join('')}
+    </div>
+  </div>`,
+  extraScripts: `<script>
+  (function(){
+    var root = document.getElementById('trails-filter');
+    var grid = document.getElementById('trails-directory-grid');
+    var counter = document.getElementById('trails-filter-count');
+    if (!root || !grid) return;
+    var st = { region: 'any', climb: 'any' };
+    var cards = Array.prototype.slice.call(grid.querySelectorAll('.trail-card'));
+    root.addEventListener('click', function(e){
+      var btn = e.target.closest('.pill-btn');
+      if (!btn) return;
+      var f = btn.dataset.f;
+      st[f] = btn.dataset.v;
+      root.querySelectorAll('.pill-btn[data-f="'+f+'"]').forEach(function(b){ b.classList.toggle('active', b === btn); });
+      var shown = 0;
+      cards.forEach(function(c){
+        var ok = (st.region === 'any' || c.dataset.region === st.region) && (st.climb === 'any' || c.dataset.climb === st.climb);
+        c.style.display = ok ? '' : 'none';
+        if (ok) shown++;
+      });
+      if (counter) counter.textContent = '顯示 ' + shown + ' / ' + cards.length + ' 條路線';
+    });
+  })();
+  </script>`,
+});
+writePage('trails/index.html', trailsIndexHtml);
+
+// 1c. Guides Directory Page (/guides/)
+const guidesIndexHtml = layout({
+  title: '香港行山安全、裝備與科學專欄總覽',
+  description: `精選 ${GUIDES_EDITORIAL.length} 篇香港本地原創行山知識文章：帶水防中暑、四季穿搭、標距柱求救、雷暴應對、行山杖護膝、賞芒草紅葉月曆與無痕山林。`,
+  activeNav: 'guide',
+  depth: 1,
+  body: `
+  <div class="container">
+    <nav class="breadcrumb"><a href="../">首頁</a><span>/</span><span>行山安全與科學專欄</span></nav>
+    <div class="section-head" style="margin-bottom:14px;">
+      <div>
+        <div class="eyebrow">HONG KONG HIKING KNOWLEDGE BASE</div>
+        <h1 class="section-title" style="font-size:clamp(1.75rem,3.4vw,2.45rem);">香港行山安全與科學專欄（${GUIDES_EDITORIAL.length} 篇）</h1>
+        <p class="section-desc">專為香港亞熱帶氣候與郊野公園實況撰寫的實用攻略，涵蓋新手裝備、天文台警告解讀、野生動物應對與四季賞景規劃。</p>
+      </div>
+    </div>
+
+    <div class="guide-grid" style="margin-bottom:40px;">
+      ${GUIDES_EDITORIAL.map(
+        (g) => `
+      <a class="guide-card" href="../guide/${g.slug}/">
+        <div class="card-top">
+          <span class="badge badge-region">${esc(g.category)}</span>
+          <span style="font-size:0.8rem;color:var(--ink-muted);">閱讀約 ${g.readMinutes} 分鐘</span>
+        </div>
+        <h3>${esc(g.title)}</h3>
+        <p>${esc(g.summary)}</p>
+        <span style="font-size:0.88rem;font-weight:700;color:var(--orange);margin-top:4px;">閱讀全文 →</span>
+      </a>`
+      ).join('')}
+    </div>
+  </div>`,
+});
+writePage('guides/index.html', guidesIndexHtml);
 
 // 2. Trail Detail Pages
 const maplibreHead = `
@@ -406,7 +535,7 @@ for (const t of trails) {
     <div class="container">
       <nav class="breadcrumb" aria-label="麵包屑導覽">
         <a href="../../">首頁</a><span>/</span>
-        <a href="../../#trails">精選路線</a><span>/</span>
+        <a href="../../trails/">精選路線</a><span>/</span>
         <span>${esc(t.displayTitle)}</span>
       </nav>
 
@@ -524,10 +653,10 @@ for (const t of trails) {
               <tr><th>終點交通</th><td>${esc(t.transport.finish)}</td></tr>
               ${
                 t.transport.enrouteRoutes?.length
-                  ? `<tr><th>即時到站預報</th><td><div class="pill-row">${t.transport.enrouteRoutes
+                  ? `<tr><th>即時到站預報</th><td><div class="enroute-links">${t.transport.enrouteRoutes
                       .map(
                         (r) =>
-                          `<a class="pill-btn" href="https://enroutehk.com/route/${encodeURIComponent(r)}/" target="_blank" rel="noopener">查 ${esc(r)} 號即時到站（EnRoute ↗）</a>`
+                          `<a class="enroute-link" href="https://enroutehk.com/route/${encodeURIComponent(r)}/" target="_blank" rel="noopener"><span>查 ${esc(r)} 號即時到站</span><span class="enroute-tag">在途 EnRoute ↗</span></a>`
                       )
                       .join('')}</div></td></tr>`
                   : ''
@@ -579,7 +708,7 @@ for (const g of GUIDES_EDITORIAL) {
     depth: 2,
     body: `
     <div class="container">
-      <nav class="breadcrumb"><a href="../../">首頁</a><span>/</span><a href="../../#guides">行山專欄</a><span>/</span><span>${esc(g.category)}</span></nav>
+      <nav class="breadcrumb"><a href="../../">首頁</a><span>/</span><a href="../../guides/">行山專欄</a><span>/</span><span>${esc(g.category)}</span></nav>
       <div class="editorial-layout" style="margin-top:10px;">
         <article class="article-body">
           <div style="display:flex;gap:8px;margin-bottom:10px;">
@@ -596,7 +725,7 @@ for (const g of GUIDES_EDITORIAL) {
           <div class="sidebar-card">
             <h3>相關互動路線</h3>
             <ul class="toc-list">
-              ${trails.map((t) => `<li><a href="../../trail/${t.slug}/">${esc(t.displayTitle)}（${t.officialLenKm}km）</a></li>`).join('')}
+              ${trails.slice(0, 6).map((t) => `<li><a href="../../trail/${t.slug}/">${esc(t.displayTitle)}（${t.officialLenKm}km）</a></li>`).join('')}
             </ul>
           </div>
           <div class="sidebar-card">
@@ -633,7 +762,7 @@ const passportHtml = layout({
         <span class="passport-rank" id="p-rank">山野初哥</span>
         <h2 style="color:#fff;font-size:1.55rem;">我的香港山野累計戰績</h2>
         <div class="passport-kpi-grid">
-          <div class="passport-kpi"><strong id="p-count">0 / 45</strong><span>已征服官方路段</span></div>
+          <div class="passport-kpi"><strong id="p-count">0 / ${passportCatalog.length}</strong><span>已征服官方路段</span></div>
           <div class="passport-kpi"><strong id="p-km">0.0 km</strong><span>累計總里程</span></div>
           <div class="passport-kpi"><strong id="p-ascent">+0 m</strong><span>累計總爬升</span></div>
           <div class="passport-kpi"><strong id="p-equiv">≈ 0.0 座 IFC</strong><span id="p-equiv-sub">相當於 0.0 座大帽山</span></div>
@@ -643,7 +772,7 @@ const passportHtml = layout({
 
       <div class="passport-map-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <strong style="font-size:0.9rem;color:#fff;">香港 45 條山徑亮燈版圖</strong>
+          <strong style="font-size:0.9rem;color:#fff;">香港 ${passportCatalog.length} 條山徑亮燈版圖</strong>
           <span style="font-size:0.75rem;color:#ffb99e;">● 橘光＝已征服</span>
         </div>
         <canvas id="passport-map-canvas" width="640" height="440" aria-label="香港山徑征服亮燈地圖"></canvas>
@@ -763,6 +892,8 @@ for (const sp of staticPages) {
 fs.writeFileSync(path.join(PUB, 'robots.txt'), 'User-agent: *\nAllow: /\n', 'utf8');
 const urls = [
   '/',
+  '/trails/',
+  '/guides/',
   '/passport/',
   '/about/',
   '/sources/',

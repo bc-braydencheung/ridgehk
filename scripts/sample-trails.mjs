@@ -7,8 +7,18 @@ const DATA_DIR = path.join(ROOT, 'data');
 const DEM_CACHE = path.join(DATA_DIR, 'dem-cache');
 fs.mkdirSync(DEM_CACHE, { recursive: true });
 
-const FEATURED_IDS = ['hk_8', 'mc_5', 'lt_2', 'cty_13', 'cty_5'];
-const PASSPORT_EXTRA_IDS = ['cty_13', 'cty_5', 'cty_25', 'cty_1', 'cty_37'];
+const FEATURED_IDS = [
+  'hk_8', 'hk_1', 'hk_4', 'hk_5', 'cty_1', 'ws_1',
+  'mc_5', 'mc_6', 'mc_7', 'mc_8', 'cty_14', 'ws_3', 'ws_4',
+  'cty_13', 'mc_1', 'mc_2', 'cty_8', 'cty_7', 'cty_34',
+  'lt_2', 'lt_3', 'cty_30', 'cty_20', 'lt_1',
+  'cty_5', 'cty_37', 'cty_23', 'ws_9',
+  'cty_25', 'cty_28',
+];
+const PASSPORT_EXTRA_IDS = [
+  'cty_13', 'cty_5', 'cty_25', 'cty_1', 'cty_37',
+  'cty_14', 'cty_8', 'cty_7', 'cty_34', 'cty_30', 'cty_20', 'cty_23', 'cty_28',
+];
 
 const Z = 13;
 const tileMem = new Map();

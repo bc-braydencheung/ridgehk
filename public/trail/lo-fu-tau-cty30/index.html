@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>老虎頭郊遊徑 3D 地形預覽、出發時間模擬與深度攻略 | 山脊誌 RidgeHK</title>
+  <meta name="description" content="老虎頭郊遊徑（亞婆塱(奧運徑)至老虎頭）：全長 3.4 公里、總爬升 297 米。附 3D 地形飛越、互動海拔剖面、天文台日落出發模擬器與原創交通攻略。"/>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23173b2d'/%3E%3Cpath d='M5 24l8-14 5 8 4-5 5 11H5z' fill='none' stroke='%23f6f5f0' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../../assets/styles.css"/>
+  
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet"/>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+</head>
+<body>
+  <div class="weather-bar" role="region" aria-label="即時香港行山天氣">
+    <div class="container weather-bar-inner">
+      <div class="weather-pill-group" id="weather-status">
+        <span><i class="weather-dot"></i>正在載入香港天文台即時天氣及今日日落時間…</span>
+      </div>
+      <span class="weather-src">即時數據：香港天文台開放數據</span>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../../">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 19l6-11 4 6 3-4 5 9H3z"/>
+            <path d="M3 19h18"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">山脊誌</span>
+          <span class="brand-sub">RIDGE HK</span>
+        </span>
+      </a>
+
+      <button class="menu-btn" id="menu-btn" type="button" aria-label="開啟導覽選單" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+
+      <nav class="nav-links" id="nav-links" aria-label="主導覽">
+        <a href="../../" class="">首頁</a>
+        <a href="../../trails/" class="active">30 條精選路線</a>
+        <a href="../../guides/" class="">行山專欄</a>
+        <a href="../../about/" class="">關於本站</a>
+        <a href="../../passport/" class="nav-passport ">山徑護照</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <nav class="breadcrumb" aria-label="麵包屑導覽">
+        <a href="../../">首頁</a><span>/</span>
+        <a href="../../trails/">精選路線</a><span>/</span>
+        <span>老虎頭郊遊徑</span>
+      </nav>
+
+      <div class="trail-hero-bar">
+        <div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <span class="badge badge-region">大嶼山</span>
+            <span class="badge badge-orange">普通</span>
+            <span class="badge badge-amber">郊遊徑</span>
+          </div>
+          <h1>老虎頭郊遊徑</h1>
+          <p style="margin:0;color:var(--ink-soft);">愉景灣或梅窩經亞婆塱奧運徑起步，攀登老虎頭山脊賞奇石與大嶼東海岸</p>
+        </div>
+        <button id="passport-checkin-btn" type="button" class="btn btn-primary">+ 打卡加入香港山徑護照</button>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-card"><strong>3.4 km</strong><span>漁護署官方長度</span></div>
+        <div class="kpi-card"><strong>+297 m</strong><span>累計爬升（DEM）</span></div>
+        <div class="kpi-card"><strong>-17 m</strong><span>累計下降（DEM）</span></div>
+        <div class="kpi-card"><strong>457 m</strong><span>路線最高點</span></div>
+        <div class="kpi-card"><strong>26%</strong><span>最斜局部坡度（約 2.6km）</span></div>
+      </div>
+
+      <section class="interactive-stage" aria-label="互動 3D 地形與出發模擬器">
+        <div class="map-panel">
+          <div class="map-toolbar">
+            <div class="map-controls-left">
+              <button type="button" class="tool-btn fly-btn" id="btn-fly">▶ 3D 飛越路線</button>
+            </div>
+            <div class="map-controls-right">
+              <button type="button" class="tool-btn active" id="btn-view-3d">3D 地形</button>
+              <button type="button" class="tool-btn" id="btn-view-2d">2D 等高線</button>
+              <button type="button" class="tool-btn" id="btn-view-sat">衛星航拍</button>
+            </div>
+          </div>
+
+          <div class="map-wrap">
+            <div id="trail-map"></div>
+            <div class="map-hud" aria-live="polite">
+              <div><span>目前位置</span><strong id="hud-dist">0.00 km</strong></div>
+              <div><span>即時海拔</span><strong id="hud-elev">-- m</strong></div>
+              <div><span>局部坡度</span><strong id="hud-grad">0%</strong></div>
+            </div>
+            <div class="landsd-credit">© 香港特別行政區政府地政總署版權所有 · 路徑：漁護署／CSDI</div>
+          </div>
+
+          <div class="profile-box">
+            <div class="profile-head">
+              <strong>互動海拔剖面圖（紅段為 ≥20% 陡坡）</strong>
+              <span class="profile-hint">手指／滑鼠左右拖動，地圖標記即時連動</span>
+            </div>
+            <div class="profile-svg-wrap" id="elevation-profile"></div>
+          </div>
+        </div>
+
+        <aside class="sim-panel" aria-label="幾點出發最啱實時模擬器">
+          <h2>幾點出發最啱？</h2>
+          <p class="sim-sub">自動對照今日香港天文台日落時間與氣溫，評估天黑風險與帶水量。</p>
+
+          <div class="sim-field">
+            <div class="sim-field-head"><label for="sim-start">預計起步時間</label><output id="out-start">09:30</output></div>
+            <input id="sim-start" type="range" min="360" max="960" step="15" value="570"/>
+          </div>
+
+          <div class="sim-field">
+            <div class="sim-field-head"><label>個人步速</label></div>
+            <div class="pill-row">
+              <button type="button" class="pill-btn pace-btn" data-mult="1.25">新手慢行</button>
+              <button type="button" class="pill-btn pace-btn active" data-mult="1.0">一般行友</button>
+              <button type="button" class="pill-btn pace-btn" data-mult="0.8">快腳操山</button>
+            </div>
+          </div>
+
+          <div class="sim-field">
+            <div class="sim-field-head"><label for="sim-rest">影相與休息總時間</label><output id="out-rest">30 分鐘</output></div>
+            <input id="sim-rest" type="range" min="0" max="120" step="10" value="30"/>
+          </div>
+
+          <div class="sim-field">
+            <div class="sim-field-head"><label for="sim-temp">氣溫（自動載入天文台）</label><output id="out-temp">22°C</output></div>
+            <input id="sim-temp" type="range" min="8" max="36" step="1" value="22"/>
+          </div>
+
+          <div class="timeline-bar" aria-hidden="true">
+            <div class="timeline-hike" id="tl-hike"></div>
+            <div class="timeline-sunset" id="tl-sunset" title="今日日落"></div>
+          </div>
+          <div class="timeline-labels">
+            <span>06:00</span>
+            <span id="sim-sunset-label">今日日落 17:50</span>
+            <span>21:00</span>
+          </div>
+
+          <div class="sim-status ok" id="sim-status" role="status"></div>
+
+          <div class="sim-metrics">
+            <div class="sim-metric"><strong id="sim-finish">--:--</strong><span>預計抵達終點</span></div>
+            <div class="sim-metric"><strong id="sim-duration">--</strong><span>預計總需時</span></div>
+            <div class="sim-metric"><strong id="sim-water">--</strong><span>建議最少飲水量</span></div>
+            <div class="sim-metric"><strong>高（多無遮擋）</strong><span>路線暴曬程度</span></div>
+          </div>
+
+          <strong style="font-size:0.86rem;color:var(--pine);">動態裝備核對清單（紅底為重點建議）</strong>
+          <ul class="gear-list" id="sim-gear"></ul>
+        </aside>
+      </section>
+
+      <section class="editorial-layout">
+        <article class="article-body">
+          <h2>路線速查表與交通接駁</h2>
+          <table class="info-table">
+            <tbody>
+              <tr><th style="width:120px;">起點交通</th><td>東涌站乘新大嶼山巴士 3M 至梅窩或白芒，沿奧運徑步行上亞婆塱起步；亦可由中環乘渡輪至愉景灣再步行上山。</td></tr>
+              <tr><th>終點交通</th><td>由老虎頭沿脊線下行約 45 分鐘往愉景灣乘渡輪返中環，或乘巴士 DB01R 返東涌站。</td></tr>
+              <tr><th>即時到站預報</th><td><div class="enroute-links"><a class="enroute-link" href="https://enroutehk.com/route/3M/" target="_blank" rel="noopener"><span>查 3M 號即時到站</span><span class="enroute-tag">在途 EnRoute ↗</span></a><a class="enroute-link" href="https://enroutehk.com/route/DB01R/" target="_blank" rel="noopener"><span>查 DB01R 號即時到站</span><span class="enroute-tag">在途 EnRoute ↗</span></a></div></td></tr>
+              <tr><th>補給與公廁</th><td>全段山脊無士多，補給須於愉景灣廣場或梅窩碼頭先行解決。</td></tr>
+              <tr><th>中途撤退點</th><td>行至亞婆塱岔口可選擇平緩的奧運徑直落白芒或梅窩，無須登老虎頭。</td></tr>
+            </tbody>
+          </table>
+
+          
+    <h2 id="sec-1">路線總覽與花崗岩地貌</h2>
+    <p>老虎頭郊遊徑全長約 3.4 公里，高程數據顯示累計爬升約 297 米、最高海拔約 457 米，是一條以單向上升為主的開揚山脊線。路線連接亞婆塱（奧運徑）與老虎頭觀景台，途經多處受長年風化而成的花崗岩巨石與草坡，能遠眺愉景灣、坪洲、迪士尼樂園、欣澳以至港島西面山脈。</p>
+    <h2 id="sec-2">路段銜接與防滑提醒</h2>
+    <p>官方郊遊徑終點設於老虎頭山頂附近，行友通常會繼續沿愉景灣方向山脊下山（部分路段為浮沙碎石斜坡，落山時務必穿防滑行山鞋並留意腳步），抵達愉景灣後有完善餐廳、海灘與渡輪返回中環，構成極豐富的半日行程。</p>
+
+          <h2>資料來源與更新說明</h2>
+          <p>本頁路線幾何座標、起終點與官方長度資料取自香港特別行政區政府漁農自然護理署經 CSDI 空間數據共享平台發布之公開數據；地形底圖與衛星圖層由香港特別行政區政府地政總署開放地圖 API 提供；海拔剖面按公開數碼高程模型採樣計算，實際山徑或因工程、天氣或山泥傾瀉有所改動，出發前請留意漁護署及天文台最新公布。</p>
+        </article>
+
+        <aside>
+          <div class="sidebar-card">
+            <h3>本文目錄</h3>
+            <ul class="toc-list"><li><a href="#sec-1">1. 路線總覽與花崗岩地貌</a></li><li><a href="#sec-2">2. 路段銜接與防滑提醒</a></li></ul>
+          </div>
+
+          <div class="sidebar-card">
+            <h3>路線三大亮點</h3>
+            <ul class="toc-list">
+              <li>• 老虎頭 465m 俯瞰愉景灣、坪洲與港島西</li><li>• 沿途花崗岩奇石群（如仙桃石）</li><li>• 接駁奧運徑可落梅窩或愉景灣</li>
+            </ul>
+          </div>
+
+          <div class="sidebar-card">
+            <h3>其他精選路線</h3>
+            <ul class="toc-list"><li><a href="../dragon-back-hk8/">港島徑第八段（龍脊）（8.5km · +273m）</a></li><li><a href="../lion-rock-mc5/">麥理浩徑第五段（獅子山）（10.6km · +545m）</a></li><li><a href="../sunset-peak-lt2/">鳳凰徑第二段（大東山）（6.5km · +655m）</a></li></ul>
+          </div>
+        </aside>
+      </section>
+    </div>
+    </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h4>山脊誌 RidgeHK</h4>
+          <p>香港獨立開發者維護的免費山野數據互動誌，結合官方郊野公園路線、地形高程模型與原創實戰文字攻略，協助行友更安全、有準備地探索香港山嶺。</p>
+        </div>
+        <div>
+          <h4>探索內容</h4>
+          <ul class="footer-links">
+            <li><a href="../../#matcher">30 秒今日去邊行？</a></li>
+            <li><a href="../../trails/">30 條香港遠足路線誌</a></li>
+            <li><a href="../../passport/">香港山徑征服護照</a></li>
+            <li><a href="../../guides/">10 篇行山安全與科學專欄</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>網站資訊</h4>
+          <ul class="footer-links">
+            <li><a href="../../about/">關於山脊誌</a></li>
+            <li><a href="../../sources/">官方數據來源與鳴謝</a></li>
+            <li><a href="../../disclaimer/">行山安全免責聲明</a></li>
+            <li><a href="../../privacy/">私隱政策</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 山脊誌 RidgeHK · 免費開放使用</span>
+        <span>路線與地形底圖資料來源：香港特別行政區政府（漁農自然護理署、地政總署、香港天文台）及 CSDI 空間數據共享平台</span>
+      </div>
+    </div>
+  </footer>
+
+  
+  <script src="../../assets/app.js"></script>
+  <script>window.RIDGE_TRAIL = {"id":"cty_30","slug":"lo-fu-tau-cty30","displayTitle":"老虎頭郊遊徑","baseHours":2.5,"ascentM":297,"descentM":17,"maxElevM":457,"exposure":"high","bbox":[113.98365,22.28143,114.00017,22.2996],"center":[113.99191,22.29051],"profile":[{"d":0,"e":177,"lon":113.983648,"lat":22.281433},{"d":0.03,"e":178,"lon":113.983987,"lat":22.281447},{"d":0.07,"e":178,"lon":113.984208,"lat":22.281674},{"d":0.1,"e":179,"lon":113.984435,"lat":22.281917},{"d":0.14,"e":177,"lon":113.984704,"lat":22.282121},{"d":0.18,"e":175,"lon":113.985006,"lat":22.282289},{"d":0.21,"e":173,"lon":113.985329,"lat":22.282426},{"d":0.25,"e":170,"lon":113.98567,"lat":22.282516},{"d":0.29,"e":166,"lon":113.985997,"lat":22.282639},{"d":0.32,"e":167,"lon":113.986328,"lat":22.282732},{"d":0.36,"e":167,"lon":113.986661,"lat":22.282667},{"d":0.39,"e":169,"lon":113.986944,"lat":22.282569},{"d":0.41,"e":171,"lon":113.987171,"lat":22.282677},{"d":0.45,"e":175,"lon":113.987505,"lat":22.282657},{"d":0.48,"e":176,"lon":113.987837,"lat":22.282717},{"d":0.51,"e":180,"lon":113.988104,"lat":22.282786},{"d":0.54,"e":183,"lon":113.988398,"lat":22.282853},{"d":0.58,"e":185,"lon":113.988731,"lat":22.282862},{"d":0.61,"e":189,"lon":113.989009,"lat":22.283062},{"d":0.65,"e":194,"lon":113.989318,"lat":22.283108},{"d":0.68,"e":199,"lon":113.989647,"lat":22.283162},{"d":0.72,"e":205,"lon":113.98994,"lat":22.283331},{"d":0.75,"e":212,"lon":113.990296,"lat":22.283336},{"d":0.79,"e":219,"lon":113.990641,"lat":22.283395},{"d":0.82,"e":224,"lon":113.990959,"lat":22.283539},{"d":0.86,"e":228,"lon":113.99127,"lat":22.283697},{"d":0.9,"e":233,"lon":113.991547,"lat":22.283895},{"d":0.93,"e":237,"lon":113.991727,"lat":22.284167},{"d":0.97,"e":241,"lon":113.99156,"lat":22.284437},{"d":1,"e":245,"lon":113.991713,"lat":22.284727},{"d":1.04,"e":249,"lon":113.991829,"lat":22.285016},{"d":1.07,"e":249,"lon":113.992075,"lat":22.285229},{"d":1.11,"e":251,"lon":113.992404,"lat":22.285325},{"d":1.14,"e":252,"lon":113.992739,"lat":22.285415},{"d":1.18,"e":253,"lon":113.992982,"lat":22.285621},{"d":1.21,"e":254,"lon":113.993239,"lat":22.285847},{"d":1.25,"e":258,"lon":113.993562,"lat":22.285975},{"d":1.29,"e":261,"lon":113.993899,"lat":22.286058},{"d":1.32,"e":263,"lon":113.994169,"lat":22.286264},{"d":1.36,"e":267,"lon":113.994422,"lat":22.286491},{"d":1.39,"e":271,"lon":113.994735,"lat":22.286635},{"d":1.43,"e":276,"lon":113.994923,"lat":22.286886},{"d":1.46,"e":284,"lon":113.994799,"lat":22.287175},{"d":1.5,"e":292,"lon":113.994645,"lat":22.287459},{"d":1.53,"e":298,"lon":113.994421,"lat":22.287686},{"d":1.56,"e":305,"lon":113.994154,"lat":22.287832},{"d":1.6,"e":308,"lon":113.994073,"lat":22.288153},{"d":1.64,"e":310,"lon":113.994168,"lat":22.288463},{"d":1.67,"e":311,"lon":113.994406,"lat":22.288707},{"d":1.71,"e":311,"lon":113.99443,"lat":22.289012},{"d":1.74,"e":313,"lon":113.994399,"lat":22.289337},{"d":1.78,"e":315,"lon":113.994302,"lat":22.28964},{"d":1.81,"e":318,"lon":113.994327,"lat":22.28996},{"d":1.85,"e":321,"lon":113.994232,"lat":22.290249},{"d":1.88,"e":324,"lon":113.994157,"lat":22.29054},{"d":1.91,"e":325,"lon":113.994281,"lat":22.290801},{"d":1.95,"e":327,"lon":113.994464,"lat":22.291079},{"d":1.98,"e":330,"lon":113.994639,"lat":22.291339},{"d":2.02,"e":332,"lon":113.994652,"lat":22.291636},{"d":2.05,"e":336,"lon":113.994495,"lat":22.291921},{"d":2.08,"e":341,"lon":113.994391,"lat":22.292129},{"d":2.11,"e":345,"lon":113.994696,"lat":22.29228},{"d":2.15,"e":347,"lon":113.995038,"lat":22.292322},{"d":2.18,"e":350,"lon":113.995231,"lat":22.292596},{"d":2.22,"e":351,"lon":113.995482,"lat":22.292812},{"d":2.25,"e":353,"lon":113.995756,"lat":22.292976},{"d":2.29,"e":356,"lon":113.995896,"lat":22.293269},{"d":2.33,"e":358,"lon":113.996118,"lat":22.293521},{"d":2.36,"e":362,"lon":113.996367,"lat":22.293755},{"d":2.4,"e":368,"lon":113.996539,"lat":22.294017},{"d":2.43,"e":374,"lon":113.996677,"lat":22.29431},{"d":2.46,"e":381,"lon":113.996507,"lat":22.294555},{"d":2.5,"e":390,"lon":113.996304,"lat":22.29481},{"d":2.53,"e":398,"lon":113.996096,"lat":22.295069},{"d":2.57,"e":406,"lon":113.996243,"lat":22.295337},{"d":2.6,"e":414,"lon":113.996371,"lat":22.295623},{"d":2.64,"e":423,"lon":113.996445,"lat":22.295932},{"d":2.67,"e":430,"lon":113.996283,"lat":22.296211},{"d":2.71,"e":435,"lon":113.996079,"lat":22.296474},{"d":2.74,"e":437,"lon":113.995921,"lat":22.296723},{"d":2.78,"e":438,"lon":113.996016,"lat":22.297026},{"d":2.81,"e":436,"lon":113.996248,"lat":22.297275},{"d":2.85,"e":437,"lon":113.99638,"lat":22.297576},{"d":2.88,"e":436,"lon":113.996612,"lat":22.297814},{"d":2.92,"e":435,"lon":113.996895,"lat":22.298009},{"d":2.96,"e":435,"lon":113.997176,"lat":22.298201},{"d":2.99,"e":436,"lon":113.997347,"lat":22.29849},{"d":3.03,"e":436,"lon":113.99757,"lat":22.298723},{"d":3.06,"e":436,"lon":113.997917,"lat":22.298789},{"d":3.1,"e":438,"lon":113.99826,"lat":22.298871},{"d":3.14,"e":440,"lon":113.998601,"lat":22.298956},{"d":3.17,"e":443,"lon":113.998927,"lat":22.29908},{"d":3.21,"e":447,"lon":113.999263,"lat":22.299173},{"d":3.25,"e":450,"lon":113.999555,"lat":22.299355},{"d":3.28,"e":453,"lon":113.999845,"lat":22.299519},{"d":3.32,"e":457,"lon":114.000175,"lat":22.299597}]};</script><script src="../../assets/trail.js"></script>
+</body>
+</html>
