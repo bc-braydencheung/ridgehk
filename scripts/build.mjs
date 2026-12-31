@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20261231q';
+const ASSET_V = '20261231r';
 
 const ENROUTE_MAP = {
   '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
@@ -57,7 +57,7 @@ fs.rmSync(PUB, { recursive: true, force: true });
 fs.mkdirSync(ASSETS, { recursive: true });
 
 // Copy CSS, JS & PWA assets
-for (const f of ['styles.css', 'app.js', 'fitness.js', 'trail.js', 'passport.js', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']) {
+for (const f of ['styles.css', 'app.js', 'fitness.js', 'trail.js', 'passport.js', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'enroute-icon.png']) {
   fs.copyFileSync(path.join(ROOT, 'src', f), path.join(ASSETS, f));
 }
 fs.copyFileSync(path.join(ROOT, 'src', 'apple-touch-icon.png'), path.join(PUB, 'apple-touch-icon.png'));
@@ -1182,7 +1182,7 @@ for (const t of trails) {
                       .filter((r) => ENROUTE_MAP[r])
                       .map((r) => {
                         const info = ENROUTE_MAP[r];
-                        return `<a class="enroute-link" href="https://enroutehk.com/#/r/${info.path}" target="_blank" rel="noopener"><span>查 ${esc(info.label)} 即時到站</span><span class="enroute-tag">在途 EnRoute ↗</span></a>`;
+                        return `<a class="enroute-link" href="https://enroutehk.com/#/r/${info.path}" target="_blank" rel="noopener"><img class="enroute-ico" src="../../assets/enroute-icon.png" alt="在途 EnRoute" width="26" height="26"/><span class="enroute-txt"><strong>查 ${esc(info.label)} 即時到站</strong><span class="enroute-tag">在途 EnRoute ↗</span></span></a>`;
                       })
                       .join('')}</div></td></tr>`
                   : ''
