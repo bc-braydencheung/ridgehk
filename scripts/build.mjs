@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20261231c';
+const ASSET_V = '20261231d';
 
 const ENROUTE_MAP = {
   '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
@@ -201,7 +201,7 @@ function layout({ title, description, canonicalPath = '/', activeNav = '', depth
         </div>
       </div>
       <div class="footer-bottom">
-        <span>© ${new Date().getFullYear()} 山脊誌 RidgeHK · 免費開放使用</span>
+        <span>© ${new Date().getFullYear()} 山脊誌 RidgeHK · 免費開放使用 · WGS84 座標系 · 數據核對：${new Date().toISOString().slice(0, 7)}</span>
         <span>路線與地形底圖資料來源：香港特別行政區政府（漁農自然護理署、地政總署、香港天文台）及 CSDI 空間數據共享平台</span>
       </div>
     </div>
@@ -640,12 +640,59 @@ const guidesIndexHtml = layout({
 writePage('guides/index.html', guidesIndexHtml);
 
 // 2. Trail Detail Pages
+function nearestHkoStation(t) {
+  const s = `${t.slug} ${t.displayTitle} ${t.startTc}`;
+  if (/龍脊|石澳|大浪灣|港島徑第八/.test(s)) return '筲箕灣';
+  if (/孖崗|紫羅蘭|赤柱|大潭/.test(s)) return '赤柱';
+  if (/柏架|鰂魚涌/.test(s)) return '筲箕灣';
+  if (/太平山|盧吉|薄扶林|香港仔/.test(s)) return '香港公園';
+  if (/獅子山|飛鵝山|慈雲山/.test(s)) return '黃大仙';
+  if (/城門|針山|草山|金山/.test(s)) return '荃灣城門谷';
+  if (/大帽山|荃錦/.test(s)) return '荃灣可觀';
+  if (/馬鞍山|昂平/.test(s)) return '沙田';
+  if (/八仙嶺|大美督|流水響|鶴藪|鹿頸|南涌|烏蛟騰|印洲塘/.test(s)) return '大美督';
+  if (/大埔|松仔園/.test(s)) return '大埔';
+  if (/千島湖|大欖|屯門|青山|菠蘿山/.test(s)) return '屯門';
+  if (/元荃|元朗|大棠/.test(s)) return '元朗公園';
+  if (/釣魚翁|清水灣/.test(s)) return '將軍澳';
+  if (/西貢|東壩|萬宜|大浪|蚺蛇|麥理浩徑第[一二三]|橋咀|東平洲/.test(s)) return '西貢';
+  if (/大嶼山|鳳凰|大東山|大澳|梅窩|東涌|昂坪|芝麻灣|愉景灣/.test(s)) return '赤鱲角';
+  const byRegion = { hk: '黃竹坑', kln: '沙田', sk: '西貢', lantau: '赤鱲角', ntn: '大美督', ntw: '屯門' };
+  return byRegion[t.regionKey] || '香港天文台';
+}
+
+function computeTrailRatings(t) {
+  const effortScore = Math.min(5, Math.max(1, Math.round(t.officialLenKm / 3.2 + t.ascentM / 220)));
+  const effortLbl = effortScore >= 5 ? '極高挑戰' : effortScore === 4 ? '中高強度' : effortScore === 3 ? '中等體能' : effortScore === 2 ? '輕鬆健行' : '入門休閒';
+
+  const expScore = t.exposure === 'high' ? 5 : t.exposure === 'medium' ? 3 : 2;
+  const expLbl = t.exposure === 'high' ? '高（全程多曝曬）' : t.exposure === 'medium' ? '中（樹蔭參半）' : '低（林蔭充足）';
+
+  const gradeRaw = (t.steepestPct || 15) / 8 + (t.ascentM + t.descentM) / 500;
+  const stepScore = Math.min(5, Math.max(1, Math.round(gradeRaw)));
+  const stepLbl = stepScore >= 5 ? '陡峭長梯級' : stepScore === 4 ? '明顯上落坡' : stepScore === 3 ? '起伏適中' : stepScore === 2 ? '緩坡為主' : '平緩易走';
+
+  const remote = /船|渡輪|無車路|偏遠|少撤退|無中途/.test(t.retreat || '') || t.regionKey === 'sk' || t.regionKey === 'lantau';
+  const easyExit = /巴士|小巴|港鐵|公路|馬路|涼亭/.test(t.retreat || '');
+  const exitScore = remote && !easyExit ? 2 : remote ? 3 : easyExit ? 5 : 4;
+  const exitLbl = exitScore >= 5 ? '極佳（多處接駁）' : exitScore === 4 ? '良好（有中途出口）' : exitScore === 3 ? '一般（需預留腳程）' : '有限（偏遠需備足）';
+
+  return [
+    { key: 'effort', name: '體能負荷', score: effortScore, label: effortLbl, tone: effortScore >= 4 ? 'high' : 'mid' },
+    { key: 'exposure', name: '曝曬風險', score: expScore, label: expLbl, tone: expScore >= 4 ? 'high' : 'mid' },
+    { key: 'grade', name: '坡度與梯級', score: stepScore, label: stepLbl, tone: stepScore >= 4 ? 'high' : 'mid' },
+    { key: 'exit', name: '撤退便利度', score: exitScore, label: exitLbl, tone: exitScore >= 4 ? 'good' : 'warn' },
+  ];
+}
+
 const maplibreHead = `
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet"/>
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 `;
 
 for (const t of trails) {
+  const hkoStation = nearestHkoStation(t);
+  const ratings = computeTrailRatings(t);
   const trailPayload = {
     id: t.id,
     slug: t.slug,
@@ -656,6 +703,7 @@ for (const t of trails) {
     descentM: t.descentM,
     maxElevM: t.maxElevM,
     exposure: t.exposure,
+    hkoStation,
     bbox: t.bbox,
     center: t.center,
     profile: t.profile,
@@ -704,7 +752,10 @@ for (const t of trails) {
           <h1>${esc(t.displayTitle)}</h1>
           <p style="margin:0;color:var(--ink-soft);">${esc(t.subtitle)}</p>
         </div>
-        <button id="passport-checkin-btn" type="button" class="btn btn-primary">+ 打卡加入香港山徑護照</button>
+        <div class="trail-hero-actions">
+          <button id="passport-checkin-btn" type="button" class="btn btn-primary">+ 打卡加入香港山徑護照</button>
+          <button id="btn-print-brief" type="button" class="btn btn-outline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>列印 / 存 PDF 行程單</span></button>
+        </div>
       </div>
 
       <div class="kpi-strip">
@@ -713,6 +764,35 @@ for (const t of trails) {
         <div class="kpi-card"><strong>-${t.descentM} m</strong><span>累計下降（DEM）</span></div>
         <div class="kpi-card"><strong>${t.maxElevM} m</strong><span>路線最高點</span></div>
         <div class="kpi-card"><strong>${t.steepestPct}%</strong><span>最斜局部坡度（約 ${t.steepestAtKm}km）</span></div>
+      </div>
+
+      <div class="pro-ratings-card" aria-label="路線四維專業評估與分區氣象站">
+        <div class="pro-ratings-head">
+          <div class="pro-ratings-title">
+            <span class="eyebrow" style="margin:0;">TECHNICAL FIELD RATING</span>
+            <strong>四維路線專業拆解</strong>
+          </div>
+          <div class="station-wx-pill" id="trail-station-wx" data-station="${esc(hkoStation)}">
+            <i class="weather-dot"></i>
+            <span>${esc(hkoStation)}氣象站：載入中…</span>
+          </div>
+        </div>
+        <div class="pro-ratings-grid">
+          ${ratings
+            .map(
+              (r) => `
+          <div class="pro-rating-item">
+            <div class="pro-rating-top">
+              <span>${r.name}</span>
+              <strong>${r.label}</strong>
+            </div>
+            <div class="pro-rating-bar" aria-label="${r.name} ${r.score} / 5">
+              ${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= r.score ? `on ${r.tone}` : ''}"></i>`).join('')}
+            </div>
+          </div>`
+            )
+            .join('')}
+        </div>
       </div>
 
       <section class="interactive-stage" aria-label="互動 3D 地形與出發模擬器">
@@ -869,10 +949,10 @@ for (const t of trails) {
           <p>本頁路線幾何座標、起終點與官方長度資料取自香港特別行政區政府漁農自然護理署經 CSDI 空間數據共享平台發布之公開數據；地形底圖與衛星圖層由香港特別行政區政府地政總署開放地圖 API 提供；海拔剖面按公開數碼高程模型採樣計算，實際山徑或因工程、天氣或山泥傾瀉有所改動，出發前請留意漁護署及天文台最新公布。</p>
         </article>
 
-        <aside>
-          <div class="sidebar-card">
+        <aside class="editorial-sidebar">
+          <div class="sidebar-card sidebar-toc-card">
             <h3>本文目錄</h3>
-            <ul class="toc-list">${tocHtml}</ul>
+            <ul class="toc-list" id="editorial-toc">${tocHtml}</ul>
           </div>
 
           <div class="sidebar-card">

@@ -47,6 +47,7 @@
   // MapLibre GL 3D Map
   let map = null;
   let activeMarker = null;
+  let staticMarkers = [];
   let mapReady = false;
   let flying = false;
   let flyRaf = null;
@@ -130,18 +131,34 @@
       layout: { 'line-cap': 'round', 'line-join': 'round' },
     });
 
-    // Start & finish pins
+    // Start, summit & finish pins
+    staticMarkers.forEach((m) => m.remove());
+    staticMarkers = [];
+    if (activeMarker) activeMarker.remove();
+
     const startEl = document.createElement('div');
     startEl.style.cssText =
-      'background:#173b2d;color:#fff;font-size:11px;font-weight:700;padding:3px 7px;border-radius:999px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);';
+      'background:#173b2d;color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);white-space:nowrap;';
     startEl.textContent = '起點';
-    new maplibregl.Marker({ element: startEl }).setLngLat(coords[0]).addTo(map);
+    staticMarkers.push(new maplibregl.Marker({ element: startEl }).setLngLat(coords[0]).addTo(map));
+
+    let peakIdx = 0;
+    for (let i = 1; i < profile.length; i++) {
+      if (profile[i].e > profile[peakIdx].e) peakIdx = i;
+    }
+    if (peakIdx > 1 && peakIdx < profile.length - 2) {
+      const peakEl = document.createElement('div');
+      peakEl.style.cssText =
+        'background:rgba(15,34,26,0.92);color:#ffd166;font-family:var(--font-mono);font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;border:1.5px solid #ffd166;box-shadow:0 2px 8px rgba(0,0,0,.35);white-space:nowrap;';
+      peakEl.textContent = `▲ ${profile[peakIdx].e}m`;
+      staticMarkers.push(new maplibregl.Marker({ element: peakEl }).setLngLat(coords[peakIdx]).addTo(map));
+    }
 
     const endEl = document.createElement('div');
     endEl.style.cssText =
-      'background:#d95326;color:#fff;font-size:11px;font-weight:700;padding:3px 7px;border-radius:999px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);';
+      'background:#d95326;color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);white-space:nowrap;';
     endEl.textContent = '終點';
-    new maplibregl.Marker({ element: endEl }).setLngLat(coords[coords.length - 1]).addTo(map);
+    staticMarkers.push(new maplibregl.Marker({ element: endEl }).setLngLat(coords[coords.length - 1]).addTo(map));
 
     // Active scrub/fly cursor marker
     const curEl = document.createElement('div');
@@ -162,7 +179,9 @@
       maxPitch: 75,
       attributionControl: false,
     });
-    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showCompass: true }), 'top-right');
+    map.addControl(new maplibregl.FullscreenControl(), 'top-right');
+    map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: 'metric' }), 'bottom-right');
 
     map.on('style.load', () => {
       addTrailLayers();
@@ -545,12 +564,53 @@
     });
   });
 
-  window.addEventListener('ridge:weather-ready', (e) => {
-    if (tempSlider && e.detail?.tempC != null) {
-      tempSlider.value = Math.min(36, Math.max(8, Math.round(e.detail.tempC)));
+  function syncStationWeather(wx) {
+    if (!wx) return;
+    const stName = trail.hkoStation || '香港天文台';
+    const stTemp = wx.stations && typeof wx.stations[stName] === 'number' ? wx.stations[stName] : wx.tempC;
+    if (tempSlider && stTemp != null) {
+      tempSlider.value = Math.min(36, Math.max(8, Math.round(stTemp)));
+    }
+    const badge = document.getElementById('trail-station-wx');
+    if (badge && stTemp != null) {
+      const summitNote =
+        trail.maxElevM >= 350
+          ? ` · 山頂推算約 ${Math.round(stTemp - (trail.maxElevM / 100) * 0.65)}°C`
+          : '';
+      const dotClass = (wx.warnings || []).length ? 'warn' : '';
+      badge.innerHTML = `<i class="weather-dot ${dotClass}"></i><span>${stName}測站 <strong>${stTemp}°C</strong>${summitNote} · 濕度 ${wx.humidity}%</span>`;
     }
     updateSim();
-  });
+  }
+
+  window.addEventListener('ridge:weather-ready', (e) => syncStationWeather(e.detail));
+  if (window.RidgeWeather?.loaded) syncStationWeather(window.RidgeWeather);
+
+  // Print / Save PDF Leader Brief
+  const printBtn = document.getElementById('btn-print-brief');
+  if (printBtn) {
+    printBtn.addEventListener('click', () => window.print());
+  }
+
+  // Sticky Editorial TOC Active Highlight
+  const tocLinks = [...document.querySelectorAll('#editorial-toc a[href^="#sec-"]')];
+  if (tocLinks.length && 'IntersectionObserver' in window) {
+    const headings = tocLinks
+      .map((a) => document.querySelector(a.getAttribute('href')))
+      .filter(Boolean);
+    const setActiveToc = (id) => {
+      tocLinks.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === `#${id}`));
+    };
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length) setActiveToc(visible[0].target.id);
+      },
+      { rootMargin: '-88px 0px -65% 0px', threshold: 0.05 }
+    );
+    headings.forEach((h) => obs.observe(h));
+    if (headings[0]) setActiveToc(headings[0].id);
+  }
 
   updateSim();
 

@@ -56,6 +56,7 @@
     sunset: '17:50',
     sunrise: '07:02',
     warnings: [],
+    stations: {},
     loaded: false,
   };
 
@@ -74,7 +75,13 @@
 
       if (wxRes.status === 'fulfilled' && wxRes.value) {
         const wx = wxRes.value;
-        const hkoTemp = (wx.temperature?.data || []).find((x) => x.place === '香港天文台') || wx.temperature?.data?.[0];
+        const tempList = wx.temperature?.data || [];
+        const stations = {};
+        for (const row of tempList) {
+          if (row.place && typeof row.value === 'number') stations[row.place] = row.value;
+        }
+        window.RidgeWeather.stations = stations;
+        const hkoTemp = tempList.find((x) => x.place === '香港天文台') || tempList[0];
         if (hkoTemp) window.RidgeWeather.tempC = hkoTemp.value;
         const hum = wx.humidity?.data?.[0];
         if (hum) window.RidgeWeather.humidity = hum.value;

@@ -37,6 +37,7 @@ html {
 body {
   margin: 0;
   font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
   background-color: var(--bg);
   background-image: url("data:image/svg+xml,%3Csvg width='320' height='320' viewBox='0 0 320 320' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23173b2d' stroke-opacity='0.045' stroke-width='1'%3E%3Cpath d='M-20 80 C 60 20, 140 140, 220 70 S 320 120, 360 60'/%3E%3Cpath d='M-20 120 C 70 55, 150 175, 235 105 S 320 155, 360 95'/%3E%3Cpath d='M-20 165 C 80 100, 160 215, 245 145 S 325 195, 360 140'/%3E%3Cpath d='M-20 220 C 90 160, 175 265, 255 200 S 330 245, 360 195'/%3E%3Cpath d='M-20 280 C 100 230, 185 315, 265 255 S 335 295, 360 250'/%3E%3C/g%3E%3C/svg%3E");
@@ -2099,28 +2100,253 @@ input[type="range"] {
   flex-wrap: wrap;
 }
 
-/* Responsive: Desktop / Foldable / Phone */
-@media (max-width: 980px) {
+/* Responsive: Wide Desktop / Foldable Unfolded / Mobile / Foldable Folded */
+.trail-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Four-Dimension Professional Trail Rating Card & Nearest HKO Station */
+.pro-ratings-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 20px;
+  margin-bottom: 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+.pro-ratings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pro-ratings-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pro-ratings-title strong {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  color: var(--pine);
+}
+
+.station-wx-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--pine-soft);
+  border: 1px solid rgba(23, 59, 45, 0.16);
+  color: var(--pine);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.station-wx-pill strong {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.pro-ratings-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.pro-rating-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 13px;
+}
+
+.pro-rating-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.pro-rating-top span {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.pro-rating-top strong {
+  font-size: 0.82rem;
+  color: var(--pine);
+}
+
+.pro-rating-bar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+.pro-rating-bar i {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(23, 59, 45, 0.12);
+}
+
+.pro-rating-bar i.on.mid { background: var(--pine); }
+.pro-rating-bar i.on.high { background: var(--orange); }
+.pro-rating-bar i.on.good { background: #2d8a5e; }
+.pro-rating-bar i.on.warn { background: var(--amber); }
+
+.toc-list a {
+  display: block;
+  padding: 3px 0 3px 8px;
+  border-left: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.toc-list a.active {
+  color: var(--orange);
+  font-weight: 700;
+  border-left-color: var(--orange);
+}
+
+/* MapLibre Scale & Fullscreen polish */
+.maplibregl-ctrl-scale {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border-color: var(--pine) !important;
+  color: var(--pine) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  border-radius: 4px;
+}
+
+/* Wide Desktop Editorial Workspace (>= 1200px) */
+@media (min-width: 1200px) {
+  :root {
+    --max: 1360px;
+  }
+  .interactive-stage {
+    grid-template-columns: 1.52fr 0.88fr;
+    gap: 24px;
+    align-items: start;
+  }
+  .interactive-stage .map-panel {
+    position: sticky;
+    top: 80px;
+  }
+  .map-wrap {
+    height: 485px;
+  }
+  .editorial-layout {
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 28px;
+    align-items: start;
+  }
+  .editorial-sidebar {
+    position: sticky;
+    top: 80px;
+  }
+  .forecast-strip {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    overflow-x: visible;
+  }
+  .forecast-card {
+    min-width: 0;
+  }
+}
+
+/* Foldable Unfolded Inner Screen & Compact Tablet (681px - 1024px) */
+@media (min-width: 681px) and (max-width: 1024px) {
+  .container {
+    padding: 0 22px;
+  }
+  .hero-grid {
+    grid-template-columns: 1.06fr 0.94fr;
+    gap: 24px;
+    align-items: center;
+  }
+  .interactive-stage {
+    grid-template-columns: 1.08fr 0.92fr;
+    gap: 22px;
+    align-items: start;
+  }
+  .map-wrap {
+    height: 360px;
+  }
+  .editorial-layout {
+    grid-template-columns: 1fr;
+  }
+  .editorial-sidebar {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .passport-hero,
+  .fitness-dash-grid,
+  .io-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .matcher-controls,
+  .matcher-results,
+  .trail-grid,
+  .guide-grid,
+  .pro-ratings-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .kpi-strip {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+  }
+  .kpi-card {
+    padding: 10px 11px;
+  }
+  .kpi-card strong {
+    font-size: 1.1rem;
+  }
+  .badge-wall {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .footer-grid {
+    grid-template-columns: 1.2fr 1fr 1fr;
+  }
+}
+
+/* Dual-Screen / Fold Hinge Safe Center Gutter (Progressive Enhancement) */
+@media (horizontal-viewport-segments: 2) {
+  .interactive-stage,
+  .hero-grid,
+  .passport-hero,
+  .fitness-dash-grid {
+    column-gap: max(28px, calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 16px));
+  }
+}
+
+/* Standard Mobile (<= 680px) */
+@media (max-width: 680px) {
   .hero-grid,
   .interactive-stage,
   .editorial-layout,
   .passport-hero,
+  .fitness-dash-grid,
+  .io-grid,
   .footer-grid {
     grid-template-columns: 1fr;
   }
-  .matcher-controls {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .matcher-results,
-  .trail-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .kpi-strip {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-@media (max-width: 680px) {
   .nav-links {
     display: none;
     position: absolute;
@@ -2141,7 +2367,14 @@ input[type="range"] {
   .guide-grid {
     grid-template-columns: 1fr;
   }
+  .pro-ratings-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
   .kpi-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .badge-wall {
     grid-template-columns: repeat(2, 1fr);
   }
   .article-body {
@@ -2154,5 +2387,113 @@ input[type="range"] {
     gap: 10px;
     padding: 6px 10px;
     font-size: 0.75rem;
+  }
+}
+
+/* Foldable Folded Cover Screen / Narrow Phone (<= 400px, e.g. 344px) */
+@media (max-width: 400px) {
+  .container {
+    padding: 0 14px;
+  }
+  .weather-bar-inner {
+    padding: 8px 14px;
+    gap: 4px 10px;
+    font-size: 0.78rem;
+  }
+  .weather-src {
+    display: none;
+  }
+  .nav-pro-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .nav-pro-btn {
+    width: 100%;
+    text-align: center;
+    padding: 8px 6px;
+    font-size: 0.76rem;
+  }
+  .pro-ratings-grid {
+    grid-template-columns: 1fr;
+  }
+  .trail-hero-actions {
+    width: 100%;
+  }
+  .trail-hero-actions .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+    font-size: 0.86rem;
+  }
+  .station-wx-pill {
+    font-size: 0.76rem;
+    padding: 5px 10px;
+  }
+}
+
+/* Leader-Grade A4 Print / Save PDF Briefing */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  body {
+    background: #fff !important;
+    background-image: none !important;
+    color: #111 !important;
+    font-size: 10.5pt;
+    line-height: 1.55;
+  }
+  .weather-bar,
+  .site-header,
+  .site-footer,
+  .breadcrumb,
+  .trail-hero-actions,
+  .map-toolbar,
+  .map-wrap,
+  .nav-pro-bar,
+  .checkin-box,
+  #btn-preview-celebrate,
+  .celebrate-modal,
+  .editorial-sidebar,
+  .mode-pills,
+  .weight-row {
+    display: none !important;
+  }
+  .container {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+  .interactive-stage,
+  .editorial-layout {
+    display: block !important;
+  }
+  .map-panel,
+  .sim-panel,
+  .pro-ratings-card,
+  .article-body,
+  .kpi-card {
+    box-shadow: none !important;
+    border-color: #bbb !important;
+    break-inside: avoid;
+  }
+  .kpi-strip {
+    grid-template-columns: repeat(5, 1fr) !important;
+    gap: 8px !important;
+  }
+  .pro-ratings-grid {
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 8px !important;
+  }
+  .article-body {
+    padding: 0 !important;
+    border: none !important;
+  }
+  .info-table th,
+  .info-table td {
+    padding: 6px 8px;
+  }
+  a::after {
+    content: none !important;
   }
 }
