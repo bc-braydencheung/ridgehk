@@ -620,6 +620,51 @@
     });
   }
 
+  // Share Passport Summary to WhatsApp
+  const shareWaBtn = document.getElementById('btn-share-wa');
+  if (shareWaBtn) {
+    shareWaBtn.addEventListener('click', () => {
+      const done = window.RidgeStore.getDone();
+      const doneTrails = catalog.filter((t) => done.has(t.id));
+      const km = doneTrails.reduce((s, t) => s + t.km, 0);
+      const asc = doneTrails.reduce((s, t) => s + t.ascentM, 0);
+      const ifc = (asc / IFC_M).toFixed(1);
+      const tms = (asc / TMS_M).toFixed(1);
+      const rank = getRank(doneTrails.length);
+      const workouts = RF ? RF.getWorkouts() : [];
+      const totKcal = workouts.reduce((s, w) => s + (Number(w.kcal) || 0), 0);
+      const totSteps = workouts.reduce((s, w) => s + (Number(w.steps) || 0), 0);
+      const lines = [
+        `【山脊誌 RidgeHK · 我的香港山野戰績】`,
+        `稱號：${rank}`,
+        `已征服山徑：${doneTrails.length} / ${catalog.length} 條（累計 ${km.toFixed(1)} km）`,
+        `累計總爬升：+${asc.toLocaleString()} m（約 ${ifc} 座 IFC / ${tms} 座大帽山）`,
+      ];
+      if (totKcal > 0) {
+        lines.push(`累計運動消耗：${totKcal.toLocaleString()} kcal · 約 ${totSteps.toLocaleString()} 步`);
+      }
+      lines.push(`免費記錄你的香港山野護照：https://ridgehk.org/passport/`);
+      window.open(`https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener');
+    });
+  }
+
+  // Reset All Passport & Workout Records (with confirmation)
+  const resetBtn = document.getElementById('btn-reset-passport');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      if (!window.confirm('確定要重置全部山徑打卡、運動紀錄與每週卡路里數據嗎？（建議先匯出 JSON 備份，此操作無法復原）')) {
+        return;
+      }
+      window.RidgeStore.saveDone(new Set());
+      localStorage.removeItem('ridgehk_workouts_v1');
+      prevKm = 0;
+      prevAscent = 0;
+      renderAll();
+      renderFitnessDash();
+      if (ioMsg) ioMsg.textContent = '✓ 已重置全部本地山徑打卡及運動紀錄。';
+    });
+  }
+
   renderAll();
   renderFitnessDash();
 })();

@@ -282,6 +282,7 @@
         }
         <div class="celebrate-actions">
           <button type="button" class="btn btn-primary" id="cel-replay">▶ 再播一次激勵動畫</button>
+          <button type="button" class="btn btn-wa" id="cel-wa">分享至 WhatsApp</button>
           <button type="button" class="btn btn-ghost" id="cel-close">收起</button>
         </div>
       </div>
@@ -372,6 +373,16 @@
     modal.querySelector('#cel-replay').addEventListener('click', () => {
       animateNumbers();
       runParticles();
+    });
+    modal.querySelector('#cel-wa').addEventListener('click', () => {
+      const txt = [
+        `【山脊誌 RidgeHK · ${m.label}戰績達成】`,
+        `${title}`,
+        `距離：${Number(distKm).toFixed(2)} km · 爬升：+${Math.round(ascentM)} m`,
+        `消耗：${Math.round(kcal).toLocaleString()} kcal（${foodEquiv(kcal)}）· 約 ${Math.round(steps).toLocaleString()} 步`,
+        `免費追蹤行山／步行／跑步：https://ridgehk.org/`,
+      ].join('\n');
+      window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
     });
     const close = () => {
       cancelAnimationFrame(rafId);

@@ -1919,8 +1919,39 @@ input[type="range"] {
 .passport-kpi strong {
   display: block;
   font-family: var(--font-mono);
-  font-size: 1.35rem;
+  font-size: clamp(1.02rem, 3.6vw, 1.32rem);
   color: #fff;
+  white-space: nowrap;
+}
+
+.passport-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn-wa {
+  background: #1f8a52;
+  color: #fff;
+  border-color: #1f8a52;
+}
+
+.btn-wa:hover {
+  background: #177142;
+  color: #fff;
+}
+
+.btn-danger-outline {
+  background: transparent;
+  color: var(--danger);
+  border: 1.5px solid rgba(185, 44, 44, 0.38);
+}
+
+.btn-danger-outline:hover {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
 .passport-kpi span { font-size: 0.78rem; color: #b7d3c4; }

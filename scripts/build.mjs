@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20261231f';
+const ASSET_V = '20261231g';
 
 const ENROUTE_MAP = {
   '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
@@ -1140,7 +1140,11 @@ const passportHtml = layout({
         <h1 class="section-title" style="font-size:clamp(1.75rem,3.4vw,2.45rem);">香港山徑征服護照</h1>
         <p class="section-desc">勾選你已完成的香港四大長徑（40 段）及精選郊遊徑，即時點亮山野版圖並輸出高清海報戰績卡。所有紀錄僅存於你的裝置，免註冊、零私隱風險。</p>
       </div>
-      <button type="button" class="btn btn-primary" id="btn-make-poster">生成 3000px 高清戰績海報</button>
+      <div class="passport-hero-actions">
+        <button type="button" class="btn btn-primary" id="btn-make-poster">生成 3000px 高清戰績海報</button>
+        <button type="button" class="btn btn-wa" id="btn-share-wa">分享至 WhatsApp</button>
+        <button type="button" class="btn btn-danger-outline" id="btn-reset-passport">↺ 重置紀錄</button>
+      </div>
     </div>
 
     <div class="passport-hero">
