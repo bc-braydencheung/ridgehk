@@ -3148,3 +3148,143 @@ input[type="range"] {
 :root[data-theme="dark"] .hm-lv2 { background: #2c7855; }
 :root[data-theme="dark"] .hm-lv3 { background: #46b27d; }
 :root[data-theme="dark"] .hm-lv4 { background: #f06e41; }
+
+/* ==========================================================================
+   Editorial Design Polish: Linear SVG Icons, Quick-Jump Bar, Typography & Hairlines
+   ========================================================================== */
+.ui-ic {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: -2px;
+}
+
+.mode-pill,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* Quick-Jump Editorial Capsule Bar */
+.quick-jump-wrap {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.quick-jump-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.quick-jump-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.qj-pill {
+  flex-shrink: 0;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: border-color 0.18s, color 0.18s, background 0.18s;
+}
+
+.qj-pill:hover {
+  border-color: var(--pine);
+  color: var(--pine);
+  background: var(--pine-soft);
+}
+
+.qj-pill.qj-accent {
+  border-color: rgba(217, 83, 38, 0.35);
+  color: var(--orange);
+  background: var(--orange-soft);
+}
+
+/* Generous Magazine Section Rhythm & Refined Data Hierarchy */
+@media (min-width: 900px) {
+  .section {
+    padding: 58px 0;
+  }
+}
+
+.eyebrow {
+  letter-spacing: 0.11em;
+}
+
+.stat-cell span,
+.kpi-card span,
+.pstat span,
+.fitness-metric span {
+  letter-spacing: 0.04em;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* Consistent 2-Tier Radius & Hairline Inner Highlight */
+.trail-card,
+.fitness-card,
+.forecast-box,
+.home-fitness-box,
+.skyline-box,
+.matcher-box,
+.group-card {
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+:root[data-theme="dark"] .trail-card,
+:root[data-theme="dark"] .fitness-card,
+:root[data-theme="dark"] .forecast-box,
+:root[data-theme="dark"] .home-fitness-box,
+:root[data-theme="dark"] .skyline-box,
+:root[data-theme="dark"] .matcher-box,
+:root[data-theme="dark"] .group-card {
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.btn,
+input,
+select,
+.mode-pill {
+  border-radius: 10px;
+}
+
+/* Sources Automated Verification Table */
+.verify-table-wrap {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+
+.verify-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.verify-pill.ok {
+  background: var(--pine-soft);
+  color: var(--pine);
+}
+
+.verify-pill.fail {
+  background: var(--danger-soft);
+  color: var(--danger);
+}

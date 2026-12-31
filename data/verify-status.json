@@ -1,0 +1,66 @@
+{
+  "checkedAt": "2026-12-31T12:41:50.685Z",
+  "checkedDateHkt": "2026-12-31",
+  "allOk": true,
+  "afcdFeatureCount": 168,
+  "afcdHash": "b96a12cbb09b74b5",
+  "afcdChanged": false,
+  "sources": [
+    {
+      "id": "afcd_csdi",
+      "name": "漁農自然護理署／CSDI 官方遠足徑 GeoJSON",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 1307,
+      "detail": "共 168 條官方路線（指紋 b96a12cbb09b74b5）"
+    },
+    {
+      "id": "hko_rhrread",
+      "name": "香港天文台即時天氣（rhrread）",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 1575,
+      "detail": "正常（27 個氣象站即時氣溫）"
+    },
+    {
+      "id": "hko_fnd",
+      "name": "香港天文台九天天氣預報（fnd）",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 1575,
+      "detail": "正常（未來 9 天預報）"
+    },
+    {
+      "id": "hko_srs",
+      "name": "香港天文台日出日落時間（SRS）",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 1578,
+      "detail": "正常（今日日出 07:02 / 日落 17:50）"
+    },
+    {
+      "id": "landsd_tile",
+      "name": "地政總署開放地形底圖 API（LandsD）",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 708,
+      "detail": "圖磚正常（0.9 KB）"
+    },
+    {
+      "id": "terrarium_dem",
+      "name": "AWS Terrarium 高程瓦片（DEM）",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 258,
+      "detail": "圖磚正常（9.2 KB）"
+    },
+    {
+      "id": "enroute",
+      "name": "在途 EnRoute 即時巴士到站連結",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 112,
+      "detail": "站點回應正常"
+    }
+  ]
+}

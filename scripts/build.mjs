@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20261231h';
+const ASSET_V = '20261231i';
 
 const ENROUTE_MAP = {
   '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
@@ -57,14 +57,34 @@ fs.rmSync(PUB, { recursive: true, force: true });
 fs.mkdirSync(ASSETS, { recursive: true });
 
 // Copy CSS, JS & PWA assets
-for (const f of ['styles.css', 'app.js', 'fitness.js', 'trail.js', 'passport.js', 'icon.svg']) {
+for (const f of ['styles.css', 'app.js', 'fitness.js', 'trail.js', 'passport.js', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']) {
   fs.copyFileSync(path.join(ROOT, 'src', f), path.join(ASSETS, f));
 }
+fs.copyFileSync(path.join(ROOT, 'src', 'apple-touch-icon.png'), path.join(PUB, 'apple-touch-icon.png'));
 fs.copyFileSync(path.join(ROOT, 'src', 'sw.js'), path.join(PUB, 'sw.js'));
 fs.copyFileSync(path.join(ROOT, 'src', 'manifest.json'), path.join(PUB, 'manifest.json'));
 
 const computed = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'trails-computed.json'), 'utf8'));
 const passportCatalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'passport-catalog.json'), 'utf8'));
+let verifyStatus = null;
+try {
+  verifyStatus = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'verify-status.json'), 'utf8'));
+} catch {}
+
+// Unified 1.75px Linear SVG Icon Set (Swiss/Japanese Editorial Style)
+const IC = {
+  mountain: `<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19l6-11 4 6 3-4 5 9H3z"/></svg>`,
+  walk: `<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><path d="M10 21l2-7 3 3v4M9 12l3-3 3 2 2-1"/></svg>`,
+  run: `<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15" cy="5" r="1.8"/><path d="M6 19l4-4 2 2 4-5 3 1M9 11l3-2 2 2"/></svg>`,
+  play: `<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+  flag: `<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg>`,
+  pause: `<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`,
+  sticker: `<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 16l4-5 3 3 3-4"/></svg>`,
+  share: `<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>`,
+  reset: `<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>`,
+  upload: `<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`,
+  download: `<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
+};
 
 const trails = Object.entries(TRAILS_EDITORIAL).map(([id, ed]) => {
   const c = computed[id];
@@ -153,7 +173,8 @@ function layout({ title, description, canonicalPath = '/', activeNav = '', depth
   <meta name="google-adsense-account" content="ca-pub-5743994017161500"/>
   <meta name="theme-color" content="#173b2d"/>
   <link rel="manifest" href="/manifest.json"/>
-  <link rel="apple-touch-icon" href="/assets/icon.svg"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=${ASSET_V}"/>
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=${ASSET_V}"/>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5743994017161500" crossorigin="anonymous"></script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23173b2d'/%3E%3Cpath d='M5 24l8-14 5 8 4-5 5 11H5z' fill='none' stroke='%23f6f5f0' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -237,7 +258,7 @@ function layout({ title, description, canonicalPath = '/', activeNav = '', depth
         </div>
       </div>
       <div class="footer-bottom">
-        <span>© ${new Date().getFullYear()} 山脊誌 RidgeHK · 免費開放使用 · WGS84 座標系 · 數據核對：${new Date().toISOString().slice(0, 7)}</span>
+        <span>© ${new Date().getFullYear()} 山脊誌 RidgeHK · 免費開放使用 · WGS84 座標系 · 數據核對：${esc(verifyStatus?.checkedDateHkt || new Date().toISOString().slice(0, 10))}</span>
         <span>路線與地形底圖資料來源：香港特別行政區政府（漁農自然護理署、地政總署、香港天文台）及 CSDI 空間數據共享平台</span>
       </div>
     </div>
@@ -374,6 +395,17 @@ const homeHtml = layout({
     </div>
   </section>
 
+  <nav class="quick-jump-wrap" aria-label="首頁快速跳轉">
+    <div class="container quick-jump-bar">
+      <a class="qj-pill" href="#forecast">九天預報</a>
+      <a class="qj-pill" href="#fitness-hub">即時運動</a>
+      <a class="qj-pill" href="#matcher">30 秒路線配對</a>
+      <a class="qj-pill" href="#skyline">海拔天際線</a>
+      <a class="qj-pill" href="#featured-trails">精選 30 路線</a>
+      <a class="qj-pill qj-accent" href="./passport/">運動護照 →</a>
+    </div>
+  </nav>
+
   <section class="section" id="forecast">
     <div class="container">
       <div class="forecast-box">
@@ -421,7 +453,7 @@ const homeHtml = layout({
                   <input id="home-goal-input" type="number" min="300" max="20000" step="100" value="2000"/>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                  <button type="button" class="btn btn-pine" id="home-play-cel" style="padding:7px 12px;font-size:0.8rem;">▶ 播放激勵動畫</button>
+                  <button type="button" class="btn btn-pine" id="home-play-cel" style="padding:7px 12px;font-size:0.8rem;">${IC.play}<span>播放激勵動畫</span></button>
                   <span style="font-size:0.78rem;color:var(--ink-muted);" id="home-wk-summary">本週 0 步 · 連續 0 週</span>
                 </div>
               </div>
@@ -430,9 +462,9 @@ const homeHtml = layout({
 
           <div class="home-fitness-panel">
             <div class="mode-pills" role="group" aria-label="首頁運動模式切換">
-              <button type="button" class="mode-pill home-mode-btn active" data-mode="hike">⛰ 行山</button>
-              <button type="button" class="mode-pill home-mode-btn" data-mode="walk">🚶 步行</button>
-              <button type="button" class="mode-pill home-mode-btn" data-mode="run">🏃 跑步</button>
+              <button type="button" class="mode-pill home-mode-btn active" data-mode="hike">${IC.mountain}<span>行山</span></button>
+              <button type="button" class="mode-pill home-mode-btn" data-mode="walk">${IC.walk}<span>步行</span></button>
+              <button type="button" class="mode-pill home-mode-btn" data-mode="run">${IC.run}<span>跑步</span></button>
             </div>
             <div class="home-fit-inputs">
               <label>
@@ -454,8 +486,8 @@ const homeHtml = layout({
             </div>
             <div class="fitness-food-line" id="home-calc-food" style="margin-bottom:10px;">🍽 正在計算港式美食換算…</div>
             <div class="home-fit-actions">
-              <button type="button" class="btn btn-pine" id="home-start-live" style="padding:10px 12px;font-size:0.85rem;">▶ 開始即時運動</button>
-              <button type="button" class="btn btn-primary" id="home-quick-log" style="padding:10px 12px;font-size:0.85rem;">🏁 手動記錄並播動畫</button>
+              <button type="button" class="btn btn-pine" id="home-start-live" style="padding:10px 12px;font-size:0.85rem;">${IC.play}<span>開始即時運動</span></button>
+              <button type="button" class="btn btn-primary" id="home-quick-log" style="padding:10px 12px;font-size:0.85rem;">${IC.flag}<span>手動記錄並播動畫</span></button>
             </div>
           </div>
         </div>
@@ -490,8 +522,8 @@ const homeHtml = layout({
             <div class="live-next-milestone" id="live-next-milestone">下一個階段慶祝：1.0 km 或 100 kcal</div>
           </div>
           <div class="live-controls">
-            <button type="button" class="btn live-btn-pause" id="live-btn-pause">⏸ 暫停</button>
-            <button type="button" class="btn btn-primary" id="live-btn-finish">🏁 結束並播放激勵動畫</button>
+            <button type="button" class="btn live-btn-pause" id="live-btn-pause">${IC.pause}<span>暫停</span></button>
+            <button type="button" class="btn btn-primary" id="live-btn-finish">${IC.flag}<span>結束並播放激勵動畫</span></button>
           </div>
         </div>
       </div>
@@ -892,7 +924,7 @@ for (const t of trails) {
         <div class="trail-hero-actions">
           <button id="passport-checkin-btn" type="button" class="btn btn-primary">+ 打卡加入香港山徑護照</button>
           <button id="btn-print-brief" type="button" class="btn btn-outline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>列印 / 存 PDF 行程單</span></button>
-          <button id="btn-trail-sticker" type="button" class="btn btn-outline">✨ 透明軌跡貼紙 PNG</button>
+          <button id="btn-trail-sticker" type="button" class="btn btn-outline">${IC.sticker}<span>透明軌跡貼紙 PNG</span></button>
         </div>
       </div>
 
@@ -1172,10 +1204,10 @@ const passportHtml = layout({
         <p class="section-desc">勾選你已完成的香港四大長徑（40 段）及精選郊遊徑，即時點亮山野版圖並輸出高清海報戰績卡。所有紀錄僅存於你的裝置，免註冊、零私隱風險。</p>
       </div>
       <div class="passport-hero-actions">
-        <button type="button" class="btn btn-primary" id="btn-make-poster">生成 3000px 高清戰績海報</button>
-        <button type="button" class="btn btn-outline" id="btn-make-sticker">✨ 下載透明貼紙 PNG</button>
-        <button type="button" class="btn btn-wa" id="btn-share-wa">分享至 WhatsApp</button>
-        <button type="button" class="btn btn-danger-outline" id="btn-reset-passport">↺ 重置紀錄</button>
+        <button type="button" class="btn btn-primary" id="btn-make-poster">${IC.download}<span>生成 3000px 高清戰績海報</span></button>
+        <button type="button" class="btn btn-outline" id="btn-make-sticker">${IC.sticker}<span>下載透明貼紙 PNG</span></button>
+        <button type="button" class="btn btn-wa" id="btn-share-wa">${IC.share}<span>分享至 WhatsApp</span></button>
+        <button type="button" class="btn btn-danger-outline" id="btn-reset-passport">${IC.reset}<span>重置紀錄</span></button>
       </div>
     </div>
 
@@ -1372,6 +1404,29 @@ const staticPages = [
         <li><strong>即時天氣、警告及日出日落時間</strong>：採用香港特別行政區政府香港天文台開放數據 API（<code>data.weather.gov.hk</code>），相關知識產權屬香港特別行政區政府所有。</li>
         <li><strong>3D 地形與海拔高程採樣</strong>：採用 AWS Open Data Terrain Tiles（Terrarium 格式開放高程瓦片）進行路線海拔剖面及三維地形渲染。</li>
       </ul>
+      ${
+        verifyStatus
+          ? `
+      <h2>每日自動數據核對狀態</h2>
+      <p>本站透過自動化排程每日核對所有官方開放接口的連線與漁護署路線指紋（最近一次核對：<strong>${esc(verifyStatus.checkedDateHkt)}</strong> · 狀態：<strong>${verifyStatus.allOk ? '全部官方來源正常' : '部分來源待覆核'}</strong>）。</p>
+      <div class="verify-table-wrap">
+        <table class="info-table">
+          <thead><tr><th>官方數據來源</th><th>狀態</th><th>核對詳情</th></tr></thead>
+          <tbody>
+            ${verifyStatus.sources
+              .map(
+                (s) => `<tr>
+              <td><strong>${esc(s.name)}</strong></td>
+              <td><span class="verify-pill ${s.ok ? 'ok' : 'fail'}">${s.ok ? '正常' : '異常'} · ${s.status || 'ERR'}</span></td>
+              <td>${esc(s.detail)}</td>
+            </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </div>`
+          : ''
+      }
     `,
   },
   {

@@ -745,8 +745,8 @@ ${trkpts}
         const [x1, y1] = lonLatToTile(maxLon + pad, minLat - pad, z);
         for (let x = x0; x <= x1; x++) {
           for (let y = y0; y <= y1; y++) {
-            tileUrls.push(`https://mapapi.hkmapservice.gov.hk/osm/xyz/basemap/WGS84/tile/${z}/${x}/${y}.png`);
-            tileUrls.push(`https://mapapi.hkmapservice.gov.hk/osm/xyz/label-tc/WGS84/tile/${z}/${x}/${y}.png`);
+            tileUrls.push(`https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/${z}/${x}/${y}.png`);
+            tileUrls.push(`https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/label/hk/tc/WGS84/${z}/${x}/${y}.png`);
           }
         }
       }

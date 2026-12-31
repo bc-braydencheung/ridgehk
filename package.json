@@ -4,6 +4,7 @@
   "main": "index.js",
   "scripts": {
     "sample": "node scripts/sample-trails.mjs",
+    "verify": "node scripts/verify-data.mjs",
     "build": "node scripts/build.mjs"
   },
   "keywords": [],
