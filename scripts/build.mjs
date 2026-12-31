@@ -522,6 +522,16 @@ for (const t of trails) {
             <tbody>
               <tr><th style="width:120px;">起點交通</th><td>${esc(t.transport.start)}</td></tr>
               <tr><th>終點交通</th><td>${esc(t.transport.finish)}</td></tr>
+              ${
+                t.transport.enrouteRoutes?.length
+                  ? `<tr><th>即時到站預報</th><td><div class="pill-row">${t.transport.enrouteRoutes
+                      .map(
+                        (r) =>
+                          `<a class="pill-btn" href="https://enroutehk.com/route/${encodeURIComponent(r)}/" target="_blank" rel="noopener">查 ${esc(r)} 號即時到站（EnRoute ↗）</a>`
+                      )
+                      .join('')}</div></td></tr>`
+                  : ''
+              }
               <tr><th>補給與公廁</th><td>${esc(t.supply)}</td></tr>
               <tr><th>中途撤退點</th><td>${esc(t.retreat)}</td></tr>
             </tbody>

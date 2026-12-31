@@ -337,35 +337,43 @@
   }
 
   function startFly() {
-    if (!map || !mapReady) return;
+    if (!map) return;
     if (flying) {
       stopFly();
       return;
     }
     flying = true;
-    flyStartTs = performance.now();
+    flyStartTs = 0;
+    let smoothBrg = null;
     if (flyBtn) flyBtn.textContent = '■ 停止飛越';
     const DURATION_MS = 22000;
 
+    function lerpAngle(a, b, alpha) {
+      let diff = ((b - a + 540) % 360) - 180;
+      return (a + diff * alpha + 360) % 360;
+    }
+
     function tick(now) {
       if (!flying) return;
-      const t = Math.min(1, (now - flyStartTs) / DURATION_MS);
+      if (!flyStartTs) flyStartTs = now;
+      const t = Math.max(0, Math.min(1, (now - flyStartTs) / DURATION_MS));
       const exactIdx = t * (profile.length - 1);
-      const i0 = Math.floor(exactIdx);
+      const i0 = Math.max(0, Math.min(profile.length - 1, Math.floor(exactIdx)));
       const i1 = Math.min(profile.length - 1, i0 + 1);
       const frac = exactIdx - i0;
       const lon = coords[i0][0] + (coords[i1][0] - coords[i0][0]) * frac;
       const lat = coords[i0][1] + (coords[i1][1] - coords[i0][1]) * frac;
-      const lookAhead = coords[Math.min(profile.length - 1, i0 + 5)];
-      const brg = bearingDeg([lon, lat], lookAhead);
+      const lookIdx = Math.min(profile.length - 1, i0 + 6);
+      const targetBrg = lookIdx > i0 ? bearingDeg([lon, lat], coords[lookIdx]) : (smoothBrg ?? 0);
+      smoothBrg = smoothBrg == null ? targetBrg : lerpAngle(smoothBrg, targetBrg, 0.08);
 
       setCursor(i0, false);
       if (activeMarker) activeMarker.setLngLat([lon, lat]);
       map.jumpTo({
         center: [lon, lat],
-        zoom: 14.8,
-        pitch: 65,
-        bearing: brg,
+        zoom: 14.6,
+        pitch: 66,
+        bearing: smoothBrg,
       });
 
       if (t < 1) {
