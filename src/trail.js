@@ -1070,4 +1070,166 @@ ${trkpts}
       }
     });
   }
+
+  // AFCD Official Closures + Country Park Facility Map Layers (Water / Toilets / Shelters)
+  const closureBar = document.getElementById('trail-closure-bar');
+  const facBtns = {
+    water: document.getElementById('btn-fac-water'),
+    toilets: document.getElementById('btn-fac-toilets'),
+    shelters: document.getElementById('btn-fac-shelters'),
+  };
+  const facCnts = {
+    water: document.getElementById('cnt-fac-water'),
+    toilets: document.getElementById('cnt-fac-toilets'),
+    shelters: document.getElementById('cnt-fac-shelters'),
+  };
+
+  if (closureBar || facBtns.water) {
+    const samplePts = coords.filter((_, idx) => idx % 2 === 0 || idx === coords.length - 1);
+    const minDistToTrailM = (lat, lng) => {
+      let best = Infinity;
+      const toRad = (d) => (d * Math.PI) / 180;
+      const latR = toRad(lat);
+      const cosLat = Math.cos(latR);
+      for (let i = 0; i < samplePts.length; i++) {
+        const dLat = (lat - samplePts[i][1]) * 111320;
+        const dLng = (lng - samplePts[i][0]) * 111320 * cosLat;
+        const d = Math.hypot(dLat, dLng);
+        if (d < best) best = d;
+      }
+      return best;
+    };
+
+    const facMarkers = { water: [], toilets: [], shelters: [] };
+    const nearbyFacs = { water: [], toilets: [], shelters: [] };
+    const facActive = { water: false, toilets: false, shelters: false };
+
+    function renderClosures(closedTrails, closedFacilities, isLive) {
+      if (!closureBar) return;
+      const hits = [];
+      const trailName = trail.displayTitle || '';
+      for (const ct of closedTrails || []) {
+        const d = minDistToTrailM(ct.lat, ct.lng);
+        const nameMatch = ct.name && (trailName.includes(ct.name) || ct.name.includes(trailName));
+        if (d <= 1200 || nameMatch) {
+          hits.push(`【封閉山徑】${ct.name}（${ct.status}${ct.expiry ? ` · ${ct.expiry}` : ''}）`);
+        }
+      }
+      for (const cf of closedFacilities || []) {
+        const d = minDistToTrailM(cf.lat, cf.lng);
+        if (d <= 900) {
+          hits.push(`【封閉設施】${cf.loc}${cf.type}（距路線約 ${Math.round(d)}m · ${cf.status}）`);
+        }
+      }
+      if (hits.length) {
+        closureBar.className = 'trail-closure-bar warn';
+        closureBar.innerHTML = `<span class="closure-dot"></span><div><strong>漁護署官方封閉提示${isLive ? '（即時）' : '（本機快取）'}：</strong>${hits.join('；')}。出發前請留意現場封路指示並預留改道時間。</div>`;
+      } else {
+        closureBar.className = 'trail-closure-bar ok';
+        const totalCt = (closedTrails || []).length;
+        const totalCf = (closedFacilities || []).length;
+        closureBar.innerHTML = `<span class="closure-dot"></span><div><strong>漁護署官方公告${isLive ? '（即時核對）' : '（離線快取）'}：</strong>本路線及鄰近範圍目前無封閉紀錄（全港現有 ${totalCt} 條臨時封閉山徑、${totalCf} 項封閉設施）。</div>`;
+      }
+    }
+
+    function toggleFacilityLayer(kind) {
+      if (!map || typeof maplibregl === 'undefined') return;
+      facActive[kind] = !facActive[kind];
+      const btn = facBtns[kind];
+      if (btn) {
+        btn.classList.toggle('active', facActive[kind]);
+        btn.setAttribute('aria-pressed', String(facActive[kind]));
+      }
+      // Clear existing markers for this kind
+      for (const m of facMarkers[kind]) m.remove();
+      facMarkers[kind] = [];
+      if (!facActive[kind]) return;
+
+      const badgeText = kind === 'water' ? '水' : kind === 'toilets' ? '廁' : '亭';
+      const cls = kind === 'water' ? 'water' : kind === 'toilets' ? 'toilet' : 'shelter';
+      for (const item of nearbyFacs[kind]) {
+        const el = document.createElement('div');
+        el.className = `fac-marker ${cls}`;
+        el.textContent = badgeText;
+        el.title = item.title;
+        const popup = new maplibregl.Popup({ offset: 14, closeButton: false }).setHTML(
+          `<div style="font-size:12px;line-height:1.45;color:#173b2d;"><strong>${item.title}</strong><br/><span style="color:#5c6660;">${item.sub} · 距路線約 ${Math.round(item.dist)}m</span></div>`
+        );
+        const mk = new maplibregl.Marker({ element: el })
+          .setLngLat([item.lng, item.lat])
+          .setPopup(popup)
+          .addTo(map);
+        facMarkers[kind].push(mk);
+      }
+    }
+
+    Object.keys(facBtns).forEach((k) => {
+      facBtns[k]?.addEventListener('click', () => toggleFacilityLayer(k));
+    });
+
+    (async () => {
+      try {
+        const res = await fetch('/assets/facilities.json');
+        if (!res.ok) return;
+        const data = await res.json();
+        const MAX_M = 1500;
+        for (const w of data.water || []) {
+          const d = minDistToTrailM(w[0], w[1]);
+          if (d <= MAX_M) nearbyFacs.water.push({ lat: w[0], lng: w[1], title: w[2], sub: w[3] ? `開放：${w[3]}` : '漁護署官方加水站', dist: d });
+        }
+        for (const t of data.toilets || []) {
+          const d = minDistToTrailM(t[0], t[1]);
+          if (d <= MAX_M) nearbyFacs.toilets.push({ lat: t[0], lng: t[1], title: t[2], sub: t[3] || '郊野公園洗手間', dist: d });
+        }
+        for (const s of data.shelters || []) {
+          const d = minDistToTrailM(s[0], s[1]);
+          if (d <= MAX_M) nearbyFacs.shelters.push({ lat: s[0], lng: s[1], title: `${s[2]} 避雨亭`, sub: '漁護署官方涼亭／避雨亭', dist: d });
+        }
+        if (facCnts.water) facCnts.water.textContent = String(nearbyFacs.water.length);
+        if (facCnts.toilets) facCnts.toilets.textContent = String(nearbyFacs.toilets.length);
+        if (facCnts.shelters) facCnts.shelters.textContent = String(nearbyFacs.shelters.length);
+
+        // Render offline snapshot immediately
+        renderClosures(data.closedTrails, data.closedFacilities, false);
+
+        // Live refresh official AFCD closures from CSDI when online
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 6000);
+          const [r1, r2] = await Promise.all([
+            fetch('https://portal.csdi.gov.hk/server/rest/services/common/afcd_rcd_1742550096880_1424/FeatureServer/0/query?f=geojson&outFields=TRAIL_ID,TRAIL_NAME_TC,LOCATION_TC,STATUS_TC,EXPECTED_EXPIRY_DATE&returnGeometry=true&where=1%3D1', { signal: ctrl.signal }),
+            fetch('https://portal.csdi.gov.hk/server/rest/services/common/afcd_rcd_1728897009646_22480/FeatureServer/0/query?f=geojson&outFields=FAC_ID,FACILITY_TYPE_TC,LOCATION_TC,STATUS_TC,EXPECTED_EXPIRY_DATE&returnGeometry=true&where=1%3D1', { signal: ctrl.signal }),
+          ]);
+          clearTimeout(timer);
+          if (r1.ok && r2.ok) {
+            const [j1, j2] = await Promise.all([r1.json(), r2.json()]);
+            const midPt = (g) => {
+              if (!g || !g.coordinates) return null;
+              if (g.type === 'Point') return [g.coordinates[1], g.coordinates[0]];
+              if (g.type === 'LineString') {
+                const m = g.coordinates[Math.floor(g.coordinates.length / 2)];
+                return [m[1], m[0]];
+              }
+              if (g.type === 'MultiLineString' && g.coordinates[0]) {
+                const m = g.coordinates[0][Math.floor(g.coordinates[0].length / 2)];
+                return [m[1], m[0]];
+              }
+              return null;
+            };
+            const liveCT = (j1.features || []).map((f) => {
+              const p = f.properties || {};
+              const ll = midPt(f.geometry);
+              return ll ? { id: p.TRAIL_ID || '', name: p.TRAIL_NAME_TC || '', loc: p.LOCATION_TC || '', status: p.STATUS_TC || '暫時封閉', expiry: p.EXPECTED_EXPIRY_DATE || '', lat: ll[0], lng: ll[1] } : null;
+            }).filter(Boolean);
+            const liveCF = (j2.features || []).map((f) => {
+              const p = f.properties || {};
+              const ll = midPt(f.geometry);
+              return ll ? { id: p.FAC_ID || '', type: p.FACILITY_TYPE_TC || '設施', loc: p.LOCATION_TC || '', status: p.STATUS_TC || '暫時封閉', expiry: p.EXPECTED_EXPIRY_DATE || '', lat: ll[0], lng: ll[1] } : null;
+            }).filter(Boolean);
+            renderClosures(liveCT, liveCF, true);
+          }
+        } catch {}
+      } catch {}
+    })();
+  }
 })();

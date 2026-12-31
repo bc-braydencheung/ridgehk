@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20261231o';
+const ASSET_V = '20261231p';
 
 const ENROUTE_MAP = {
   '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
@@ -62,6 +62,7 @@ for (const f of ['styles.css', 'app.js', 'fitness.js', 'trail.js', 'passport.js'
 }
 fs.copyFileSync(path.join(ROOT, 'src', 'apple-touch-icon.png'), path.join(PUB, 'apple-touch-icon.png'));
 fs.copyFileSync(path.join(ROOT, 'data', 'distance-posts.json'), path.join(ASSETS, 'distance-posts.json'));
+fs.copyFileSync(path.join(ROOT, 'data', 'facilities.json'), path.join(ASSETS, 'facilities.json'));
 fs.copyFileSync(path.join(ROOT, 'src', 'sw.js'), path.join(PUB, 'sw.js'));
 fs.copyFileSync(path.join(ROOT, 'src', 'manifest.json'), path.join(PUB, 'manifest.json'));
 
@@ -1031,6 +1032,11 @@ for (const t of trails) {
         </div>
       </div>
 
+      <div class="trail-closure-bar" id="trail-closure-bar" aria-live="polite">
+        <span class="closure-dot"></span>
+        <span>正在核對漁護署官方封閉山徑及設施公告…</span>
+      </div>
+
       <section class="interactive-stage" aria-label="互動 3D 地形與出發模擬器">
         <div class="map-panel">
           <div class="map-toolbar">
@@ -1042,6 +1048,13 @@ for (const t of trails) {
               <button type="button" class="tool-btn" id="btn-view-2d">2D 等高線</button>
               <button type="button" class="tool-btn" id="btn-view-sat">衛星航拍</button>
             </div>
+          </div>
+
+          <div class="map-facility-bar" aria-label="漁護署官方郊野設施地圖圖層">
+            <span class="fac-bar-label">官方設施圖層</span>
+            <button type="button" class="fac-pill fac-water" id="btn-fac-water" aria-pressed="false">加水站 <b id="cnt-fac-water">--</b></button>
+            <button type="button" class="fac-pill fac-toilet" id="btn-fac-toilets" aria-pressed="false">洗手間 <b id="cnt-fac-toilets">--</b></button>
+            <button type="button" class="fac-pill fac-shelter" id="btn-fac-shelters" aria-pressed="false">避雨亭 <b id="cnt-fac-shelters">--</b></button>
           </div>
 
           <div class="map-wrap">
@@ -1465,7 +1478,7 @@ const staticPages = [
       <h1>官方數據來源與鳴謝</h1>
       <p>山脊誌 RidgeHK 嚴格遵守各公開數據提供機構的授權條款。本站使用的免費公開資料來源如下：</p>
       <ul>
-        <li><strong>郊野公園遠足徑路線數據</strong>：資料由香港特別行政區政府漁農自然護理署提供，並透過空間數據共享平台入門網站（CSDI Portal）取得。相關知識產權屬香港特別行政區政府所有。</li>
+        <li><strong>郊野公園遠足徑、標距柱、封路公告及設施數據</strong>：資料由香港特別行政區政府漁農自然護理署提供，並透過空間數據共享平台入門網站（CSDI Portal）取得（包括 168 條官方遠足徑、1,078 支標距柱、即時封閉山徑／設施公告，以及全港 37 個加水站、167 個公廁與 293 個避雨亭座標）。相關知識產權屬香港特別行政區政府所有。</li>
         <li><strong>香港地形圖、航拍衛星圖及中文地名圖層</strong>：採用香港特別行政區政府地政總署開放地圖 API（<code>mapapi.hkmapservice.gov.hk</code>）。地圖底圖版權屬香港特別行政區政府地政總署所有。</li>
         <li><strong>即時天氣、警告及日出日落時間</strong>：採用香港特別行政區政府香港天文台開放數據 API（<code>data.weather.gov.hk</code>），相關知識產權屬香港特別行政區政府所有。</li>
         <li><strong>3D 地形與海拔高程採樣</strong>：採用 AWS Open Data Terrain Tiles（Terrarium 格式開放高程瓦片）進行路線海拔剖面及三維地形渲染。</li>
