@@ -3288,3 +3288,52 @@ select,
   background: var(--danger-soft);
   color: var(--danger);
 }
+
+/* Floating Back-to-Top Icon Button */
+.back-to-top {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 70;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: var(--pine);
+  color: #f6f5f0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(23, 59, 45, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
+  transition: opacity 0.22s ease, transform 0.22s ease, background 0.18s ease;
+}
+
+.back-to-top.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.back-to-top:hover {
+  background: var(--orange);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .back-to-top {
+  background: #1f5c43;
+  color: #eef4f0;
+  border-color: rgba(109, 212, 158, 0.35);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="dark"] .back-to-top:hover {
+  background: var(--orange);
+  color: #ffffff;
+}
+
+@media print {
+  .back-to-top { display: none !important; }
+}

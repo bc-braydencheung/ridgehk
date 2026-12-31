@@ -75,6 +75,20 @@
     });
   }
 
+  // Floating Back-to-Top Button
+  const backTopBtn = document.getElementById('back-to-top');
+  if (backTopBtn) {
+    const onScroll = () => {
+      backTopBtn.classList.toggle('visible', window.scrollY > 320);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    backTopBtn.addEventListener('click', () => {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+    });
+  }
+
   // Live HKO weather + SRS sunset
   window.RidgeWeather = {
     tempC: 22,

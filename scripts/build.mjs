@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20261231i';
+const ASSET_V = '20261231j';
 
 const ENROUTE_MAP = {
   '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
@@ -263,6 +263,10 @@ function layout({ title, description, canonicalPath = '/', activeNav = '', depth
       </div>
     </div>
   </footer>
+
+  <button type="button" class="back-to-top" id="back-to-top" aria-label="回到頁頂" title="回到頁頂">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+  </button>
 
   ${dataScripts}
   <script src="${prefix}/assets/app.js?v=${ASSET_V}"></script>
