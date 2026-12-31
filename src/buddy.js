@@ -1773,6 +1773,34 @@
     });
   }
 
+  // Boot: enforce late-night curfew on any non-simulated saved trip (22:00–05:30 HKT)
+  const bootNow = new Date();
+  const bootHr = bootNow.getHours() + bootNow.getMinutes() / 60;
+  const bootLateNight = bootHr >= 22 || bootHr < 5.5;
+  const bootHhmm = `${String(bootNow.getHours()).padStart(2, '0')}:${String(bootNow.getMinutes()).padStart(2, '0')}`;
+  if (state.trip && !state.trip.simulateDay && bootLateNight) {
+    state.trip = null;
+    saveState();
+    setPcScreen({
+      mode: 'rest',
+      url: 'ridgehk.org',
+      title: `${bootHhmm} · 深宵休眠`,
+      lines: ['已安全返屋企熄燈睡覺', '等 05:30 天光頭班車再出發'],
+      accent: '#fbbf24',
+    });
+    renderMonitorStep({
+      url: 'https://ridgehk.org/buddy/',
+      badge: '深宵在家睡覺中 · 等天光頭班車',
+      html: `
+        <div class="mon-note" style="margin-bottom:10px;">現時已係深宵 <strong>${bootHhmm}</strong>，旅人已安全返到香港小屋熄燈上床睡覺，等 05:30 後天光頭班車再出發！</div>
+        <button type="button" class="btn btn-outline" id="btn-buddy-sim-day" style="padding:7px 13px;font-size:0.8rem;color:#fde68a;border-color:rgba(251,191,36,0.5);">☀ 模擬日間頭班車試玩（預覽等車→坐車→行山）</button>
+      `,
+    });
+    const simBootBtn = document.getElementById('btn-buddy-sim-day');
+    if (simBootBtn) simBootBtn.addEventListener('click', () => startExpedition(null, { simulateDay: true }));
+    addLog('休息', `現時深宵 ${bootHhmm}，旅人已安全返回香港小屋熄燈睡覺，等天光頭班車再出發。`);
+  }
+
   // Boot: catch up real-time elapsed progress accurately across waiting_bus -> riding_bus -> hiking!
   if (state.trip && (state.trip.lastSyncMs || state.trip.startedAt)) {
     const trail = TRAILS.find((t) => t.slug === state.trip.slug);
