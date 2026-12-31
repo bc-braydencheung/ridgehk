@@ -706,18 +706,26 @@
         livePanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
 
-      const triggerLiveFromShortcut = (e) => {
-        e.preventDefault();
-        startLiveBtn.click();
+      const focusFitnessPicker = (e) => {
+        if (e) e.preventDefault();
+        if (live.active) {
+          livePanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+        const pickerPanel = document.getElementById('fitness-start') || startLiveBtn;
+        pickerPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        pickerPanel.classList.remove('fitness-focus-pulse');
+        void pickerPanel.offsetWidth;
+        pickerPanel.classList.add('fitness-focus-pulse');
       };
       const heroStartBtn = document.getElementById('hero-start-live');
-      if (heroStartBtn) heroStartBtn.addEventListener('click', triggerLiveFromShortcut);
+      if (heroStartBtn) heroStartBtn.addEventListener('click', focusFitnessPicker);
       const headerLiveBtn = document.getElementById('header-live-btn');
-      if (headerLiveBtn) headerLiveBtn.addEventListener('click', triggerLiveFromShortcut);
+      if (headerLiveBtn) headerLiveBtn.addEventListener('click', focusFitnessPicker);
 
-      if (window.location.hash === '#start-workout') {
+      if (window.location.hash === '#fitness-start' || window.location.hash === '#start-workout') {
         try { history.replaceState(null, '', window.location.pathname); } catch {}
-        setTimeout(() => startLiveBtn.click(), 180);
+        setTimeout(() => focusFitnessPicker(), 180);
       }
     }
 

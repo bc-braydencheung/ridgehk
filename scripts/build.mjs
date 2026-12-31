@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20261231m';
+const ASSET_V = '20261231n';
 
 const ENROUTE_MAP = {
   '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
@@ -211,12 +211,12 @@ function layout({ title, description, canonicalPath = '/', activeNav = '', depth
       </a>
 
       <div class="header-controls">
-        <a class="header-live-btn" id="header-live-btn" href="${prefix}/#start-workout" aria-label="開始即時運動" title="開始即時運動">${IC.play}<span>運動</span></a>
-        <button class="header-sos-btn" id="header-sos-btn" type="button" aria-label="香港山野求助報位" title="香港山野求助報位"><i class="sos-dot" aria-hidden="true"></i><span>求助</span></button>
+        <a class="header-live-btn" id="header-live-btn" href="${prefix}/#fitness-start" aria-label="前往即時運動" title="前往即時運動">${IC.play}<span>運動</span></a>
         <button class="theme-toggle-btn" id="theme-toggle" type="button" aria-label="切換深色／淺色模式" aria-pressed="false" title="切換日間／夜間深綠模式">
           <span class="theme-ic" id="theme-toggle-ic" aria-hidden="true">☾</span>
           <span class="theme-lbl" id="theme-toggle-lbl">夜間</span>
         </button>
+        <button class="header-sos-btn" id="header-sos-btn" type="button" aria-label="香港山野求助報位" title="香港山野求助報位"><i class="sos-dot" aria-hidden="true"></i><span>求助</span></button>
         <button class="menu-btn" id="menu-btn" type="button" aria-label="開啟導覽選單" aria-expanded="false">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
@@ -522,13 +522,13 @@ const homeHtml = layout({
             </div>
           </div>
 
-          <div class="home-fitness-panel">
+          <div class="home-fitness-panel" id="fitness-start">
             <div class="mode-pills" role="group" aria-label="首頁運動模式切換">
               <button type="button" class="mode-pill home-mode-btn active" data-mode="hike">${IC.mountain}<span>行山</span></button>
               <button type="button" class="mode-pill home-mode-btn" data-mode="walk">${IC.walk}<span>步行</span></button>
               <button type="button" class="mode-pill home-mode-btn" data-mode="run">${IC.run}<span>跑步</span></button>
             </div>
-            <button type="button" class="btn btn-primary" id="home-start-live" style="width:100%;margin-bottom:12px;padding:11px 14px;font-size:0.9rem;">${IC.play}<span>開始即時運動（GPS 實時進度）</span></button>
+            <button type="button" class="btn btn-primary" id="home-start-live" style="width:100%;margin:12px 0 14px;padding:11px 14px;font-size:0.9rem;">${IC.play}<span>開始即時運動（GPS 實時進度）</span></button>
             <div class="home-fit-inputs">
               <label>
                 <span>距離 (km)</span>
