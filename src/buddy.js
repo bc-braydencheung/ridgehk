@@ -45,16 +45,17 @@
   let state = loadState();
   function saveState() {
     try {
-      state.logs = state.logs.slice(0, 80);
+      state.logs = state.logs.slice(0, 300);
       localStorage.setItem(STORE_KEY, JSON.stringify(state));
     } catch {}
   }
 
   function addLog(tag, text) {
     const now = new Date();
+    const ymd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-    state.logs.unshift({ ts: hm, tag, text });
-    if (state.logs.length > 80) state.logs.length = 80;
+    state.logs.unshift({ date: ymd, ts: hm, tag, text });
+    if (state.logs.length > 300) state.logs.length = 300;
     saveState();
     renderLogs();
   }
@@ -111,10 +112,21 @@
   const elGearGrid = document.getElementById('buddy-gear-grid');
   const elTrailPick = document.getElementById('buddy-trail-select');
 
-  let speedMult = 1; // 1 = real-time feel (~8 min per hike), 8 = fast preview, 30 = timelapse
+  let speedMult = 1; // 1 = real-time synced
   let isResearching = false;
   let speechText = '準備好出發探索香港山野！';
   let speechUntil = 0;
+  let pcScreen = {
+    mode: 'idle', // 'weather' | 'afcd' | 'enroute' | 'rest' | 'energy' | 'idle'
+    url: 'ridgehk.org',
+    title: '山脊誌終端待命中',
+    lines: ['等待查閱天氣與交通班次…'],
+    accent: '#34d399',
+  };
+
+  function setPcScreen(patch) {
+    pcScreen = { ...pcScreen, ...patch };
+  }
 
   function say(txt, ms = 5000) {
     speechText = txt;
@@ -290,6 +302,13 @@
     say('出發前先查實時天文台天氣！', 6000);
 
     // Step 1: LIVE HKO Weather
+    setPcScreen({
+      mode: 'weather',
+      url: 'data.weather.gov.hk',
+      title: '連線香港天文台 HKO…',
+      lines: ['GET /weather.php?dataType=rhrread', '讀取分區氣溫、濕度、警告信號…'],
+      accent: '#38bdf8',
+    });
     renderMonitorStep({
       url: 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread',
       badge: '步驟 1/3 · 連線香港天文台',
@@ -298,6 +317,13 @@
     const weather = await fetchLiveHko();
     await sleep(650);
     const warnStr = weather.warnList.length ? weather.warnList.join('、') : '目前無特別天氣警告';
+    setPcScreen({
+      mode: 'weather',
+      url: 'data.weather.gov.hk',
+      title: `HKO · ${weather.station} ${weather.temp}°C`,
+      lines: [`濕度 ${weather.hum}%  ·  日落 ${weather.sunset}`, warnStr],
+      accent: '#38bdf8',
+    });
     renderMonitorStep({
       url: 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread',
       badge: weather.live ? 'HKO 即時回傳 ✓' : '離線參考模式',
@@ -315,6 +341,13 @@
 
     // Step 2: LIVE AFCD Closures + Smart Trail Selection
     say('核對漁護署封路公告同揀山中…', 5000);
+    setPcScreen({
+      mode: 'afcd',
+      url: 'portal.csdi.gov.hk/afcd',
+      title: '核對漁護署封閉山徑…',
+      lines: ['比對 CSDI 臨時封閉山徑公告', '按氣溫／體力自動篩選山徑…'],
+      accent: '#34d399',
+    });
     renderMonitorStep({
       url: 'https://portal.csdi.gov.hk/server/rest/services/common/afcd_rcd_1742550096880_1424',
       badge: '步驟 2/3 · 核對漁護署封路',
@@ -322,6 +355,13 @@
     });
     const closedTrails = await fetchClosedTrails();
     const { trail, reason } = pickSmartTrail(weather, closedTrails, forcedSlug, simulateDay);
+    setPcScreen({
+      mode: 'afcd',
+      url: `ridgehk.org/trail/${trail.slug}`,
+      title: `鎖定：${trail.title}`,
+      lines: [`${trail.km.toFixed(1)} km · +${trail.ascentM}m · 最高 ${trail.maxElevM}m`, `已排除 ${closedTrails.length} 條封閉山徑`],
+      accent: '#34d399',
+    });
     await sleep(750);
     renderMonitorStep({
       url: `https://ridgehk.org/trail/${trail.slug}/`,
@@ -345,6 +385,13 @@
     const transit = trail.transit || null;
     say(transit ? `上在途查 ${transit.label} 有冇車出發！` : '檢查起步交通資訊！', 5000);
     const enrouteUrl = transit ? `https://enroutehk.com/#/r/${transit.path}` : 'https://enroutehk.com/';
+    setPcScreen({
+      mode: 'enroute',
+      url: transit ? `enroutehk.com/#/r/${transit.path}` : 'enroutehk.com',
+      title: `在途 · ${transit ? transit.label : '出發交通'}`,
+      lines: [`查詢 → ${trail.startTc}`, '連線政府實時到站預報 API…'],
+      accent: '#60a5fa',
+    });
     renderMonitorStep({
       url: enrouteUrl,
       badge: '步驟 3/3 · 查詢實時到站班次',
@@ -372,6 +419,13 @@
       isResearching = false;
       state.trip = null;
       saveState();
+      setPcScreen({
+        mode: 'rest',
+        url: 'enroutehk.com',
+        title: `${hhmm} · 暫無班次`,
+        lines: [`${transit ? transit.label : '巴士'} 尾班車已過`, '熄燈上床休息等頭班車'],
+        accent: '#fbbf24',
+      });
       const restBadge = isLateNight ? '深宵留營休息 · 等天光頭班車' : '現時暫無班次 · 留營等候';
       const restReason = isLateNight && noServiceNow
         ? `現時凌晨／深宵 ${hhmm}，${transit ? transit.label : '郊野巴士'}已過尾班車暫無班次，加上深宵不宜摸黑上山，旅人留喺營地休息等天光頭班車（未扣任何能量）。`
@@ -438,6 +492,16 @@
       : simulateDay
         ? `<span class="mon-eta-pill next">模擬日間頭班車 · 5 分鐘</span>`
         : `<span class="mon-eta-pill">班次視乎時段 · 可直連在途核對</span>`;
+    setPcScreen({
+      mode: 'enroute',
+      url: transit ? `enroutehk.com/#/r/${transit.path}` : 'enroutehk.com',
+      title: `${transit ? transit.label : '出發交通'} · 有車出發 ✓`,
+      lines: [
+        etaRes.etas.length ? `實時 ETA：${etaRes.etas.map((m) => (m <= 0 ? '即將開出' : `${m}分`)).join(' / ')}` : '模擬日間頭班車就緒',
+        `準備出門前往「${trail.startTc}」！`,
+      ],
+      accent: '#34d399',
+    });
 
     renderMonitorStep({
       url: enrouteUrl,
@@ -703,6 +767,338 @@
     ctx.restore();
   }
 
+  function drawHomeScene(ctx, W, H, sec, sky) {
+    const isSleeping = !isResearching && !state.trip && sky.night;
+    const nowDt = new Date();
+    const hhmm = `${String(nowDt.getHours()).padStart(2, '0')}:${String(nowDt.getMinutes()).padStart(2, '0')}`;
+
+    // 1. Cozy apartment wall & wooden floor
+    const wg = ctx.createLinearGradient(0, 0, 0, H);
+    if (isSleeping) {
+      wg.addColorStop(0, '#0f1c24');
+      wg.addColorStop(1, '#16272e');
+    } else {
+      wg.addColorStop(0, '#1e352b');
+      wg.addColorStop(1, '#152720');
+    }
+    ctx.fillStyle = wg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Wooden floorboards
+    ctx.fillStyle = isSleeping ? '#181e22' : '#2a241f';
+    ctx.fillRect(0, H - 86, W, 86);
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, H - 86);
+    ctx.lineTo(W, H - 86);
+    ctx.stroke();
+
+    // 2. Large apartment window showing REAL-TIME Hong Kong sky & mountain ridge outside!
+    const winX = 56;
+    const winY = 58;
+    const winW = 288;
+    const winH = 186;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(winX, winY, winW, winH, 10) : ctx.rect(winX, winY, winW, winH);
+    ctx.clip();
+    const sg = ctx.createLinearGradient(0, winY, 0, winY + winH);
+    sg.addColorStop(0, sky.top);
+    sg.addColorStop(0.6, sky.mid);
+    sg.addColorStop(1, sky.bot);
+    ctx.fillStyle = sg;
+    ctx.fillRect(winX, winY, winW, winH);
+
+    // Stars & glowing crescent moon outside at night
+    if (sky.stars > 0) {
+      for (let i = 0; i < 20; i++) {
+        const sx = winX + 18 + ((i * 67) % (winW - 36));
+        const sy = winY + 14 + ((i * 41) % (winH * 0.55));
+        const tw = 0.45 + 0.55 * Math.sin(sec * 2.2 + i);
+        ctx.fillStyle = `rgba(255, 250, 220, ${(sky.stars * tw).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, i % 3 === 0 ? 1.8 : 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.arc(winX + winW - 52, winY + 42, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = sky.top;
+      ctx.beginPath();
+      ctx.arc(winX + winW - 46, winY + 38, 12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Distant Hong Kong Lion Rock / mountain ridge visible out the window
+    ctx.fillStyle = sky.night ? '#0d222b' : '#1b4a36';
+    ctx.beginPath();
+    ctx.moveTo(winX, winY + winH);
+    ctx.lineTo(winX, winY + winH - 42);
+    ctx.quadraticCurveTo(winX + winW * 0.35, winY + winH - 92, winX + winW * 0.65, winY + winH - 54);
+    ctx.quadraticCurveTo(winX + winW * 0.85, winY + winH - 76, winX + winW, winY + winH - 38);
+    ctx.lineTo(winX + winW, winY + winH);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Window frame & mullion
+    ctx.strokeStyle = isSleeping ? '#334155' : '#4a5d52';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(winX, winY, winW, winH);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(winX + winW / 2, winY);
+    ctx.lineTo(winX + winW / 2, winY + winH);
+    ctx.stroke();
+
+    // 3. Bed on left side (under window)
+    const bedX = 68;
+    const bedY = H - 146;
+    const bedW = 264;
+    // Headboard & frame
+    ctx.fillStyle = '#3b2f28';
+    ctx.fillRect(bedX, bedY - 26, 14, 86);
+    ctx.fillRect(bedX + bedW - 10, bedY + 12, 10, 48);
+    ctx.fillRect(bedX, bedY + 34, bedW, 18);
+    // Mattress & pillow
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(bedX + 14, bedY + 10, bedW - 24, 26, 6) : ctx.rect(bedX + 14, bedY + 10, bedW - 24, 26);
+    ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(bedX + 18, bedY + 1, 46, 16, 7) : ctx.rect(bedX + 18, bedY + 1, 46, 16);
+    ctx.fill();
+
+    if (isSleeping) {
+      // Hiker sleeping warmly under pine-green duvet with gentle breathing animation!
+      const breath = Math.sin(sec * 2.1) * 2.4;
+      // Head on pillow
+      ctx.fillStyle = '#f6d5b0';
+      ctx.beginPath();
+      ctx.arc(bedX + 54, bedY + 7, 13, 0, Math.PI * 2);
+      ctx.fill();
+      // Closed peaceful eye
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(bedX + 57, bedY + 8, 3.5, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+      // Pine-green duvet rising/falling with breath
+      ctx.fillStyle = '#1f5a41';
+      ctx.beginPath();
+      ctx.moveTo(bedX + 68, bedY + 22);
+      ctx.quadraticCurveTo(bedX + 145, bedY - 12 - breath, bedX + bedW - 14, bedY + 12);
+      ctx.lineTo(bedX + bedW - 14, bedY + 36);
+      ctx.lineTo(bedX + 68, bedY + 36);
+      ctx.closePath();
+      ctx.fill();
+      // Floating animated zZz
+      for (let z = 0; z < 3; z++) {
+        const phase = (sec * 0.55 + z * 0.33) % 1;
+        const zx = bedX + 66 + z * 16 + Math.sin(sec * 2 + z) * 4;
+        const zy = bedY - 12 - phase * 58;
+        ctx.fillStyle = `rgba(253, 230, 138, ${(1 - phase).toFixed(2)})`;
+        ctx.font = `700 ${12 + z * 3}px "JetBrains Mono", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(z === 1 ? 'Z' : 'z', zx, zy);
+      }
+    } else {
+      // Neatly folded duvet when awake
+      ctx.fillStyle = '#1f5a41';
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(bedX + 130, bedY + 8, bedW - 146, 26, 6) : ctx.rect(bedX + 130, bedY + 8, bedW - 146, 26);
+      ctx.fill();
+    }
+
+    // 4. Desk & LARGE LIVE COMPUTER MONITOR on right side!
+    const deskX = 430;
+    const deskY = H - 166;
+    const deskW = 468;
+
+    // Warm desk lamp glow when awake/researching
+    if (!isSleeping) {
+      const lg = ctx.createRadialGradient(deskX + 410, deskY - 90, 8, deskX + 410, deskY - 40, 190);
+      lg.addColorStop(0, 'rgba(254, 215, 130, 0.32)');
+      lg.addColorStop(1, 'rgba(254, 215, 130, 0)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(deskX - 20, 40, deskW + 40, H - 120);
+    }
+
+    // Desk top & legs
+    ctx.fillStyle = '#4e3b2f';
+    ctx.fillRect(deskX, deskY, deskW, 14);
+    ctx.fillStyle = '#362921';
+    ctx.fillRect(deskX + 18, deskY + 14, 14, 72);
+    ctx.fillRect(deskX + deskW - 32, deskY + 14, 14, 72);
+
+    // Desk lamp silhouette
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(deskX + 422, deskY);
+    ctx.lineTo(deskX + 436, deskY - 62);
+    ctx.lineTo(deskX + 406, deskY - 98);
+    ctx.stroke();
+    ctx.fillStyle = isSleeping ? '#334155' : '#f59e0b';
+    ctx.beginPath();
+    ctx.moveTo(deskX + 392, deskY - 92);
+    ctx.lineTo(deskX + 422, deskY - 104);
+    ctx.lineTo(deskX + 416, deskY - 82);
+    ctx.closePath();
+    ctx.fill();
+
+    // LARGE DESKTOP COMPUTER MONITOR (displays LIVE REAL-TIME DATA!)
+    const monX = deskX + 56;
+    const monY = deskY - 188;
+    const monW = 316;
+    const monH = 158;
+    // Monitor stand
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(monX + monW / 2 - 14, monY + monH, 28, 22);
+    ctx.fillRect(monX + monW / 2 - 44, deskY - 8, 88, 8);
+    // Monitor bezel
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = isResearching ? pcScreen.accent : '#334155';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(monX, monY, monW, monH, 10) : ctx.rect(monX, monY, monW, monH);
+    ctx.fill();
+    ctx.stroke();
+
+    // Monitor inner screen
+    const scrX = monX + 8;
+    const scrY = monY + 8;
+    const scrW = monW - 16;
+    const scrH = monH - 16;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(scrX, scrY, scrW, scrH, 6) : ctx.rect(scrX, scrY, scrW, scrH);
+    ctx.clip();
+    ctx.fillStyle = isSleeping ? '#081218' : '#0b1e16';
+    ctx.fillRect(scrX, scrY, scrW, scrH);
+
+    if (isSleeping) {
+      // Dim night clock screensaver on PC
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
+      ctx.font = '700 32px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(hhmm, scrX + scrW / 2, scrY + 68);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '600 13px "Noto Sans TC", sans-serif';
+      ctx.fillText(pcScreen.title || '深宵休眠 · 等天光頭班車', scrX + scrW / 2, scrY + 98);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.6)';
+      ctx.font = '500 11px "Noto Sans TC", sans-serif';
+      ctx.fillText(pcScreen.lines[0] || '尾班車已過 · 明日 05:30 後出發', scrX + scrW / 2, scrY + 120);
+    } else {
+      // LIVE REAL-TIME BROWSER OUTPUT ON THE COMPUTER SCREEN!
+      // Browser topbar
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fillRect(scrX, scrY, scrW, 24);
+      ctx.fillStyle = '#ff6b6b'; ctx.beginPath(); ctx.arc(scrX + 12, scrY + 12, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(scrX + 23, scrY + 12, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(scrX + 34, scrY + 12, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#9ec0ae';
+      ctx.font = '600 11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(String(pcScreen.url || 'ridgehk.org').slice(0, 32), scrX + 46, scrY + 16);
+
+      // Live pulsing status dot + title
+      ctx.fillStyle = pcScreen.accent || '#34d399';
+      ctx.beginPath();
+      ctx.arc(scrX + 16, scrY + 46, 4.5 + Math.sin(sec * 7) * 1.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 15px "Noto Sans TC", sans-serif';
+      ctx.fillText(String(pcScreen.title || '').slice(0, 22), scrX + 28, scrY + 51);
+
+      // Live fetched data lines
+      ctx.fillStyle = '#cde3d7';
+      ctx.font = '600 12px "JetBrains Mono", "Noto Sans TC", sans-serif';
+      (pcScreen.lines || []).slice(0, 2).forEach((ln, idx) => {
+        ctx.fillText(String(ln).slice(0, 34), scrX + 14, scrY + 78 + idx * 22);
+      });
+
+      // Animated real-time data scan bar at bottom of PC monitor
+      const barY = scrY + scrH - 18;
+      ctx.fillStyle = 'rgba(255,255,255,0.1)';
+      ctx.fillRect(scrX + 14, barY, scrW - 28, 6);
+      const scanW = 74;
+      const scanX = scrX + 14 + ((sec * 135) % (scrW - 28 - scanW));
+      ctx.fillStyle = pcScreen.accent || '#34d399';
+      ctx.fillRect(scanX, barY, scanW, 6);
+    }
+    ctx.restore();
+
+    // Keyboard & steaming mug on desk
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(monX + 90, deskY - 6, 118, 6);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(monX + 12, deskY - 20, 18, 20);
+    if (!isSleeping) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.38)';
+      ctx.lineWidth = 1.6;
+      const st = (sec * 14) % 14;
+      ctx.beginPath();
+      ctx.moveTo(monX + 18, deskY - 24 - st * 0.4);
+      ctx.quadraticCurveTo(monX + 22, deskY - 32 - st * 0.4, monX + 19, deskY - 38 - st * 0.4);
+      ctx.stroke();
+    }
+
+    // 5. Hiker sitting at computer chair typing when researching or awake at desk!
+    if (!isSleeping) {
+      const cx = deskX + 210;
+      const cy = deskY + 26;
+      const typeBob = isResearching ? Math.sin(sec * 16) * 2.5 : Math.sin(sec * 2.4) * 1.2;
+      // Chair back & legs
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(cx - 24, cy + 16, 48, 8);
+      ctx.fillRect(cx - 4, cy + 24, 8, 36);
+      ctx.fillRect(cx - 26, cy + 56, 52, 6);
+      // Hiker seated torso (facing the PC monitor!)
+      ctx.fillStyle = state.gear.jacket ? '#ff6b35' : '#2d7a59';
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(cx - 18, cy - 36, 36, 46, 12) : ctx.rect(cx - 18, cy - 36, 36, 46);
+      ctx.fill();
+      // Head slightly nodding while reading live PC screen
+      ctx.fillStyle = '#f6d5b0';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 52 + typeBob * 0.4, 15, 0, Math.PI * 2);
+      ctx.fill();
+      // Hair
+      ctx.fillStyle = '#1a2e25';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 54 + typeBob * 0.4, 15, Math.PI, 0);
+      ctx.fill();
+      // Typing arms reaching keyboard
+      ctx.strokeStyle = state.gear.jacket ? '#ff8a5b' : '#34d399';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - 14, cy - 22);
+      ctx.lineTo(cx - 24, deskY - 4 + typeBob);
+      ctx.moveTo(cx + 14, cy - 22);
+      ctx.lineTo(cx + 22, deskY - 4 - typeBob);
+      ctx.stroke();
+    }
+
+    // Hiking backpack parked neatly beside the desk!
+    ctx.fillStyle = '#d97706';
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(deskX - 46, H - 126, 30, 40, 8) : ctx.rect(deskX - 46, H - 126, 30, 40);
+    ctx.fill();
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(deskX - 42, H - 114, 22, 6);
+
+    // Top-left live status banner
+    const bannerTxt = isResearching
+      ? `在家電腦實時查詢中 · ${pcScreen.url}`
+      : isSleeping
+        ? `香港小屋 · 深宵睡覺休息中（${hhmm}）`
+        : `香港小屋 · 整理裝備待命中（${hhmm}）`;
+    drawStageBanner(ctx, W, bannerTxt, isResearching ? '#38bdf8' : isSleeping ? '#fde68a' : '#a7f3d0');
+  }
   function drawStageBanner(ctx, W, text, color) {
     ctx.save();
     ctx.font = '700 15px "Noto Sans TC", sans-serif';
@@ -890,7 +1286,13 @@
     const sec = nowMs / 1000;
     const sky = getSkyPalette();
 
-    // 1. Sky gradient
+    // 0. If researching on PC OR resting/sleeping at home -> render Home Interior Scene!
+    if (isResearching || !state.trip) {
+      drawHomeScene(ctx, W, H, sec, sky);
+      return;
+    }
+
+    // 1. Sky gradient (outdoor transit / hiking scenes)
     const sg = ctx.createLinearGradient(0, 0, 0, H);
     sg.addColorStop(0, sky.top);
     sg.addColorStop(0.58, sky.mid);
@@ -1230,20 +1632,23 @@
   function renderLogs() {
     if (!elLogs) return;
     if (!state.logs.length) {
-      elLogs.innerHTML = '<div class="buddy-empty">暫未有行程日誌——按上方「自動揀山出發」即睇旅人實時查天氣、核對封路、查班次並起行！</div>';
+      elLogs.innerHTML = '<div class="buddy-empty">暫未有行程日誌——按上方「自動揀山出發」即睇旅人喺屋企開電腦實時查天氣、核對封路、查班次並起行！</div>';
       return;
     }
-    elLogs.innerHTML = state.logs
-      .slice(0, 30)
-      .map(
-        (l) => `
+    const header = `<div style="font-size:0.74rem;color:var(--ink-muted);margin-bottom:4px;">已安全儲存於本機瀏覽器（共 ${state.logs.length} 條紀錄，可隨時查閱）</div>`;
+    elLogs.innerHTML =
+      header +
+      state.logs
+        .slice(0, 80)
+        .map(
+          (l) => `
       <div class="buddy-log-item">
-        <span class="buddy-log-time">${escapeHtml(l.ts)}</span>
+        <span class="buddy-log-time">${escapeHtml(l.date ? `${l.date.slice(5)} ${l.ts}` : l.ts)}</span>
         <span class="buddy-log-tag">${escapeHtml(l.tag)}</span>
         <span class="buddy-log-txt">${escapeHtml(l.text)}</span>
       </div>`
-      )
-      .join('');
+        )
+        .join('');
   }
 
   function renderPostcards() {
