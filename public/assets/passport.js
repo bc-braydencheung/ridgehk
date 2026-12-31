@@ -14,7 +14,7 @@
     return '山野初哥';
   }
 
-  // Projection for Hong Kong bounding box: lon [113.83, 114.42], lat [22.15, 22.56]
+  // Projection for Hong Kong bounding box: lon [113.82, 114.43], lat [22.14, 22.57]
   const HK_BOX = { minLon: 113.82, maxLon: 114.43, minLat: 22.14, maxLat: 22.57 };
   function project(lon, lat, w, h, pad = 28) {
     const x = pad + ((lon - HK_BOX.minLon) / (HK_BOX.maxLon - HK_BOX.minLon)) * (w - pad * 2);
@@ -22,74 +22,287 @@
     return [x, y];
   }
 
-  function drawTrailMap(canvas, doneSet, isPoster = false) {
+  // Simplified Hong Kong landmass silhouettes (WGS84 lon, lat) for crisp coastal relief
+  const HK_LANDMASSES = [
+    // New Territories + Kowloon + Sai Kung Peninsula
+    [
+      [113.91, 22.38], [113.95, 22.43], [114.01, 22.49], [114.07, 22.52],
+      [114.13, 22.55], [114.22, 22.55], [114.29, 22.53], [114.34, 22.48],
+      [114.39, 22.43], [114.38, 22.36], [114.32, 22.32], [114.30, 22.27],
+      [114.26, 22.29], [114.23, 22.30], [114.18, 22.29], [114.16, 22.31],
+      [114.12, 22.36], [114.06, 22.36], [113.98, 22.36], [113.91, 22.38],
+    ],
+    // Hong Kong Island
+    [
+      [114.12, 22.28], [114.16, 22.29], [114.22, 22.29], [114.26, 22.26],
+      [114.25, 22.21], [114.21, 22.20], [114.16, 22.24], [114.13, 22.26],
+      [114.12, 22.28],
+    ],
+    // Lantau Island
+    [
+      [113.84, 22.23], [113.86, 22.27], [113.92, 22.29], [113.98, 22.32],
+      [114.04, 22.34], [114.05, 22.30], [114.01, 22.26], [114.00, 22.22],
+      [113.94, 22.22], [113.88, 22.20], [113.84, 22.23],
+    ],
+    // Chek Lap Kok
+    [
+      [113.89, 22.30], [113.93, 22.32], [113.95, 22.30], [113.91, 22.29],
+    ],
+    // Lamma Island
+    [
+      [114.10, 22.23], [114.13, 22.23], [114.14, 22.19], [114.11, 22.18],
+    ],
+    // Cheung Chau
+    [
+      [114.02, 22.22], [114.04, 22.22], [114.04, 22.20], [114.02, 22.20],
+    ],
+  ];
+
+  const GROUP_COLORS = {
+    '麥理浩徑': { dim: 'rgba(52, 211, 153, 0.42)', lit: '#34d399', glow: '#10b981', core: '#ecfdf5' },
+    '衞奕信徑': { dim: 'rgba(56, 189, 248, 0.42)', lit: '#38bdf8', glow: '#0284c7', core: '#f0f9ff' },
+    '港島徑': { dim: 'rgba(251, 191, 36, 0.46)', lit: '#fbbf24', glow: '#f59e0b', core: '#fffbeb' },
+    '鳳凰徑': { dim: 'rgba(251, 113, 133, 0.44)', lit: '#fb7185', glow: '#f43f5e', core: '#fff1f2' },
+    '精選郊遊徑': { dim: 'rgba(255, 148, 92, 0.40)', lit: '#ff7846', glow: '#ff5a1f', core: '#fff7ed' },
+  };
+
+  const HK_PEAKS = [
+    ['大帽山 957m', 114.123, 22.408, 'right'],
+    ['鳳凰山 934m', 113.919, 22.251, 'left'],
+    ['大東山 869m', 113.953, 22.255, 'right'],
+    ['馬鞍山 702m', 114.252, 22.409, 'right'],
+    ['太平山 552m', 114.146, 22.276, 'right'],
+    ['獅子山 495m', 114.187, 22.353, 'right'],
+  ];
+
+  let selectedMapTrailId = null;
+  let previewProgress = null; // null when idle, 0..1 during full-HK light wave
+  let previewRaf = null;
+
+  function drawTrailMap(canvas, doneSet, isPoster = false, waveCutoffLon = null) {
     const ctx = canvas.getContext('2d');
     const w = canvas.width;
     const h = canvas.height;
+    const pad = isPoster ? 90 : 32;
+    const sc = isPoster ? 3 : 1.35;
     ctx.clearRect(0, 0, w, h);
 
-    // Subtle topo rings background
-    ctx.fillStyle = isPoster ? '#0f271e' : '#0d2019';
+    // 1. Deep ocean radial gradient backdrop
+    const seaGrad = ctx.createRadialGradient(w * 0.52, h * 0.48, w * 0.05, w * 0.52, h * 0.5, w * 0.72);
+    seaGrad.addColorStop(0, '#0c242b');
+    seaGrad.addColorStop(0.6, '#07181e');
+    seaGrad.addColorStop(1, '#040e13');
+    ctx.fillStyle = seaGrad;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = 'rgba(157, 197, 176, 0.09)';
-    ctx.lineWidth = isPoster ? 3 : 1;
-    for (let r = 1; r <= 7; r++) {
+    // Subtle lat/lon cartographic grid
+    ctx.strokeStyle = 'rgba(130, 198, 178, 0.06)';
+    ctx.lineWidth = isPoster ? 2 : 1;
+    for (let lon = 113.9; lon <= 114.4; lon += 0.1) {
+      const [gx] = project(lon, HK_BOX.minLat, w, h, pad);
       ctx.beginPath();
-      ctx.ellipse(w * 0.52, h * 0.52, w * 0.09 * r, h * 0.07 * r, -0.25, 0, Math.PI * 2);
+      ctx.moveTo(gx, 0);
+      ctx.lineTo(gx, h);
+      ctx.stroke();
+    }
+    for (let lat = 22.2; lat <= 22.5; lat += 0.1) {
+      const [, gy] = project(HK_BOX.minLon, lat, w, h, pad);
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(w, gy);
       ctx.stroke();
     }
 
-    // Region labels
-    ctx.fillStyle = 'rgba(183, 211, 196, 0.35)';
-    ctx.font = `600 ${isPoster ? 42 : 11}px "Noto Sans TC", sans-serif`;
-    const labels = [
-      ['大嶼山', 113.94, 22.25],
-      ['港島', 114.19, 22.23],
-      ['九龍', 114.17, 22.34],
-      ['西貢', 114.33, 22.40],
-      ['新界北', 114.16, 22.50],
-    ];
-    for (const [txt, lon, lat] of labels) {
-      const [lx, ly] = project(lon, lat, w, h, isPoster ? 90 : 24);
-      ctx.fillText(txt, lx, ly);
-    }
-
-    // Draw uncompleted trails first
-    for (const t of catalog) {
-      if (doneSet.has(t.id)) continue;
+    // Subtle concentric topographic radar rings
+    ctx.strokeStyle = 'rgba(157, 212, 188, 0.065)';
+    ctx.lineWidth = isPoster ? 2.5 : 1;
+    for (let r = 1; r <= 6; r++) {
       ctx.beginPath();
-      t.coords.forEach(([lon, lat], i) => {
-        const [x, y] = project(lon, lat, w, h, isPoster ? 90 : 24);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.strokeStyle = 'rgba(183, 211, 196, 0.25)';
-      ctx.lineWidth = isPoster ? 6 : 1.7;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+      ctx.ellipse(w * 0.52, h * 0.48, w * 0.095 * r, h * 0.08 * r, -0.22, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // Draw completed trails glowing in Distance Post Orange
-    for (const t of catalog) {
-      if (!doneSet.has(t.id)) continue;
+    // 2. Raised Hong Kong landmass silhouettes with emerald-pine gradient & luminous coastline
+    const landGrad = ctx.createLinearGradient(0, 0, w, h);
+    landGrad.addColorStop(0, '#1c4d3b');
+    landGrad.addColorStop(0.55, '#13372a');
+    landGrad.addColorStop(1, '#0e2a20');
+    for (const poly of HK_LANDMASSES) {
       ctx.save();
       ctx.beginPath();
-      t.coords.forEach(([lon, lat], i) => {
-        const [x, y] = project(lon, lat, w, h, isPoster ? 90 : 24);
+      poly.forEach(([lon, lat], i) => {
+        const [x, y] = project(lon, lat, w, h, pad);
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
-      ctx.shadowColor = '#ff6b35';
-      ctx.shadowBlur = isPoster ? 28 : 10;
-      ctx.strokeStyle = '#ff6b35';
-      ctx.lineWidth = isPoster ? 13 : 3.2;
-      ctx.lineCap = 'round';
+      ctx.closePath();
+      ctx.shadowColor = 'rgba(52, 211, 153, 0.18)';
+      ctx.shadowBlur = isPoster ? 24 : 12;
+      ctx.fillStyle = landGrad;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(167, 226, 198, 0.34)';
+      ctx.lineWidth = isPoster ? 3 : 1.35;
       ctx.lineJoin = 'round';
       ctx.stroke();
       ctx.restore();
     }
+
+    // Region labels (soft watermarked)
+    ctx.fillStyle = 'rgba(196, 228, 212, 0.34)';
+    ctx.font = `700 ${isPoster ? 38 : 13}px "Noto Sans TC", sans-serif`;
+    ctx.textAlign = 'center';
+    const labels = [
+      ['大嶼山', 113.94, 22.27],
+      ['香港島', 114.19, 22.22],
+      ['九龍', 114.18, 22.33],
+      ['西貢', 114.34, 22.38],
+      ['新界北', 114.16, 22.52],
+    ];
+    for (const [txt, lon, lat] of labels) {
+      const [lx, ly] = project(lon, lat, w, h, pad);
+      ctx.fillText(txt, lx, ly);
+    }
+
+    // Helper: is trail lit (real completion OR inside full-HK preview light wave)
+    const isLit = (t) => {
+      if (doneSet.has(t.id)) return true;
+      if (waveCutoffLon !== null && t.coords && t.coords.length) {
+        const mid = t.coords[Math.floor(t.coords.length / 2)];
+        return mid[0] <= waveCutoffLon;
+      }
+      return false;
+    };
+
+    // 3. Draw uncompleted trails first in colour-coded Four Great Trails silk threads
+    for (const t of catalog) {
+      if (isLit(t)) continue;
+      const pal = GROUP_COLORS[t.group] || GROUP_COLORS['精選郊遊徑'];
+      ctx.beginPath();
+      t.coords.forEach(([lon, lat], i) => {
+        const [x, y] = project(lon, lat, w, h, pad);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = pal.dim;
+      ctx.lineWidth = isPoster ? 6 : 2.1;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+
+    // 4. Draw completed / preview-lit trails with 3-pass neon glow + white-hot core
+    for (const t of catalog) {
+      if (!isLit(t)) continue;
+      const pal = GROUP_COLORS[t.group] || GROUP_COLORS['精選郊遊徑'];
+      ctx.save();
+      ctx.beginPath();
+      t.coords.forEach(([lon, lat], i) => {
+        const [x, y] = project(lon, lat, w, h, pad);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      // Pass 1: Wide neon bloom
+      ctx.shadowColor = pal.glow;
+      ctx.shadowBlur = isPoster ? 32 : 16;
+      ctx.strokeStyle = pal.lit;
+      ctx.lineWidth = isPoster ? 13 : 4.2;
+      ctx.stroke();
+      // Pass 2: White-hot inner core
+      ctx.shadowBlur = isPoster ? 8 : 4;
+      ctx.strokeStyle = pal.core;
+      ctx.lineWidth = isPoster ? 4.2 : 1.45;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5. Highlight currently tapped/selected trail on interactive map
+    if (!isPoster && selectedMapTrailId) {
+      const sel = catalog.find((x) => x.id === selectedMapTrailId);
+      if (sel && sel.coords.length) {
+        ctx.save();
+        ctx.beginPath();
+        sel.coords.forEach(([lon, lat], i) => {
+          const [x, y] = project(lon, lat, w, h, pad);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.shadowColor = '#fde68a';
+        ctx.shadowBlur = 16;
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 4.6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 6. Famous Hong Kong peak beacons
+    for (const [label, lon, lat, side] of HK_PEAKS) {
+      const [px, py] = project(lon, lat, w, h, pad);
+      ctx.save();
+      // Soft beacon halo
+      ctx.beginPath();
+      ctx.arc(px, py, isPoster ? 14 : 8, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.24)';
+      ctx.fill();
+      // Crisp mountain triangle marker
+      const r = isPoster ? 8 : 5;
+      ctx.beginPath();
+      ctx.moveTo(px, py - r);
+      ctx.lineTo(px + r, py + r * 0.85);
+      ctx.lineTo(px - r, py + r * 0.85);
+      ctx.closePath();
+      ctx.fillStyle = '#fde047';
+      ctx.fill();
+      // Peak label pill (left/right offset to avoid overlap on Lantau)
+      ctx.font = `700 ${isPoster ? 28 : 16}px "Noto Sans TC", sans-serif`;
+      ctx.textAlign = side === 'left' ? 'right' : 'left';
+      ctx.fillStyle = 'rgba(254, 249, 195, 0.92)';
+      ctx.shadowColor = 'rgba(4, 14, 19, 0.95)';
+      ctx.shadowBlur = 5;
+      const dx = side === 'left' ? -(isPoster ? 16 : 9) : (isPoster ? 16 : 9);
+      ctx.fillText(label, px + dx, py + (isPoster ? 9 : 5));
+      ctx.restore();
+    }
+
+    // 7. Sweeping radar light beam during preview animation
+    if (!isPoster && waveCutoffLon !== null) {
+      const [bx] = project(waveCutoffLon, 22.3, w, h, pad);
+      const beam = ctx.createLinearGradient(bx - 56, 0, bx + 6, 0);
+      beam.addColorStop(0, 'rgba(253, 224, 71, 0)');
+      beam.addColorStop(0.85, 'rgba(253, 224, 71, 0.24)');
+      beam.addColorStop(1, 'rgba(255, 255, 255, 0.55)');
+      ctx.fillStyle = beam;
+      ctx.fillRect(Math.max(0, bx - 56), 0, 62, h);
+    }
+
+    // 8. Top-right conquest progress badge inside canvas
+    if (!isPoster) {
+      const litCount = waveCutoffLon !== null ? catalog.filter(isLit).length : doneSet.size;
+      const pct = Math.round((litCount / Math.max(1, catalog.length)) * 100);
+      ctx.save();
+      ctx.font = '700 18px "JetBrains Mono", "Noto Sans TC", sans-serif';
+      const txt = waveCutoffLon !== null ? `預覽全港制霸 ${litCount}/${catalog.length}` : `已點亮 ${litCount}/${catalog.length} (${pct}%)`;
+      const tw = ctx.measureText(txt).width + 28;
+      const bx = w - tw - 18;
+      const by = 16;
+      ctx.fillStyle = 'rgba(6, 20, 24, 0.84)';
+      ctx.strokeStyle = 'rgba(154, 214, 182, 0.42)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(bx, by, tw, 36, 18) : ctx.rect(bx, by, tw, 36);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = waveCutoffLon !== null ? '#fde047' : '#a7f3d0';
+      ctx.textAlign = 'center';
+      ctx.fillText(txt, bx + tw / 2, by + 24);
+      ctx.restore();
+    }
+    void sc;
   }
 
   let prevKm = 0;
@@ -492,6 +705,8 @@
     }
 
     if (elWorkoutList) {
+      const clearBtn = document.getElementById('btn-clear-workouts');
+      if (clearBtn) clearBtn.hidden = !totals.workouts.length;
       if (!totals.workouts.length) {
         elWorkoutList.innerHTML = '<div style="font-size:0.84rem;color:var(--ink-muted);">暫未有詳細運動紀錄——你可以喺下方新增步行／跑步／行山紀錄，或直接匯入 GPX 檔！</div>';
       } else {
@@ -505,7 +720,7 @@
                 <strong>${m.icon} ${w.title}</strong>
                 <div style="font-size:0.74rem;color:var(--ink-muted);">${w.date} · ${m.label} · ${w.distKm} km · +${w.ascentM} m · ${w.steps.toLocaleString()} 步 · <strong style="color:var(--orange);">${w.kcal} kcal</strong></div>
               </div>
-              <button type="button" class="btn btn-ghost" data-del-workout="${w.id}" style="padding:4px 9px;font-size:0.74rem;">刪除</button>
+              <button type="button" class="btn btn-ghost" data-del-workout="${w.id}" style="padding:5px 10px;font-size:0.75rem;white-space:nowrap;flex-shrink:0;">刪除</button>
             </div>`;
           })
           .join('');
@@ -736,6 +951,11 @@
       window.open(`https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener');
     });
   }
+  const posterWaBtn = document.getElementById('poster-whatsapp-btn');
+  const mainWaBtn = document.getElementById('btn-share-wa');
+  if (posterWaBtn && mainWaBtn) {
+    posterWaBtn.addEventListener('click', () => mainWaBtn.click());
+  }
 
   // Reset All Passport & Workout Records (with confirmation)
   const resetBtn = document.getElementById('btn-reset-passport');
@@ -751,6 +971,131 @@
       renderAll();
       renderFitnessDash();
       if (ioMsg) ioMsg.textContent = '✓ 已重置全部本地山徑打卡及運動紀錄。';
+    });
+  }
+
+  // One-tap Clear All Recent Workouts (keeps 53-trail checkmarks intact)
+  const clearWorkoutsBtn = document.getElementById('btn-clear-workouts');
+  if (clearWorkoutsBtn && RF) {
+    clearWorkoutsBtn.addEventListener('click', () => {
+      const n = RF.getWorkouts().length;
+      if (!n) return;
+      if (!window.confirm(`確定要一次過清除全部 ${n} 條最近運動紀錄嗎？（不會影響已打卡的 ${catalog.length} 條山徑）`)) {
+        return;
+      }
+      RF.clearWorkouts();
+      renderFitnessDash();
+    });
+  }
+
+  // Interactive Hong Kong 53-Trail Map: direct tap to preview / toggle + Full-HK Light Wave Preview
+  const mapCanvasEl = document.getElementById('passport-map-canvas');
+  const pmapHud = document.getElementById('pmap-hud');
+  const pmapHudTitle = document.getElementById('pmap-hud-title');
+  const pmapHudMeta = document.getElementById('pmap-hud-meta');
+  const pmapHudToggle = document.getElementById('pmap-hud-toggle');
+  const previewBtn = document.getElementById('btn-pmap-preview');
+
+  function syncMapHud() {
+    if (!pmapHud || !selectedMapTrailId) return;
+    const t = catalog.find((x) => x.id === selectedMapTrailId);
+    if (!t) {
+      pmapHud.hidden = true;
+      return;
+    }
+    const done = window.RidgeStore.getDone().has(t.id);
+    pmapHud.hidden = false;
+    if (pmapHudTitle) pmapHudTitle.textContent = `${t.group} · ${t.name}`;
+    if (pmapHudMeta) pmapHudMeta.textContent = `${t.km.toFixed(1)} km · +${t.ascentM} m · ${done ? '已征服' : '未打卡'}`;
+    if (pmapHudToggle) {
+      pmapHudToggle.textContent = done ? '取消打卡' : '一鍵打卡';
+      pmapHudToggle.classList.toggle('is-done', done);
+    }
+  }
+
+  if (mapCanvasEl) {
+    mapCanvasEl.addEventListener('click', (ev) => {
+      const rect = mapCanvasEl.getBoundingClientRect();
+      const cx = ((ev.clientX - rect.left) / rect.width) * mapCanvasEl.width;
+      const cy = ((ev.clientY - rect.top) / rect.height) * mapCanvasEl.height;
+      let best = null;
+      let bestDist = 34;
+      for (const t of catalog) {
+        const pts = t.coords || [];
+        for (let i = 0; i < pts.length; i++) {
+          const [px, py] = project(pts[i][0], pts[i][1], mapCanvasEl.width, mapCanvasEl.height, 32);
+          const d = Math.hypot(cx - px, cy - py);
+          if (d < bestDist) {
+            bestDist = d;
+            best = t;
+          }
+        }
+      }
+      if (best) {
+        selectedMapTrailId = best.id;
+        syncMapHud();
+        drawTrailMap(mapCanvasEl, window.RidgeStore.getDone(), false, null);
+      }
+    });
+  }
+
+  if (pmapHudToggle) {
+    pmapHudToggle.addEventListener('click', () => {
+      if (!selectedMapTrailId) return;
+      const done = window.RidgeStore.getDone();
+      const adding = !done.has(selectedMapTrailId);
+      if (adding) done.add(selectedMapTrailId);
+      else done.delete(selectedMapTrailId);
+      window.RidgeStore.saveDone(done);
+      lastToggledId = adding ? selectedMapTrailId : null;
+      renderAll();
+      renderFitnessDash();
+      syncMapHud();
+    });
+  }
+
+  if (previewBtn && mapCanvasEl) {
+    const stopPreview = () => {
+      if (previewRaf) cancelAnimationFrame(previewRaf);
+      previewRaf = null;
+      previewProgress = null;
+      previewBtn.setAttribute('aria-pressed', 'false');
+      previewBtn.textContent = '預覽全港亮燈';
+      drawTrailMap(mapCanvasEl, window.RidgeStore.getDone(), false, null);
+    };
+
+    previewBtn.addEventListener('click', () => {
+      if (previewRaf || previewProgress !== null) {
+        stopPreview();
+        return;
+      }
+      previewBtn.setAttribute('aria-pressed', 'true');
+      previewBtn.textContent = '停止預覽';
+      const doneSet = window.RidgeStore.getDone();
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        previewProgress = 1;
+        drawTrailMap(mapCanvasEl, doneSet, false, HK_BOX.maxLon + 0.05);
+        setTimeout(stopPreview, 2400);
+        return;
+      }
+      const start = performance.now();
+      const sweepMs = 1900;
+      const holdMs = 1700;
+      const totalMs = sweepMs + holdMs;
+      const tick = (now) => {
+        const elapsed = now - start;
+        if (elapsed >= totalMs) {
+          stopPreview();
+          return;
+        }
+        const p = Math.min(1, elapsed / sweepMs);
+        const eased = 1 - Math.pow(1 - p, 2.2);
+        const cutoffLon = HK_BOX.minLon + (HK_BOX.maxLon - HK_BOX.minLon + 0.04) * eased;
+        previewProgress = p;
+        drawTrailMap(mapCanvasEl, doneSet, false, cutoffLon);
+        previewRaf = requestAnimationFrame(tick);
+      };
+      previewRaf = requestAnimationFrame(tick);
     });
   }
 

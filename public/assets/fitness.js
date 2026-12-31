@@ -464,32 +464,45 @@
             else ctx.lineTo(x, y);
           });
           if (pl.highlight) {
-            ctx.strokeStyle = '#ff7b47';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+            ctx.shadowBlur = 10;
+            ctx.strokeStyle = 'rgba(13, 35, 27, 0.82)';
+            ctx.lineWidth = polylines.length === 1 ? 15 : 10;
+            ctx.stroke();
+            ctx.strokeStyle = '#ff6b35';
             ctx.lineWidth = polylines.length === 1 ? 10 : 6.5;
             ctx.shadowColor = 'rgba(255, 106, 48, 0.72)';
             ctx.shadowBlur = 18;
             ctx.stroke();
             ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = polylines.length === 1 ? 4.5 : 2.8;
-            ctx.shadowBlur = 6;
+            ctx.lineWidth = polylines.length === 1 ? 4.2 : 2.6;
+            ctx.shadowBlur = 4;
             ctx.stroke();
             if (polylines.length === 1) {
               const [sx, sy] = proj(pts[0]);
               const [ex, ey] = proj(pts[pts.length - 1]);
-              ctx.fillStyle = '#52d18c';
+              ctx.fillStyle = '#34d399';
+              ctx.strokeStyle = '#0d231b';
+              ctx.lineWidth = 4;
               ctx.beginPath();
-              ctx.arc(sx, sy, 12, 0, Math.PI * 2);
+              ctx.arc(sx, sy, 13, 0, Math.PI * 2);
               ctx.fill();
+              ctx.stroke();
               ctx.fillStyle = '#ff6b35';
               ctx.beginPath();
-              ctx.arc(ex, ey, 12, 0, Math.PI * 2);
+              ctx.arc(ex, ey, 13, 0, Math.PI * 2);
               ctx.fill();
+              ctx.stroke();
             }
           } else {
-            ctx.shadowColor = 'rgba(0,0,0,0.35)';
+            ctx.shadowColor = 'rgba(0,0,0,0.3)';
             ctx.shadowBlur = 4;
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = 'rgba(13, 35, 27, 0.62)';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = 'rgba(220, 244, 232, 0.88)';
+            ctx.lineWidth = 2.4;
             ctx.stroke();
           }
         }
@@ -499,9 +512,39 @@
       yCursor = 340;
     }
 
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-    ctx.shadowBlur = 14;
-    ctx.shadowOffsetY = 3;
+    // Frosted dark-pine glass pill behind text so sticker stays 100% legible on both bright sky and dark night photos
+    const cardX = 76;
+    const cardY = yCursor - 58;
+    const cardW = W - 152;
+    const cardH = H - cardY - 26;
+    const rad = 42;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 8;
+    ctx.beginPath();
+    ctx.moveTo(cardX + rad, cardY);
+    ctx.lineTo(cardX + cardW - rad, cardY);
+    ctx.quadraticCurveTo(cardX + cardW, cardY, cardX + cardW, cardY + rad);
+    ctx.lineTo(cardX + cardW, cardY + cardH - rad);
+    ctx.quadraticCurveTo(cardX + cardW, cardY + cardH, cardX + cardW - rad, cardY + cardH);
+    ctx.lineTo(cardX + rad, cardY + cardH);
+    ctx.quadraticCurveTo(cardX, cardY + cardH, cardX, cardY + cardH - rad);
+    ctx.lineTo(cardX, cardY + rad);
+    ctx.quadraticCurveTo(cardX, cardY, cardX + rad, cardY);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(13, 35, 27, 0.76)';
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 2;
 
     // Eyebrow
     ctx.fillStyle = '#ffb596';
@@ -511,36 +554,36 @@
 
     // Title
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 62px "Noto Serif TC", "Noto Sans TC", sans-serif';
-    ctx.fillText(title, W / 2, yCursor + 78);
+    ctx.font = '900 60px "Noto Serif TC", "Noto Sans TC", sans-serif';
+    ctx.fillText(title, W / 2, yCursor + 76);
 
     if (subtitle) {
-      ctx.fillStyle = 'rgba(255,255,255,0.88)';
-      ctx.font = '600 30px "Noto Sans TC", sans-serif';
-      ctx.fillText(subtitle, W / 2, yCursor + 128);
+      ctx.fillStyle = 'rgba(226, 243, 234, 0.92)';
+      ctx.font = '600 29px "Noto Sans TC", sans-serif';
+      ctx.fillText(subtitle, W / 2, yCursor + 124);
     }
 
     // Stats row (2x2 or 1xN)
-    const rowY = yCursor + (subtitle ? 215 : 175);
+    const rowY = yCursor + (subtitle ? 205 : 168);
     const cols = stats.length <= 3 ? stats.length : 2;
-    const colW = (W - 180) / Math.max(1, cols);
+    const colW = (W - 200) / Math.max(1, cols);
     stats.forEach(([lbl, val], idx) => {
       const col = idx % cols;
       const row = Math.floor(idx / cols);
-      const cx = 90 + col * colW + colW / 2;
-      const cy = rowY + row * 145;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
-      ctx.font = '600 26px "Noto Sans TC", sans-serif';
+      const cx = 100 + col * colW + colW / 2;
+      const cy = rowY + row * 138;
+      ctx.fillStyle = 'rgba(205, 230, 218, 0.88)';
+      ctx.font = '600 25px "Noto Sans TC", sans-serif';
       ctx.fillText(lbl, cx, cy);
       ctx.fillStyle = idx === 1 ? '#ff9b70' : '#ffffff';
-      ctx.font = '700 56px "JetBrains Mono", "Noto Sans TC", sans-serif';
-      ctx.fillText(val, cx, cy + 62);
+      ctx.font = '700 54px "JetBrains Mono", "Noto Sans TC", sans-serif';
+      ctx.fillText(val, cx, cy + 58);
     });
 
     // Subtle editorial watermark
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-    ctx.font = '700 24px "JetBrains Mono", "Noto Sans TC", sans-serif';
-    ctx.fillText('▲ 山脊誌 RIDGEHK.ORG', W / 2, H - 56);
+    ctx.fillStyle = 'rgba(218, 238, 228, 0.85)';
+    ctx.font = '700 23px "JetBrains Mono", "Noto Sans TC", sans-serif';
+    ctx.fillText('▲ 山脊誌 RIDGEHK.ORG', W / 2, H - 52);
 
     c.toBlob((blob) => {
       if (!blob) return;
@@ -567,6 +610,7 @@
     getWorkouts,
     addWorkout,
     deleteWorkout,
+    clearWorkouts: () => saveWorkouts([]),
     computeStreakWeeks,
     evaluateBadges,
     parseGpx,

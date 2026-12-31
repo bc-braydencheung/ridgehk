@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20261231p';
+const ASSET_V = '20261231q';
 
 const ENROUTE_MAP = {
   '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
@@ -1305,11 +1305,28 @@ const passportHtml = layout({
       </div>
 
       <div class="passport-map-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <strong style="font-size:0.9rem;color:#fff;">香港 ${passportCatalog.length} 條山徑亮燈版圖</strong>
-          <span style="font-size:0.75rem;color:#ffb99e;">● 橘光＝已征服</span>
+        <div class="pmap-head">
+          <div>
+            <strong style="font-size:0.95rem;color:#fff;display:block;">香港 ${passportCatalog.length} 條山徑亮燈版圖</strong>
+            <span class="pmap-sub" id="pmap-sub">點按地圖上的路徑即可預覽或打卡</span>
+          </div>
+          <button type="button" class="pmap-preview-btn" id="btn-pmap-preview" aria-pressed="false">預覽全港亮燈</button>
         </div>
-        <canvas id="passport-map-canvas" width="640" height="440" aria-label="香港山徑征服亮燈地圖"></canvas>
+        <canvas id="passport-map-canvas" width="960" height="660" aria-label="香港山徑征服亮燈地圖"></canvas>
+        <div class="pmap-hud" id="pmap-hud" hidden>
+          <div class="pmap-hud-info">
+            <strong id="pmap-hud-title"></strong>
+            <span id="pmap-hud-meta"></span>
+          </div>
+          <button type="button" class="pmap-hud-btn" id="pmap-hud-toggle">一鍵打卡</button>
+        </div>
+        <div class="pmap-legend" aria-label="山徑色彩圖例">
+          <span><i style="background:#34d399"></i>麥理浩</span>
+          <span><i style="background:#38bdf8"></i>衞奕信</span>
+          <span><i style="background:#fbbf24"></i>港島</span>
+          <span><i style="background:#fb7185"></i>鳳凰</span>
+          <span><i style="background:#ff7846"></i>精選</span>
+        </div>
       </div>
     </div>
 
@@ -1413,7 +1430,10 @@ const passportHtml = layout({
 
       <div class="fitness-card">
         <div class="eyebrow" style="margin-bottom:4px;">RECENT WORKOUTS</div>
-        <h2 style="font-size:1.15rem;">最近運動紀錄（行山 / 步行 / 跑步）</h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <h2 style="font-size:1.15rem;margin:0;">最近運動紀錄（行山 / 步行 / 跑步）</h2>
+          <button type="button" class="btn btn-danger-outline" id="btn-clear-workouts" hidden style="padding:5px 11px;font-size:0.76rem;white-space:nowrap;">一鍵清除全部</button>
+        </div>
         <div class="workout-log-list" id="workout-log-list"></div>
       </div>
     </div>
@@ -1436,13 +1456,14 @@ const passportHtml = layout({
 
   <div class="modal-backdrop" id="poster-modal" role="dialog" aria-modal="true" aria-label="高清戰績海報預覽">
     <div class="modal-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3 style="font-size:1.2rem;">你的 3000×3750px 高清戰績海報</h3>
-        <button type="button" class="tool-btn" id="poster-close-btn">關閉</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <h3 style="font-size:1.15rem;margin:0;">你的 3000×3750px 高清戰績海報</h3>
+        <button type="button" class="tool-btn" id="poster-close-btn" style="white-space:nowrap;flex-shrink:0;">關閉</button>
       </div>
       <img id="poster-preview-img" class="poster-preview" alt="香港山徑征服護照高清戰績海報"/>
-      <div style="display:flex;gap:10px;justify-content:flex-end;">
-        <a id="poster-download-link" class="btn btn-primary" download="ridgehk-passport.png">下載高清 PNG（適合 WhatsApp / IG）</a>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <a id="poster-download-link" class="btn btn-primary" style="width:100%;justify-content:center;" download="ridgehk-passport.png">下載高清 PNG</a>
+        <button type="button" class="btn btn-whatsapp" id="poster-whatsapp-btn" style="width:100%;justify-content:center;">分享至 WhatsApp</button>
       </div>
     </div>
   </div>

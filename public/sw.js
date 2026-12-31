@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'ridgehk-shell-v16';
-const PAGE_CACHE = 'ridgehk-pages-v16';
+const SHELL_CACHE = 'ridgehk-shell-v17';
+const PAGE_CACHE = 'ridgehk-pages-v17';
 const TILE_CACHE = 'ridgehk-offline-tiles-v1';
 
 const SHELL_URLS = [
