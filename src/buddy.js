@@ -179,7 +179,7 @@
   }
 
   async function fetchLiveTransitEta(routeInfo) {
-    if (!routeInfo || !routeInfo.path) return { live: false, etas: [], note: '請於在途 EnRoute 查看最新班次' };
+    if (!routeInfo || !routeInfo.path) return { live: false, status: 'unknown', etas: [], note: '請於在途 EnRoute 查看最新班次' };
     const parts = routeInfo.path.split('/');
     const op = parts[0];
     const rNo = parts[1];
@@ -194,7 +194,8 @@
             .map((x) => Math.max(0, Math.round((new Date(x.eta).getTime() - now) / 60000)))
             .filter((m) => m <= 90)
             .slice(0, 3);
-          if (mins.length) return { live: true, etas: mins, note: `九巴實時預報（總站開出）` };
+          if (mins.length) return { live: true, status: 'live', etas: mins, note: '九巴實時預報（總站開出）' };
+          return { live: true, status: 'no_service', etas: [], note: '九巴 API 確認現時暫無班次（尾班車已過／非服務時段）' };
         }
       } else if (op === 'CTB') {
         const dir = parts[2] === 'I' ? 'inbound' : 'outbound';
@@ -208,7 +209,8 @@
               .map((x) => Math.max(0, Math.round((new Date(x.eta).getTime() - now) / 60000)))
               .filter((m) => m <= 90)
               .slice(0, 3);
-            if (mins.length) return { live: true, etas: mins, note: `城巴實時預報（總站開出）` };
+            if (mins.length) return { live: true, status: 'live', etas: mins, note: '城巴實時預報（總站開出）' };
+            return { live: true, status: 'no_service', etas: [], note: '城巴 API 確認現時暫無班次（尾班車已過／非服務時段）' };
           }
         }
       } else if (op === 'GMB') {
@@ -216,28 +218,34 @@
         const routeId = seg.includes('@') ? seg.split('@')[1] : null;
         if (routeId) {
           const gj = await fetchJsonTimeout(`https://data.etagmb.gov.hk/eta/route-stop/${routeId}/1`, 4500);
-          const list = gj && gj.data && gj.data[0] && Array.isArray(gj.data[0].eta) ? gj.data[0].eta : [];
-          const mins = list
-            .map((x) => Number(x.diff))
-            .filter((m) => Number.isFinite(m) && m >= 0 && m <= 90)
-            .slice(0, 3);
-          if (mins.length) return { live: true, etas: mins, note: `專線小巴實時預報` };
+          if (gj && Array.isArray(gj.data)) {
+            const list = gj.data[0] && Array.isArray(gj.data[0].eta) ? gj.data[0].eta : [];
+            const mins = list
+              .map((x) => Number(x.diff))
+              .filter((m) => Number.isFinite(m) && m >= 0 && m <= 90)
+              .slice(0, 3);
+            if (mins.length) return { live: true, status: 'live', etas: mins, note: '專線小巴實時預報' };
+            return { live: true, status: 'no_service', etas: [], note: '專線小巴 API 確認現時暫無班次（尾班車已過／非服務時段）' };
+          }
         }
       }
     } catch {}
-    return { live: false, etas: [], note: '即時班次可直達在途 EnRoute 核對' };
+    return { live: false, status: 'unknown', etas: [], note: '即時班次可直達在途 EnRoute 核對' };
   }
 
-  function pickSmartTrail(weather, closedTrails, forcedSlug = null) {
+  function pickSmartTrail(weather, closedTrails, forcedSlug = null, simulateDay = false) {
     if (forcedSlug) {
       const hit = TRAILS.find((t) => t.slug === forcedSlug);
-      if (hit) return { trail: hit, reason: '按你的指定路線整裝出發！' };
+      if (hit) return { trail: hit, reason: simulateDay ? '［模擬日間頭班車］按你的指定路線整裝出發！' : '按你的指定路線整裝出發！' };
     }
     const closedNames = closedTrails.map((c) => c.name || '');
     const unlockedHard = Boolean(state.gear.shoes || state.completed.length >= 4);
     const hotOrWarn = weather.temp >= 30 || weather.warnList.length > 0;
-    const hr = new Date().getHours();
-    const lateDay = hr >= 16 || hr < 6;
+    const nowDt = new Date();
+    const hr = simulateDay ? 9 : (nowDt.getHours() + nowDt.getMinutes() / 60);
+    const isLateNight = hr >= 22 || hr < 5.5;
+    const isEvening = hr >= 18.5 && hr < 22;
+    const isDusk = hr >= 15 && hr < 18.5;
 
     const doneSlugs = new Set(state.completed.map((c) => c.slug));
     let pool = TRAILS.filter((t) => !closedNames.some((cn) => cn && t.title.includes(cn)));
@@ -245,7 +253,7 @@
       const softer = pool.filter((t) => t.ascentM < 520);
       if (softer.length) pool = softer;
     }
-    if (hotOrWarn || lateDay) {
+    if (hotOrWarn || isDusk || isEvening || isLateNight) {
       const gentle = pool.filter((t) => t.km <= 7.5);
       if (gentle.length) pool = gentle;
     }
@@ -254,9 +262,12 @@
     const chosen = candidates[Math.floor(Math.random() * candidates.length)] || TRAILS[0];
 
     let reason = `氣溫 ${weather.temp}°C 爽朗清涼，揀咗「${chosen.title}」欣賞山脊風景！`;
-    if (weather.warnList.length) reason = `天文台現有${weather.warnList[0]}，改揀較易撤退嘅「${chosen.title}」。`;
+    if (simulateDay) reason = `［模擬日間頭班車］氣溫 ${weather.temp}°C，預覽「${chosen.title}」山脊行程！`;
+    else if (weather.warnList.length) reason = `天文台現有${weather.warnList[0]}，改揀較易撤退嘅「${chosen.title}」。`;
     else if (hotOrWarn) reason = `今日氣溫偏高（${weather.temp}°C），揀樹蔭較多嘅短線「${chosen.title}」。`;
-    else if (lateDay) reason = `臨近黃昏（日落 ${weather.sunset}），揀路線長度適中嘅「${chosen.title}」。`;
+    else if (isLateNight) reason = `現時屬深宵時段，先規劃好天光頭班車路線「${chosen.title}」，稍後查埋班次同安全狀況。`;
+    else if (isEvening) reason = `現已入夜（日落 ${weather.sunset}），揀路線短而安全嘅「${chosen.title}」並核對尾班車。`;
+    else if (isDusk) reason = `臨近黃昏（日落 ${weather.sunset}），揀路線長度適中嘅「${chosen.title}」。`;
     return { trail: chosen, reason };
   }
 
@@ -270,9 +281,10 @@
     if (elMonitorBody) elMonitorBody.innerHTML = html;
   }
 
-  // ---- ANIMATED LIVE RESEARCH SEQUENCE (Weather -> AFCD Closures -> EnRoute Transit -> Depart!) ----
-  async function startExpedition(forcedSlug = null) {
+  // ---- ANIMATED LIVE RESEARCH SEQUENCE (Weather -> AFCD Closures -> EnRoute Transit -> Depart or Camp Rest!) ----
+  async function startExpedition(forcedSlug = null, opts = {}) {
     if (isResearching) return;
+    const simulateDay = Boolean(opts && opts.simulateDay);
     isResearching = true;
     if (elBuddyState) elBuddyState.textContent = '正在實時查天氣與班次…';
     say('出發前先查實時天文台天氣！', 6000);
@@ -299,7 +311,7 @@
       `,
     });
     addLog('天氣', `查天文台：${weather.station} ${weather.temp}°C、濕度 ${weather.hum}%、日落 ${weather.sunset}（${warnStr}）。`);
-    await sleep(1100);
+    await sleep(1050);
 
     // Step 2: LIVE AFCD Closures + Smart Trail Selection
     say('核對漁護署封路公告同揀山中…', 5000);
@@ -309,7 +321,95 @@
       html: `<div class="mon-scan-row"><span class="mon-pulse"></span><span>正在比對漁護署 CSDI 臨時封閉山徑公告，並為旅人挑選最佳路線…</span></div>`,
     });
     const closedTrails = await fetchClosedTrails();
-    const { trail, reason } = pickSmartTrail(weather, closedTrails, forcedSlug);
+    const { trail, reason } = pickSmartTrail(weather, closedTrails, forcedSlug, simulateDay);
+    await sleep(750);
+    renderMonitorStep({
+      url: `https://ridgehk.org/trail/${trail.slug}/`,
+      badge: '已鎖定候選路線 ✓',
+      html: `
+        <div class="mon-route-pick">
+          <div>
+            <span class="mon-chip">${escapeHtml(trail.region)}</span>
+            <strong>${escapeHtml(trail.title)}</strong>
+            <div class="mon-sub">${trail.km.toFixed(1)} km · 爬升 +${trail.ascentM} m · 最高 ${trail.maxElevM} m</div>
+          </div>
+          <a class="btn btn-outline" href="../trail/${trail.slug}/" style="padding:6px 10px;font-size:0.74rem;white-space:nowrap;">睇真實攻略 ↗</a>
+        </div>
+        <div class="mon-note"><strong>旅人規劃：</strong>${escapeHtml(reason)}（已排除全港 ${closedTrails.length} 條漁護署封閉山徑）</div>
+      `,
+    });
+    addLog('揀山', `核對漁護署封路後鎖定「${trail.title}」（${trail.km.toFixed(1)} km，+${trail.ascentM} m）— ${reason}`);
+    await sleep(1100);
+
+    // Step 3: LIVE HK Bus/GMB ETA + EnRoute Monitor + Real-World Schedule Gate
+    const transit = trail.transit || null;
+    say(transit ? `上在途查 ${transit.label} 有冇車出發！` : '檢查起步交通資訊！', 5000);
+    const enrouteUrl = transit ? `https://enroutehk.com/#/r/${transit.path}` : 'https://enroutehk.com/';
+    renderMonitorStep({
+      url: enrouteUrl,
+      badge: '步驟 3/3 · 查詢實時到站班次',
+      html: `
+        <div class="mon-enroute-head">
+          <img src="../assets/enroute-icon.png" alt="在途 EnRoute" width="28" height="28"/>
+          <div>
+            <strong>在途 EnRoute · ${escapeHtml(transit ? transit.label : '出發交通')}</strong>
+            <span>正在連線香港政府實時到站預報 API…</span>
+          </div>
+        </div>
+        <div class="mon-scan-row"><span class="mon-pulse"></span><span>正在核對現時有冇班次前往「${escapeHtml(trail.startTc)}」…</span></div>
+      `,
+    });
+    const etaRes = await fetchLiveTransitEta(transit);
+    await sleep(800);
+
+    const nowDt = new Date();
+    const hrNow = nowDt.getHours() + nowDt.getMinutes() / 60;
+    const hhmm = `${String(nowDt.getHours()).padStart(2, '0')}:${String(nowDt.getMinutes()).padStart(2, '0')}`;
+    const isLateNight = hrNow >= 22 || hrNow < 5.5;
+    const noServiceNow = etaRes.status === 'no_service' || (isLateNight && !etaRes.etas.length);
+
+    if (!simulateDay && (isLateNight || noServiceNow)) {
+      isResearching = false;
+      state.trip = null;
+      saveState();
+      const restBadge = isLateNight ? '深宵留營休息 · 等天光頭班車' : '現時暫無班次 · 留營等候';
+      const restReason = isLateNight && noServiceNow
+        ? `現時凌晨／深宵 ${hhmm}，${transit ? transit.label : '郊野巴士'}已過尾班車暫無班次，加上深宵不宜摸黑上山，旅人留喺營地休息等天光頭班車（未扣任何能量）。`
+        : isLateNight
+          ? `現時已係深宵 ${hhmm}，唔會夾硬摸黑上山，旅人留喺營地休息等 05:30 後天光再出發（未扣任何能量）。`
+          : `實時到站 API 確認 ${transit ? transit.label : '該路線'} 現時暫無班次前往「${trail.startTc}」，旅人留營等候有車先出發（未扣任何能量）。`;
+
+      if (elBuddyState) elBuddyState.textContent = restBadge;
+      say(isLateNight ? `${hhmm} 冇車兼天黑，喺營地瞓陣等頭班車！` : '暫時冇車去起點，喺營地等陣先！', 7000);
+      renderMonitorStep({
+        url: enrouteUrl,
+        badge: restBadge,
+        html: `
+          <div class="mon-enroute-head">
+            <img src="../assets/enroute-icon.png" alt="在途 EnRoute" width="28" height="28"/>
+            <div style="flex:1;min-width:0;">
+              <strong>${escapeHtml(transit ? transit.label : '郊野起步交通')} → ${escapeHtml(trail.startTc)}</strong>
+              <span>${escapeHtml(etaRes.note)}</span>
+            </div>
+            <a class="btn btn-pine" href="${enrouteUrl}" target="_blank" rel="noopener" style="padding:5px 10px;font-size:0.73rem;white-space:nowrap;">開在途核對 ↗</a>
+          </div>
+          <div class="mon-eta-row" style="margin-bottom:10px;">
+            <span class="mon-eta-pill" style="border-color:#f87171;color:#fecaca;background:rgba(248,113,113,0.14);">現時 ${hhmm} · 暫無班次／不宜摸黑上山</span>
+          </div>
+          <div class="mon-note" style="margin-bottom:12px;">${escapeHtml(restReason)}</div>
+          <button type="button" class="btn btn-outline" id="btn-buddy-sim-day" style="padding:7px 13px;font-size:0.8rem;color:#fde68a;border-color:rgba(251,191,36,0.5);">☀ 模擬日間頭班車試玩（預覽行山動畫）</button>
+        `,
+      });
+      const simBtn = document.getElementById('btn-buddy-sim-day');
+      if (simBtn) {
+        simBtn.addEventListener('click', () => startExpedition(trail.slug, { simulateDay: true }));
+      }
+      addLog('休息', restReason);
+      renderAllUI();
+      return;
+    }
+
+    // Energy check & deduction ONLY when actually departing
     const tripCost = getTripEnergyCost(trail);
     const availNow = getAvailableEnergy();
     if (availNow < tripCost) {
@@ -332,82 +432,292 @@
     }
     state.spentEnergy = (state.spentEnergy || 0) + tripCost;
     saveState();
-    await sleep(800);
-    renderMonitorStep({
-      url: `https://ridgehk.org/trail/${trail.slug}/`,
-      badge: '已鎖定路線 ✓',
-      html: `
-        <div class="mon-route-pick">
-          <div>
-            <span class="mon-chip">${escapeHtml(trail.region)}</span>
-            <strong>${escapeHtml(trail.title)}</strong>
-            <div class="mon-sub">${trail.km.toFixed(1)} km · 爬升 +${trail.ascentM} m · 最高 ${trail.maxElevM} m</div>
-          </div>
-          <a class="btn btn-outline" href="../trail/${trail.slug}/" style="padding:6px 10px;font-size:0.74rem;white-space:nowrap;">睇真實攻略 ↗</a>
-        </div>
-        <div class="mon-note"><strong>旅人決定：</strong>${escapeHtml(reason)}（已排除全港 ${closedTrails.length} 條漁護署封閉山徑）</div>
-      `,
-    });
-    addLog('揀山', `核對漁護署封路後鎖定「${trail.title}」（${trail.km.toFixed(1)} km，+${trail.ascentM} m）— ${reason}`);
-    await sleep(1250);
 
-    // Step 3: LIVE HK Bus/GMB ETA + EnRoute Monitor
-    const transit = trail.transit || null;
-    say(transit ? `上在途查 ${transit.label} 幾點有車！` : '檢查起步交通資訊！', 5000);
-    const enrouteUrl = transit ? `https://enroutehk.com/#/r/${transit.path}` : 'https://enroutehk.com/';
-    renderMonitorStep({
-      url: enrouteUrl,
-      badge: '步驟 3/3 · 查詢實時到站班次',
-      html: `
-        <div class="mon-enroute-head">
-          <img src="../assets/enroute-icon.png" alt="在途 EnRoute" width="28" height="28"/>
-          <div>
-            <strong>在途 EnRoute · ${escapeHtml(transit ? transit.label : '出發交通')}</strong>
-            <span>正在連線香港政府實時到站預報 API…</span>
-          </div>
-        </div>
-        <div class="mon-scan-row"><span class="mon-pulse"></span><span>正在核對下一班出發班次…</span></div>
-      `,
-    });
-    const etaRes = await fetchLiveTransitEta(transit);
-    await sleep(850);
     const etaHtml = etaRes.etas.length
       ? etaRes.etas.map((m, i) => `<span class="mon-eta-pill ${i === 0 ? 'next' : ''}">${m <= 0 ? '即將開出' : `${m} 分鐘`}</span>`).join('')
-      : `<span class="mon-eta-pill">班次視乎時段 · 可直連在途核對</span>`;
+      : simulateDay
+        ? `<span class="mon-eta-pill next">模擬日間頭班車 · 5 分鐘</span>`
+        : `<span class="mon-eta-pill">班次視乎時段 · 可直連在途核對</span>`;
 
     renderMonitorStep({
       url: enrouteUrl,
-      badge: etaRes.live ? '實時班次已回傳 ✓' : '在途直連就緒 ✓',
+      badge: simulateDay ? '模擬日間試玩 ✓' : etaRes.live ? '實時班次已回傳 ✓' : '在途直連就緒 ✓',
       html: `
         <div class="mon-enroute-head">
           <img src="../assets/enroute-icon.png" alt="在途 EnRoute" width="28" height="28"/>
           <div style="flex:1;min-width:0;">
             <strong>${escapeHtml(transit ? transit.label : '郊野起步交通')} → ${escapeHtml(trail.startTc)}</strong>
-            <span>${escapeHtml(etaRes.note)}</span>
+            <span>${escapeHtml(simulateDay ? '模擬日間頭班車試玩模式' : etaRes.note)}</span>
           </div>
           <a class="btn btn-pine" href="${enrouteUrl}" target="_blank" rel="noopener" style="padding:5px 10px;font-size:0.73rem;white-space:nowrap;">開在途 ↗</a>
         </div>
         <div class="mon-eta-row">${etaHtml}</div>
       `,
     });
-    const etaSummary = etaRes.etas.length ? `下一班 ${etaRes.etas[0]} 分鐘後開出` : '已開啟在途路線預備出發';
-    addLog('交通', `查詢 ${transit ? transit.label : '出發交通'}（在途 EnRoute）：${etaSummary}，前往起點「${trail.startTc}」。`);
-    await sleep(1000);
+    const etaSummary = etaRes.etas.length
+      ? `下一班 ${etaRes.etas[0]} 分鐘後開出`
+      : simulateDay
+        ? '［模擬日間頭班車］預備出發'
+        : '已開啟在途路線預備出發';
+    addLog('交通', `查詢 ${transit ? transit.label : '出發交通'}（在途 EnRoute）：${etaSummary}，前往起點「${trail.startTc}」（消耗 ${tripCost} 能量）。`);
+    await sleep(950);
 
-    // Start the live hike!
+    // Start the 3-phase REAL-TIME SYNCED journey: waiting_bus -> riding_bus -> hiking!
+    const rawEtaMin = etaRes.etas.length ? etaRes.etas[0] : (simulateDay ? 1 : 3);
+    const waitDurSec = Math.max(20, Math.round(rawEtaMin * 60)); // Exact real ETA minutes in seconds!
+    const rideDurSec = 15 * 60; // Realistic ~15 min Hong Kong bus/GMB ride to trailhead
+    const hikeDurSec = Math.max(1800, Math.round(((trail.km / 3.5) + (trail.ascentM / 600)) * 3600)); // Real Naismith hiking time!
+
     state.trip = {
       slug: trail.slug,
       startedAt: Date.now(),
-      progress: 0, // 0..1
+      lastSyncMs: Date.now(),
+      phase: transit ? 'waiting_bus' : 'hiking',
+      phaseElapsedSec: 0,
+      waitDurSec,
+      rideDurSec,
+      hikeDurSec,
+      progress: 0, // 0..1 within hiking phase
+      simulateDay,
       weather,
       transit: transit ? { label: transit.label, path: transit.path, etas: etaRes.etas } : null,
       lastMilestoneIdx: -1,
     };
     saveState();
     isResearching = false;
-    say(`起步！由${trail.startTc}向${trail.title}出發！`, 5500);
-    addLog('起步', `抵達起點「${trail.startTc}」，正式踏上「${trail.title}」！`);
+    if (state.trip.phase === 'waiting_bus') {
+      say(`喺車站等緊 ${transit.label}（約 ${Math.ceil(waitDurSec / 60)} 分鐘到站）！`, 6000);
+      addLog('等車', `${simulateDay ? '［模擬日間］' : ''}抵達巴士／小巴站等候「${transit.label}」，與真實時間同步倒數約 ${Math.ceil(waitDurSec / 60)} 分鐘上車！`);
+    } else {
+      say(`起步！由${trail.startTc}向${trail.title}出發！`, 5500);
+      addLog('起步', `${simulateDay ? '［模擬日間］' : ''}抵達起點「${trail.startTc}」，正式踏上「${trail.title}」！`);
+    }
     renderAllUI();
+  }
+
+  function fmtMmSs(sec) {
+    const s = Math.max(0, Math.round(sec));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const r = s % 60;
+    if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function getTransitBrand(transit) {
+    const path = (transit && transit.path) || '';
+    const op = path.split('/')[0] || 'BUS';
+    const rNo = path.split('/')[1] || '';
+    if (op === 'KMB') return { op, rNo, body: '#c8202f', roof: '#f4e6c8', stripe: '#f59e0b', type: 'double' };
+    if (op === 'CTB') return { op, rNo, body: '#f5b800', roof: '#1e3a8a', stripe: '#dc2626', type: 'double' };
+    if (op === 'NLB') return { op, rNo, body: '#0284c7', roof: '#f8fafc', stripe: '#38bdf8', type: 'single' };
+    if (op === 'GMB') return { op, rNo, body: '#fef3c7', roof: '#15803d', stripe: '#16a34a', type: 'minibus' };
+    return { op, rNo, body: '#173b2d', roof: '#e2e8f0', stripe: '#ff6b35', type: 'double' };
+  }
+
+  function drawTransitScene(ctx, W, H, sec, sky, activeTrail, trip) {
+    const brand = getTransitBrand(trip.transit);
+    const isRiding = trip.phase === 'riding_bus';
+    const roadY = H - 86;
+
+    // Road + shoulder
+    ctx.fillStyle = '#1f2933';
+    ctx.fillRect(0, roadY, W, H - roadY);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(0, roadY, W, 6);
+
+    // Passing roadside pine trees
+    const treeScroll = isRiding ? (sec * (160 + speedMult * 22)) : 0;
+    for (let i = 0; i < 8; i++) {
+      const tx = ((i * 155 - treeScroll) % (W + 160) + (W + 160)) % (W + 160) - 60;
+      ctx.fillStyle = sky.night ? '#133126' : '#1b4a36';
+      ctx.beginPath();
+      ctx.moveTo(tx, roadY);
+      ctx.lineTo(tx + 18, roadY - 46 - (i % 3) * 12);
+      ctx.lineTo(tx + 36, roadY);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Road lane dashes
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([34, 28]);
+    ctx.lineDashOffset = isRiding ? (sec * (240 + speedMult * 35)) : 0;
+    ctx.beginPath();
+    ctx.moveTo(0, roadY + 42);
+    ctx.lineTo(W, roadY + 42);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (!isRiding) {
+      // Phase 1: Waiting at Hong Kong bus/minibus stop!
+      const stopX = W * 0.34;
+      // Bus shelter frame
+      ctx.fillStyle = 'rgba(15, 35, 28, 0.75)';
+      ctx.fillRect(stopX - 75, roadY - 92, 130, 10);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(stopX - 66, roadY - 82, 5, 82);
+      ctx.fillRect(stopX + 42, roadY - 82, 5, 82);
+      // Bus stop pole & route plate
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(stopX + 78, roadY - 96, 5, 96);
+      ctx.fillStyle = brand.body;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(stopX + 60, roadY - 118, 42, 26, 6) : ctx.rect(stopX + 60, roadY - 118, 42, 26);
+      ctx.fill();
+      ctx.fillStyle = brand.type === 'minibus' ? '#15803d' : '#ffffff';
+      ctx.font = '800 13px "JetBrains Mono", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(brand.rNo || 'BUS', stopX + 81, roadY - 100);
+
+      // Minimalist hiker standing calmly waiting at the bus stop
+      drawHikerCharacter(ctx, stopX - 10, roadY, 0, sec * 0.9, 0, sky.night && !trip.simulateDay);
+
+      // Approaching bus silhouette in distance as countdown nears 0
+      const waitRatio = Math.min(1, trip.phaseElapsedSec / Math.max(1, trip.waitDurSec));
+      if (waitRatio > 0.65) {
+        const approachX = W + 120 - ((waitRatio - 0.65) / 0.35) * (W * 0.55);
+        drawHkVehicle(ctx, approachX, roadY + 12, brand, sec, true);
+      }
+
+      // Countdown banner
+      const rem = Math.max(0, trip.waitDurSec - trip.phaseElapsedSec);
+      drawStageBanner(ctx, W, `${trip.transit ? trip.transit.label : '出發巴士'} · 預計 ${fmtMmSs(rem)} 後到站（與真實時間同步）`, '#fde68a');
+    } else {
+      // Phase 2: Riding the Hong Kong bus / green minibus to trailhead!
+      const rideRatio = Math.min(1, trip.phaseElapsedSec / Math.max(1, trip.rideDurSec));
+      const busX = W * 0.25 + rideRatio * (W * 0.42);
+      const bounce = Math.sin(sec * 18) * 1.6;
+      drawHkVehicle(ctx, busX, roadY + 18 + bounce, brand, sec, true);
+
+      // Destination sign ahead on right
+      ctx.fillStyle = '#0f261d';
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(W - 188, roadY - 78, 162, 34, 8) : ctx.rect(W - 188, roadY - 78, 162, 34);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ecfdf5';
+      ctx.font = '700 13px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`前往：${activeTrail.startTc}`, W - 107, roadY - 56);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(W - 110, roadY - 44, 5, 44);
+
+      const rem = Math.max(0, trip.rideDurSec - trip.phaseElapsedSec);
+      drawStageBanner(ctx, W, `乘搭 ${trip.transit ? trip.transit.label : '郊野巴士'} 前往「${activeTrail.startTc}」 · 預計 ${fmtMmSs(rem)} 落車`, '#a7f3d0');
+    }
+  }
+
+  function drawHkVehicle(ctx, x, y, brand, sec, moving) {
+    ctx.save();
+    ctx.translate(x, y);
+    const isMini = brand.type === 'minibus';
+    const bw = isMini ? 132 : 178;
+    const bh = isMini ? 56 : 92;
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(0, 6, bw * 0.52, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Headlight beam
+    const hg = ctx.createLinearGradient(bw / 2, -14, bw / 2 + 95, -14);
+    hg.addColorStop(0, 'rgba(254, 240, 138, 0.48)');
+    hg.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    ctx.fillStyle = hg;
+    ctx.beginPath();
+    ctx.moveTo(bw / 2, -20);
+    ctx.lineTo(bw / 2 + 95, -36);
+    ctx.lineTo(bw / 2 + 95, 2);
+    ctx.lineTo(bw / 2, -8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Body
+    ctx.fillStyle = brand.body;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(-bw / 2, -bh, bw, bh, 12) : ctx.rect(-bw / 2, -bh, bw, bh);
+    ctx.fill();
+
+    // Roof band (GMB green top / KMB gold top)
+    ctx.fillStyle = brand.roof;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(-bw / 2, -bh, bw, isMini ? 16 : 18, [12, 12, 0, 0]) : ctx.rect(-bw / 2, -bh, bw, 16);
+    ctx.fill();
+
+    // Windows
+    ctx.fillStyle = '#0f172a';
+    if (isMini) {
+      for (let i = 0; i < 4; i++) {
+        ctx.fillRect(-bw / 2 + 12 + i * 28, -bh + 20, 22, 16);
+      }
+    } else {
+      // Upper deck windows
+      for (let i = 0; i < 5; i++) {
+        ctx.fillRect(-bw / 2 + 12 + i * 31, -bh + 22, 24, 20);
+      }
+      // Lower deck windows
+      for (let i = 0; i < 4; i++) {
+        ctx.fillRect(-bw / 2 + 12 + i * 33, -bh + 52, 25, 20);
+      }
+    }
+
+    // Little traveler silhouette waving inside window!
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.arc(isMini ? 16 : 24, isMini ? -bh + 29 : -bh + 33, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // LED Route display on front
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(bw / 2 - 34, -bh + 20, 28, 16);
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = '800 11px "JetBrains Mono", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(brand.rNo || 'HK', bw / 2 - 20, -bh + 32);
+
+    // Wheels
+    const wheelXs = [-bw * 0.3, bw * 0.3];
+    wheelXs.forEach((wx) => {
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(wx, 0, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(wx, 0, 7, 0, Math.PI * 2);
+      ctx.stroke();
+      if (moving) {
+        const ang = sec * (16 + speedMult * 2);
+        ctx.beginPath();
+        ctx.moveTo(wx + Math.cos(ang) * 7, Math.sin(ang) * 7);
+        ctx.lineTo(wx - Math.cos(ang) * 7, -Math.sin(ang) * 7);
+        ctx.stroke();
+      }
+    });
+    ctx.restore();
+  }
+
+  function drawStageBanner(ctx, W, text, color) {
+    ctx.save();
+    ctx.font = '700 15px "Noto Sans TC", sans-serif';
+    const tw = Math.min(W - 32, ctx.measureText(text).width + 32);
+    ctx.fillStyle = 'rgba(8, 24, 20, 0.82)';
+    ctx.strokeStyle = 'rgba(154, 214, 182, 0.38)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(16, 16, tw, 34, 17) : ctx.rect(16, 16, tw, 34);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = color || '#ecfdf5';
+    ctx.textAlign = 'left';
+    ctx.fillText(text, 31, 38);
+    ctx.restore();
   }
 
   // ---- REAL ELEVATION PROFILE SAMPLING ----
@@ -622,8 +932,13 @@
     ctx.closePath();
     ctx.fill();
 
-    // 2. Active trail real elevation profile
+    // 2. Active trail: if waiting_bus or riding_bus, render live Hong Kong transit scene!
     const activeTrail = state.trip ? TRAILS.find((t) => t.slug === state.trip.slug) || TRAILS[0] : TRAILS[0];
+    if (state.trip && (state.trip.phase === 'waiting_bus' || state.trip.phase === 'riding_bus')) {
+      drawTransitScene(ctx, W, H, sec, sky, activeTrail, state.trip);
+      return;
+    }
+
     const prof = activeTrail.profile || [[0, 50], [1, 200], [2, 120]];
     const maxD = prof[prof.length - 1][0] || activeTrail.km || 1;
     let minE = Infinity;
@@ -703,12 +1018,53 @@
     ctx.textAlign = 'right';
     ctx.fillText(`終點 · ${activeTrail.finishTc}`, W - padX, H - 16);
 
-    // Draw hiker character on terrain
+    // Draw hiker character (or cozy night camp tent when resting!)
     const hx = mapX(curSample.distKm);
     const hy = mapY(curSample.elevM);
-    const slopeRad = Math.atan(curSample.slopePct / 100);
-    const walkPhase = state.trip ? sec * (6.5 + Math.min(10, speedMult * 0.6)) : sec * 1.5;
-    drawHikerCharacter(ctx, hx, hy, slopeRad, walkPhase, curSample.slopePct, sky.night);
+    if (!state.trip && sky.night) {
+      // Cozy minimalist tent + warm campfire glow at start camp
+      ctx.save();
+      ctx.translate(hx + 28, hy);
+      // Warm campfire glow
+      const fg = ctx.createRadialGradient(-28, -4, 2, -28, -4, 34);
+      fg.addColorStop(0, `rgba(255, 165, 64, ${0.75 + 0.15 * Math.sin(sec * 7)})`);
+      fg.addColorStop(1, 'rgba(255, 120, 40, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(-28, -4, 34, 0, Math.PI * 2);
+      ctx.fill();
+      // Campfire ember
+      ctx.fillStyle = '#ff9f43';
+      ctx.beginPath();
+      ctx.arc(-28, -3, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Minimalist A-frame tent
+      ctx.fillStyle = '#ff7b47';
+      ctx.beginPath();
+      ctx.moveTo(-16, 0);
+      ctx.lineTo(6, -32);
+      ctx.lineTo(28, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#142921';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(6, -18);
+      ctx.lineTo(12, 0);
+      ctx.closePath();
+      ctx.fill();
+      // Floating Zzz
+      const zOff = (sec * 10) % 18;
+      ctx.fillStyle = 'rgba(253, 230, 138, 0.85)';
+      ctx.font = '700 13px "JetBrains Mono", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('zZz', 14, -38 - zOff * 0.5);
+      ctx.restore();
+    } else {
+      const slopeRad = Math.atan(curSample.slopePct / 100);
+      const walkPhase = state.trip ? sec * (6.5 + Math.min(10, speedMult * 0.6)) : sec * 1.5;
+      drawHikerCharacter(ctx, hx, hy, slopeRad, walkPhase, curSample.slopePct, sky.night && !(state.trip && state.trip.simulateDay));
+    }
 
     // Top-left live status badge inside canvas
     ctx.save();
@@ -728,64 +1084,141 @@
     ctx.restore();
   }
 
-  // ---- SIMULATION TICK (Advances hike smoothly & records milestones) ----
+  // ---- REAL-TIME SYNCED 3-PHASE SIMULATION (waiting_bus -> riding_bus -> hiking) ----
   let lastTick = performance.now();
+  let lastPersistMs = Date.now();
+  function advanceTripBySeconds(deltaSec) {
+    if (!state.trip) return;
+    const trail = TRAILS.find((t) => t.slug === state.trip.slug) || TRAILS[0];
+    const trip = state.trip;
+    if (!trip.phase) trip.phase = 'hiking';
+    let rem = deltaSec;
+
+    while (rem > 0 && state.trip) {
+      if (trip.phase === 'waiting_bus') {
+        const left = Math.max(0, (trip.waitDurSec || 60) - (trip.phaseElapsedSec || 0));
+        if (rem >= left) {
+          rem -= left;
+          trip.phase = 'riding_bus';
+          trip.phaseElapsedSec = 0;
+          const tLabel = trip.transit ? trip.transit.label : '郊野巴士';
+          say(`上咗 ${tLabel}！坐車去「${trail.startTc}」！`, 5500);
+          addLog('上車', `登上「${tLabel}」，正在前往起點「${trail.startTc}」（實時車程約 ${Math.round((trip.rideDurSec || 900) / 60)} 分鐘）。`);
+          saveState();
+          renderAllUI();
+        } else {
+          trip.phaseElapsedSec = (trip.phaseElapsedSec || 0) + rem;
+          rem = 0;
+        }
+      } else if (trip.phase === 'riding_bus') {
+        const left = Math.max(0, (trip.rideDurSec || 900) - (trip.phaseElapsedSec || 0));
+        if (rem >= left) {
+          rem -= left;
+          trip.phase = 'hiking';
+          trip.phaseElapsedSec = 0;
+          trip.progress = 0;
+          say(`落車起步！由「${trail.startTc}」踏上「${trail.title}」！`, 5500);
+          addLog('起步', `落車抵達起點「${trail.startTc}」，正式按真實步速踏上「${trail.title}」！`);
+          saveState();
+          renderAllUI();
+        } else {
+          trip.phaseElapsedSec = (trip.phaseElapsedSec || 0) + rem;
+          rem = 0;
+        }
+      } else {
+        // hiking phase
+        const hikeSec = trip.hikeDurSec || Math.max(1800, Math.round(((trail.km / 3.5) + (trail.ascentM / 600)) * 3600));
+        const speedBonus = state.gear.poles ? 1.12 : 1;
+        trip.phaseElapsedSec = (trip.phaseElapsedSec || 0) + rem * speedBonus;
+        trip.progress = Math.min(1, trip.phaseElapsedSec / hikeSec);
+        rem = 0;
+
+        const sample = sampleProfile(trail, trip.progress);
+        const mIdx = trip.progress >= 0.75 ? 2 : trip.progress >= 0.5 ? 1 : trip.progress >= 0.25 ? 0 : -1;
+        if (mIdx > trip.lastMilestoneIdx) {
+          trip.lastMilestoneIdx = mIdx;
+          if (mIdx === 0) {
+            say('經過首段山徑，風景好開揚！', 4500);
+            addLog('途中', `行至 ${sample.distKm.toFixed(1)} km（海拔 ${Math.round(sample.elevM)} m），調整呼吸繼續上山。`);
+          } else if (mIdx === 1) {
+            say('過咗半程！喺避雨亭飲啖水先', 4500);
+            addLog('補給', `抵達「${trail.title}」半程（海拔 ${Math.round(sample.elevM)} m），稍作補水休息。`);
+          } else if (mIdx === 2) {
+            say(`接近最高點 ${trail.maxElevM}m！影張山脊相！`, 4800);
+            addLog('登頂', `登上「${trail.title}」高點（最高 ${trail.maxElevM} m），拍下山脊風景紀錄！`);
+          }
+          saveState();
+        }
+
+        if (trip.progress >= 1) {
+          state.completed.unshift({
+            slug: trail.slug,
+            title: trail.title,
+            region: trail.region,
+            km: trail.km,
+            ascentM: trail.ascentM,
+            maxElevM: trail.maxElevM,
+            date: new Date().toISOString().slice(0, 10),
+            temp: trip.weather ? trip.weather.temp : 22,
+          });
+          const finishTrail = trail;
+          state.trip = null;
+          saveState();
+          say(`完成「${finishTrail.title}」！帶返張山野明信片俾你！`, 6500);
+          addLog('完賽', `安全抵達終點「${finishTrail.finishTc}」，完成「${finishTrail.title}」（${finishTrail.km.toFixed(1)} km，+${finishTrail.ascentM} m），帶返路線明信片！現餘 ${getAvailableEnergy()} 能量（做運動燃燒卡路里即可幫旅人補能）。`);
+          if (elBuddyState) elBuddyState.textContent = '已完成行程 · 營地休整中';
+          renderAllUI();
+        }
+      }
+    }
+  }
+
   function stepSimulation(now) {
     const dtSec = Math.min(0.25, (now - lastTick) / 1000);
     lastTick = now;
 
     if (state.trip && !isResearching) {
       const trail = TRAILS.find((t) => t.slug === state.trip.slug) || TRAILS[0];
-      // Base duration: ~420s (~7 min) at 1x so user sees real movement; ~52s at 8x; ~14s at 30x
-      const baseSec = Math.max(240, trail.km * 55);
-      const speedBonus = state.gear.poles ? 1.15 : 1;
-      state.trip.progress = Math.min(1, state.trip.progress + (dtSec * speedMult * speedBonus) / baseSec);
+      advanceTripBySeconds(dtSec * speedMult);
 
-      const sample = sampleProfile(trail, state.trip.progress);
-      if (elHudTrail) elHudTrail.textContent = trail.title;
-      if (elHudDist) elHudDist.textContent = `${sample.distKm.toFixed(2)} / ${trail.km.toFixed(1)} km`;
-      if (elHudElev) elHudElev.textContent = `${Math.round(sample.elevM)} m`;
-      if (elHudSlope) elHudSlope.textContent = `${sample.slopePct >= 0 ? '+' : ''}${sample.slopePct.toFixed(1)}%`;
-      const pct = Math.round(state.trip.progress * 100);
-      if (elHudPct) elHudPct.textContent = `${pct}%`;
-      if (elProgressBar) elProgressBar.style.width = `${pct}%`;
-
-      // Milestones at 25%, 50%, 75%
-      const mIdx = state.trip.progress >= 0.75 ? 2 : state.trip.progress >= 0.5 ? 1 : state.trip.progress >= 0.25 ? 0 : -1;
-      if (mIdx > state.trip.lastMilestoneIdx) {
-        state.trip.lastMilestoneIdx = mIdx;
-        if (mIdx === 0) {
-          say('經過首段山徑，風景好開揚！', 4500);
-          addLog('途中', `行至 ${sample.distKm.toFixed(1)} km（海拔 ${Math.round(sample.elevM)} m），調整呼吸繼續上山。`);
-        } else if (mIdx === 1) {
-          say('過咗半程！喺避雨亭飲啖水先', 4500);
-          addLog('補給', `抵達「${trail.title}」半程（海拔 ${Math.round(sample.elevM)} m），稍作補水休息。`);
-        } else if (mIdx === 2) {
-          say(`接近最高點 ${trail.maxElevM}m！影張山脊相！`, 4800);
-          addLog('登頂', `登上「${trail.title}」高點（最高 ${trail.maxElevM} m），拍下山脊風景紀錄！`);
+      if (state.trip) {
+        const trip = state.trip;
+        if (Date.now() - lastPersistMs > 4000) {
+          trip.lastSyncMs = Date.now();
+          saveState();
+          lastPersistMs = Date.now();
         }
-        saveState();
-      }
-
-      // Finish trip! (Does NOT grant free energy — only user-burned kcal restores energy)
-      if (state.trip.progress >= 1) {
-        state.completed.unshift({
-          slug: trail.slug,
-          title: trail.title,
-          region: trail.region,
-          km: trail.km,
-          ascentM: trail.ascentM,
-          maxElevM: trail.maxElevM,
-          date: new Date().toISOString().slice(0, 10),
-          temp: state.trip.weather ? state.trip.weather.temp : 22,
-        });
-        const finishTrail = trail;
-        state.trip = null;
-        saveState();
-        say(`完成「${finishTrail.title}」！帶返張山野明信片俾你！`, 6500);
-        addLog('完賽', `安全抵達終點「${finishTrail.finishTc}」，完成「${finishTrail.title}」（${finishTrail.km.toFixed(1)} km，+${finishTrail.ascentM} m），帶返路線明信片！現餘 ${getAvailableEnergy()} 能量（做運動燃燒卡路里即可幫旅人補能）。`);
-        if (elBuddyState) elBuddyState.textContent = '已完成行程 · 營地休整中';
-        renderAllUI();
+        if (trip.phase === 'waiting_bus') {
+          const rem = Math.max(0, (trip.waitDurSec || 60) - (trip.phaseElapsedSec || 0));
+          const pct = Math.min(100, Math.round(((trip.phaseElapsedSec || 0) / Math.max(1, trip.waitDurSec || 60)) * 100));
+          if (elBuddyState) elBuddyState.textContent = `等車中 · ${trip.transit ? trip.transit.label : '出發巴士'}`;
+          if (elHudTrail) elHudTrail.textContent = `等車 → ${trail.startTc}`;
+          if (elHudDist) elHudDist.textContent = `預計 ${fmtMmSs(rem)} 到站`;
+          if (elHudElev) elHudElev.textContent = '車站候車';
+          if (elHudSlope) elHudSlope.textContent = '實時同步';
+          if (elHudPct) elHudPct.textContent = `${pct}%`;
+          if (elProgressBar) elProgressBar.style.width = `${pct}%`;
+        } else if (trip.phase === 'riding_bus') {
+          const rem = Math.max(0, (trip.rideDurSec || 900) - (trip.phaseElapsedSec || 0));
+          const pct = Math.min(100, Math.round(((trip.phaseElapsedSec || 0) / Math.max(1, trip.rideDurSec || 900)) * 100));
+          if (elBuddyState) elBuddyState.textContent = `坐車中 · ${trip.transit ? trip.transit.label : '前往起點'}`;
+          if (elHudTrail) elHudTrail.textContent = `乘車 → ${trail.startTc}`;
+          if (elHudDist) elHudDist.textContent = `尚餘 ${fmtMmSs(rem)}`;
+          if (elHudElev) elHudElev.textContent = '車廂行駛';
+          if (elHudSlope) elHudSlope.textContent = '實時同步';
+          if (elHudPct) elHudPct.textContent = `${pct}%`;
+          if (elProgressBar) elProgressBar.style.width = `${pct}%`;
+        } else {
+          const sample = sampleProfile(trail, trip.progress);
+          if (elBuddyState) elBuddyState.textContent = '正在實時行山中';
+          if (elHudTrail) elHudTrail.textContent = trail.title;
+          if (elHudDist) elHudDist.textContent = `${sample.distKm.toFixed(2)} / ${trail.km.toFixed(1)} km`;
+          if (elHudElev) elHudElev.textContent = `${Math.round(sample.elevM)} m`;
+          if (elHudSlope) elHudSlope.textContent = `${sample.slopePct >= 0 ? '+' : ''}${sample.slopePct.toFixed(1)}%`;
+          const pct = Math.round(trip.progress * 100);
+          if (elHudPct) elHudPct.textContent = `${pct}%`;
+          if (elProgressBar) elProgressBar.style.width = `${pct}%`;
+        }
       }
     }
 
@@ -935,32 +1368,35 @@
     });
   }
 
-  // Boot: catch up real-time elapsed progress if user was away!
-  if (state.trip && state.trip.startedAt) {
+  // Boot: catch up real-time elapsed progress accurately across waiting_bus -> riding_bus -> hiking!
+  if (state.trip && (state.trip.lastSyncMs || state.trip.startedAt)) {
     const trail = TRAILS.find((t) => t.slug === state.trip.slug);
     if (trail) {
-      const baseSec = Math.max(240, trail.km * 55);
-      const elapsedSec = (Date.now() - state.trip.startedAt) / 1000;
-      const caughtUp = Math.min(0.98, elapsedSec / baseSec);
-      if (caughtUp > state.trip.progress) state.trip.progress = caughtUp;
-      const tr = state.trip.transit;
-      renderMonitorStep({
-        url: tr ? `https://enroutehk.com/#/r/${tr.path}` : `https://ridgehk.org/trail/${trail.slug}/`,
-        badge: '行程進行中 · 實時追蹤',
-        html: `
-          <div class="mon-route-pick">
-            <div>
-              <span class="mon-chip">${escapeHtml(trail.region)}</span>
-              <strong>${escapeHtml(trail.title)}</strong>
-              <div class="mon-sub">氣溫 ${state.trip.weather ? state.trip.weather.temp : 22}°C · ${tr ? `乘搭 ${escapeHtml(tr.label)} 抵達起點` : '已抵達起點'}</div>
+      const awaySec = Math.max(0, (Date.now() - (state.trip.lastSyncMs || state.trip.startedAt)) / 1000);
+      if (awaySec > 1) advanceTripBySeconds(awaySec);
+      if (state.trip) {
+        state.trip.lastSyncMs = Date.now();
+        saveState();
+        const tr = state.trip.transit;
+        const phaseTxt = state.trip.phase === 'waiting_bus' ? '車站實時等車中' : state.trip.phase === 'riding_bus' ? '乘車前往起點中' : '實時行山中';
+        renderMonitorStep({
+          url: tr ? `https://enroutehk.com/#/r/${tr.path}` : `https://ridgehk.org/trail/${trail.slug}/`,
+          badge: `${phaseTxt} · 與真實時間同步`,
+          html: `
+            <div class="mon-route-pick">
+              <div>
+                <span class="mon-chip">${escapeHtml(trail.region)}</span>
+                <strong>${escapeHtml(trail.title)}</strong>
+                <div class="mon-sub">氣溫 ${state.trip.weather ? state.trip.weather.temp : 22}°C · ${tr ? `乘搭 ${escapeHtml(tr.label)} → ${escapeHtml(trail.startTc)}` : '已抵達起點'}</div>
+              </div>
+              <a class="btn btn-outline" href="../trail/${trail.slug}/" style="padding:6px 10px;font-size:0.74rem;white-space:nowrap;">睇真實攻略 ↗</a>
             </div>
-            <a class="btn btn-outline" href="../trail/${trail.slug}/" style="padding:6px 10px;font-size:0.74rem;white-space:nowrap;">睇真實攻略 ↗</a>
-          </div>
-        `,
-      });
+          `,
+        });
+      }
     }
   } else if (!state.logs.length) {
-    // First-time visitor: auto-launch the live research & departure demo immediately!
+    // First-time visitor: auto-launch the live research & departure check immediately!
     setTimeout(() => startExpedition(null), 500);
   }
 

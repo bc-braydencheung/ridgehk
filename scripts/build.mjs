@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20261231v';
+const ASSET_V = '20261231x';
 
 const ENROUTE_MAP = {
   '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
