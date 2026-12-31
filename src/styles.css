@@ -3390,9 +3390,89 @@ select,
 
 @media print {
   .back-to-top,
+  .live-return-fab,
   .header-sos-btn,
   .header-live-btn,
   .sos-modal-backdrop { display: none !important; }
+}
+
+/* Floating Live Workout Return FAB */
+.live-return-fab {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 54px);
+  z-index: 72;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(109, 212, 158, 0.45);
+  background: #133528;
+  color: #f6f5f0;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(12, 34, 25, 0.36);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px) scale(0.96);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  outline: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.live-return-fab.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.live-return-fab:active {
+  transform: scale(0.95);
+}
+
+.live-fab-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.28);
+  flex-shrink: 0;
+}
+
+.live-return-fab.paused .live-fab-dot {
+  background: #fbbf24;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.25);
+}
+
+.live-fab-time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.live-fab-lbl {
+  color: #bce5cf;
+  font-size: 0.76rem;
+}
+
+/* Crisp single-line live metrics & progress head */
+.live-metric-cell strong {
+  white-space: nowrap;
+  font-size: clamp(0.98rem, 3.8vw, 1.18rem);
+}
+
+.live-progress-head {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.live-progress-head span,
+.live-progress-head strong {
+  white-space: nowrap;
 }
 
 /* Header SOS Shortcut Button */

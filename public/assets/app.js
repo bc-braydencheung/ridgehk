@@ -671,6 +671,31 @@
       );
     }
 
+    const liveFab = document.getElementById('live-return-fab');
+    const liveFabTime = document.getElementById('live-fab-time');
+
+    const syncLiveFab = () => {
+      if (!liveFab || !livePanel) return;
+      if (!live.active) {
+        liveFab.classList.remove('visible', 'paused');
+        return;
+      }
+      liveFab.classList.toggle('paused', live.paused);
+      if (liveFabTime) liveFabTime.textContent = fmtHMS(live.elapsedSec);
+      const r = livePanel.getBoundingClientRect();
+      const outOfView = r.bottom < 90 || r.top > window.innerHeight - 80;
+      liveFab.classList.toggle('visible', outOfView);
+    };
+
+    if (liveFab && livePanel) {
+      window.addEventListener('scroll', syncLiveFab, { passive: true });
+      window.addEventListener('resize', syncLiveFab, { passive: true });
+      liveFab.addEventListener('click', () => {
+        liveFab.blur();
+        livePanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+
     if (startLiveBtn && livePanel) {
       startLiveBtn.addEventListener('click', () => {
         if (live.active) {
@@ -688,12 +713,13 @@
         const modeLbl = F.MODES[live.mode]?.label || '行山';
         if (liveModeStatus) liveModeStatus.textContent = `進行中：${modeLbl}`;
         livePulse?.classList.remove('paused');
-        if (pauseLiveBtn) pauseLiveBtn.textContent = '⏸ 暫停';
+        if (pauseLiveBtn) pauseLiveBtn.textContent = '暫停';
         livePanel.classList.add('active');
         startLiveBtn.textContent = '● 運動進行中…';
         const headerLiveBtn = document.getElementById('header-live-btn');
         if (headerLiveBtn) headerLiveBtn.classList.add('is-live');
         updateLiveUI();
+        syncLiveFab();
         startGps();
         acquireWake();
         clearInterval(live.tickId);
@@ -701,6 +727,7 @@
           if (live.active && !live.paused) {
             live.elapsedSec += 1;
             updateLiveUI();
+            syncLiveFab();
           }
         }, 1000);
         livePanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -737,15 +764,16 @@
         if (live.paused) {
           livePulse?.classList.add('paused');
           if (liveModeStatus) liveModeStatus.textContent = `已暫停：${modeLbl}`;
-          pauseLiveBtn.textContent = '▶ 繼續運動';
+          pauseLiveBtn.textContent = '繼續運動';
           live.lastPos = null;
           releaseWake();
         } else {
           livePulse?.classList.remove('paused');
           if (liveModeStatus) liveModeStatus.textContent = `進行中：${modeLbl}`;
-          pauseLiveBtn.textContent = '⏸ 暫停';
+          pauseLiveBtn.textContent = '暫停';
           acquireWake();
         }
+        syncLiveFab();
       });
     }
 
@@ -759,6 +787,7 @@
         stopGps();
         releaseWake();
         livePanel?.classList.remove('active');
+        syncLiveFab();
         if (startLiveBtn) startLiveBtn.textContent = '▶ 開始即時運動（GPS 實時進度）';
         document.getElementById('header-live-btn')?.classList.remove('is-live');
 
