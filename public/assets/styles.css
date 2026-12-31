@@ -462,7 +462,7 @@ img, svg, canvas { max-width: 100%; display: block; }
 
 .forecast-strip {
   display: grid;
-  grid-template-columns: repeat(9, minmax(112px, 1fr));
+  grid-template-columns: repeat(9, minmax(148px, 1fr));
   gap: 10px;
   overflow-x: auto;
   padding-bottom: 6px;
@@ -473,7 +473,7 @@ img, svg, canvas { max-width: 100%; display: block; }
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 12px 11px;
+  padding: 12px 12px;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -489,13 +489,21 @@ img, svg, canvas { max-width: 100%; display: block; }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
   font-weight: 700;
   color: var(--pine);
+  white-space: nowrap;
 }
 
 .forecast-wk-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 0.68rem;
-  padding: 1px 6px;
+  line-height: 1;
+  padding: 3px 7px;
   border-radius: 999px;
   background: var(--orange);
   color: #fff;
@@ -2100,6 +2108,64 @@ input[type="range"] {
   flex-wrap: wrap;
 }
 
+/* Homepage Interactive Fitness & Weekly Calorie Hub */
+.home-fitness-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+.home-fitness-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.home-fitness-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.home-fitness-panel {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.home-fit-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.home-fit-inputs label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.home-fit-inputs input {
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: #fff;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  color: var(--pine);
+}
+
 /* Responsive: Wide Desktop / Foldable Unfolded / Mobile / Foldable Folded */
 .trail-hero-actions {
   display: flex;
@@ -2343,6 +2409,7 @@ input[type="range"] {
   .editorial-layout,
   .passport-hero,
   .fitness-dash-grid,
+  .home-fitness-grid,
   .io-grid,
   .footer-grid {
     grid-template-columns: 1fr;

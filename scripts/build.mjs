@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20261231d';
+const ASSET_V = '20261231e';
 
 const ENROUTE_MAP = {
   '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
@@ -167,7 +167,7 @@ function layout({ title, description, canonicalPath = '/', activeNav = '', depth
         <a href="${prefix}/trails/" class="${activeNav === 'trail' ? 'active' : ''}">30 條精選路線</a>
         <a href="${prefix}/guides/" class="${activeNav === 'guide' ? 'active' : ''}">行山專欄</a>
         <a href="${prefix}/about/" class="${activeNav === 'about' ? 'active' : ''}">關於本站</a>
-        <a href="${prefix}/passport/" class="nav-passport ${activeNav === 'passport' ? 'active' : ''}">山徑護照</a>
+        <a href="${prefix}/passport/" class="nav-passport ${activeNav === 'passport' ? 'active' : ''}">運動護照</a>
       </nav>
     </div>
   </header>
@@ -355,6 +355,75 @@ const homeHtml = layout({
     </div>
   </section>
 
+  <section class="section" id="fitness-hub">
+    <div class="container">
+      <div class="home-fitness-box">
+        <div class="home-fitness-head">
+          <div>
+            <div class="eyebrow" style="margin-bottom:4px;">HIKE · WALK · RUN FITNESS HUB</div>
+            <h2 style="font-size:1.35rem;">行山 · 步行 · 跑步｜每週卡路里目標與激勵儀表板</h2>
+          </div>
+          <a class="btn btn-outline" href="./passport/" style="padding:8px 14px;font-size:0.84rem;">完整運動護照・10 款勳章・GPX 匯入 →</a>
+        </div>
+
+        <div class="home-fitness-grid">
+          <div class="home-fitness-panel">
+            <div class="goal-ring-wrap">
+              <svg class="goal-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="goal-ring-bg" cx="60" cy="60" r="50"/>
+                <circle class="goal-ring-fg" id="home-goal-ring" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+                <text x="60" y="56" text-anchor="middle" font-family="JetBrains Mono, sans-serif" font-weight="700" font-size="20" fill="#173b2d" id="home-goal-pct">0%</text>
+                <text x="60" y="74" text-anchor="middle" font-size="10" fill="#768079">本週達標</text>
+              </svg>
+              <div style="flex:1;min-width:170px;">
+                <div style="font-size:0.82rem;color:var(--ink-muted);margin-bottom:4px;">每週目標消耗卡路里</div>
+                <div style="font-family:var(--font-mono);font-size:1.3rem;font-weight:700;color:var(--pine);margin-bottom:8px;">
+                  <span id="home-wk-kcal">0</span> <span style="font-size:0.86rem;color:var(--ink-muted);">/ <span id="home-goal-lbl">2,000</span> kcal</span>
+                </div>
+                <div class="weight-row" style="margin-bottom:10px;">
+                  <label for="home-goal-input">自訂每週目標 (kcal)</label>
+                  <input id="home-goal-input" type="number" min="300" max="20000" step="100" value="2000"/>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                  <button type="button" class="btn btn-pine" id="home-play-cel" style="padding:7px 12px;font-size:0.8rem;">▶ 播放激勵動畫</button>
+                  <span style="font-size:0.78rem;color:var(--ink-muted);" id="home-wk-summary">本週 0 步 · 連續 0 週</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="home-fitness-panel">
+            <div class="mode-pills" role="group" aria-label="首頁運動模式切換">
+              <button type="button" class="mode-pill home-mode-btn active" data-mode="hike">⛰ 行山</button>
+              <button type="button" class="mode-pill home-mode-btn" data-mode="walk">🚶 步行</button>
+              <button type="button" class="mode-pill home-mode-btn" data-mode="run">🏃 跑步</button>
+            </div>
+            <div class="home-fit-inputs">
+              <label>
+                <span>距離 (km)</span>
+                <input id="home-fit-dist" type="number" min="0.5" max="100" step="0.5" value="5"/>
+              </label>
+              <label>
+                <span>爬升 (m)</span>
+                <input id="home-fit-asc" type="number" min="0" max="3000" step="10" value="150"/>
+              </label>
+              <label>
+                <span>體重 (kg)</span>
+                <input id="home-fit-weight" type="number" min="35" max="160" step="1" value="65"/>
+              </label>
+            </div>
+            <div class="fitness-preview-row" style="margin:10px 0 8px;">
+              <div class="fitness-metric"><span>預計消耗卡路里</span><strong id="home-calc-kcal">-- kcal</strong></div>
+              <div class="fitness-metric"><span>估算步數</span><strong id="home-calc-steps">-- 步</strong></div>
+            </div>
+            <div class="fitness-food-line" id="home-calc-food" style="margin-bottom:10px;">🍽 正在計算港式美食換算…</div>
+            <button type="button" class="btn btn-primary" id="home-quick-log" style="width:100%;padding:10px 14px;font-size:0.86rem;">🏁 記錄今次運動並播放激勵動畫</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="matcher">
     <div class="container">
       <div class="section-head">
@@ -505,7 +574,7 @@ const homeHtml = layout({
     </div>
   </section>
   `,
-  dataScripts: `<script>window.RIDGE_TRAILS = ${JSON.stringify(matcherPayload)};</script>`,
+  dataScripts: `<script>window.RIDGE_TRAILS = ${JSON.stringify(matcherPayload)};</script><script src="./assets/fitness.js?v=${ASSET_V}"></script>`,
 });
 writePage('index.html', homeHtml);
 

@@ -341,4 +341,117 @@
 
     renderMatches();
   }
+
+  // Homepage Interactive Fitness & Weekly Calorie Hub
+  const fitHub = document.getElementById('fitness-hub');
+  if (fitHub && window.RidgeFitness) {
+    const F = window.RidgeFitness;
+    let mode = 'hike';
+    const ringEl = document.getElementById('home-goal-ring');
+    const pctEl = document.getElementById('home-goal-pct');
+    const wkKcalEl = document.getElementById('home-wk-kcal');
+    const goalLblEl = document.getElementById('home-goal-lbl');
+    const goalInput = document.getElementById('home-goal-input');
+    const wkSummaryEl = document.getElementById('home-wk-summary');
+    const distInput = document.getElementById('home-fit-dist');
+    const ascInput = document.getElementById('home-fit-asc');
+    const weightInput = document.getElementById('home-fit-weight');
+    const kcalEl = document.getElementById('home-calc-kcal');
+    const stepsEl = document.getElementById('home-calc-steps');
+    const foodEl = document.getElementById('home-calc-food');
+
+    if (weightInput) weightInput.value = F.getWeight();
+    if (goalInput) goalInput.value = F.getKcalGoal();
+
+    function renderHomeGoal() {
+      const workouts = F.getWorkouts();
+      const wkKcal = F.getWeeklyKcal(workouts);
+      const goal = F.getKcalGoal();
+      const pct = Math.min(100, Math.round((wkKcal / Math.max(1, goal)) * 100));
+      const circ = 314.16;
+      if (ringEl) {
+        ringEl.style.strokeDashoffset = String(circ * (1 - pct / 100));
+        ringEl.classList.toggle('done', pct >= 100);
+      }
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (wkKcalEl) wkKcalEl.textContent = wkKcal.toLocaleString();
+      if (goalLblEl) goalLblEl.textContent = goal.toLocaleString();
+      const totalSteps = workouts.reduce((s, w) => s + (Number(w.steps) || 0), 0);
+      const streak = F.computeStreakWeeks(workouts);
+      if (wkSummaryEl) wkSummaryEl.textContent = `累計 ${totalSteps.toLocaleString()} 步 · 連續 ${streak} 週`;
+    }
+
+    function renderHomeCalc() {
+      const distKm = Math.max(0.1, Number(distInput?.value) || 5);
+      const ascentM = Math.max(0, Number(ascInput?.value) || 0);
+      const weightKg = F.setWeight(Number(weightInput?.value) || F.getWeight());
+      const m = F.calcMetrics({ distKm, ascentM, mode, weightKg });
+      if (kcalEl) kcalEl.textContent = `${m.kcal.toLocaleString()} kcal`;
+      if (stepsEl) stepsEl.textContent = `${m.steps.toLocaleString()} 步`;
+      if (foodEl) foodEl.textContent = `🍽 ${F.foodEquiv(m.kcal)}`;
+      return { distKm, ascentM, weightKg, ...m };
+    }
+
+    fitHub.querySelectorAll('.home-mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = btn.dataset.mode || 'hike';
+        fitHub.querySelectorAll('.home-mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        if (ascInput) ascInput.value = mode === 'hike' ? '150' : mode === 'run' ? '30' : '20';
+        renderHomeCalc();
+      });
+    });
+
+    [distInput, ascInput, weightInput].forEach((el) => el && el.addEventListener('input', renderHomeCalc));
+    if (goalInput) {
+      goalInput.addEventListener('change', () => {
+        F.setKcalGoal(Number(goalInput.value) || 2000);
+        goalInput.value = F.getKcalGoal();
+        renderHomeGoal();
+      });
+    }
+
+    const playBtn = document.getElementById('home-play-cel');
+    if (playBtn) {
+      playBtn.addEventListener('click', () => {
+        const cur = renderHomeCalc();
+        F.playCelebration({
+          title: `${F.MODES[mode]?.label || '行山'} 運動激勵預覽`,
+          mode,
+          distKm: cur.distKm,
+          ascentM: cur.ascentM,
+          kcal: cur.kcal,
+          steps: cur.steps,
+        });
+      });
+    }
+
+    const logBtn = document.getElementById('home-quick-log');
+    if (logBtn) {
+      logBtn.addEventListener('click', () => {
+        const cur = renderHomeCalc();
+        const modeLabel = F.MODES[mode]?.label || '行山';
+        F.addWorkout({
+          title: `${modeLabel} ${cur.distKm}km`,
+          mode,
+          distKm: cur.distKm,
+          ascentM: cur.ascentM,
+          kcal: cur.kcal,
+          steps: cur.steps,
+          source: 'home-quick',
+        });
+        renderHomeGoal();
+        F.playCelebration({
+          title: `${modeLabel} ${cur.distKm}km 紀錄完成！`,
+          mode,
+          distKm: cur.distKm,
+          ascentM: cur.ascentM,
+          kcal: cur.kcal,
+          steps: cur.steps,
+        });
+      });
+    }
+
+    renderHomeGoal();
+    renderHomeCalc();
+  }
 })();
