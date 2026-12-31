@@ -254,6 +254,7 @@ function layout({ title, description, canonicalPath = '/', activeNav = '', depth
             <li><a href="${prefix}/sources/">官方數據來源與鳴謝</a></li>
             <li><a href="${prefix}/disclaimer/">行山安全免責聲明</a></li>
             <li><a href="${prefix}/privacy/">私隱政策</a></li>
+            <li><a href="${prefix}/contact/">聯絡我們</a></li>
           </ul>
         </div>
       </div>
@@ -1392,7 +1393,7 @@ const staticPages = [
         <li><strong>完全免費、無須登入</strong>：所有互動工具（3D 地形預覽、出發時間模擬器、香港山徑征服護照）均免費開放使用，個人打卡紀錄僅儲存在用戶自己的瀏覽器內。</li>
       </ul>
       <h2>聯絡與勘誤</h2>
-      <p>香港郊野山徑路況、巴士班次或設施可能隨季節與工程變更。如發現路線資料或交通資訊需要更新，歡迎透過專案頁或聯絡電郵向我們反映，我們會盡快核實修訂。</p>
+      <p>香港郊野山徑路況、巴士班次或設施可能隨季節與工程變更。如發現路線資料、交通連結或海拔資訊需要更新，歡迎電郵至 <a href="mailto:bc.braydencheung@gmail.com">bc.braydencheung@gmail.com</a> 或前往<a href="../contact/">聯絡我們</a>頁面反映，我們會盡快核實修訂。</p>
     `,
   },
   {
@@ -1453,11 +1454,40 @@ const staticPages = [
     nav: '',
     body: `
       <h1>私隱政策</h1>
-      <p>山脊誌 RidgeHK 重視用戶私隱。本站無須註冊帳戶即可使用全部功能。</p>
-      <h2>本地儲存（localStorage）</h2>
-      <p>「香港山徑征服護照」的路線打卡紀錄僅儲存於你本人裝置的瀏覽器 <code>localStorage</code> 內，不會上傳至任何外部伺服器。你可隨時透過瀏覽器清除網站資料，或使用還原碼自行備份。</p>
-      <h2>第三方服務與連線</h2>
-      <p>為提供即時天氣與地圖顯示，你的瀏覽器會直接向香港天文台開放數據 API、地政總署地圖 API、公開高程瓦片及字體 CDN 發出請求。如本站日後啟用 Google AdSense 廣告服務，Google 及第三方供應商可能會使用 Cookie 根據你的瀏覽紀錄顯示合適廣告，屆時本政策將同步列出詳細 Cookie 說明與停用選項。</p>
+      <p>山脊誌 RidgeHK（<code>https://ridgehk.org</code>，下稱「本站」）重視並尊重所有訪客的個人私隱。本站為完全免費的香港遠足數據與攻略網站，無須註冊帳戶或提供姓名、電話等個人身份資料即可使用全部功能。本政策說明本站如何處理資料、本地儲存及第三方服務。</p>
+      <h2>1. 本機儲存（localStorage）與免登入設計</h2>
+      <p>「香港山徑征服護照」的路線打卡、運動紀錄（行山／步行／跑步）、自訂體重、每週卡路里目標及深淺色主題偏好，均<strong>僅儲存於你本人裝置的瀏覽器 <code>localStorage</code> 內</strong>，不會上傳至本站伺服器。你可隨時於護照頁面按「重置紀錄」、透過瀏覽器設定清除網站資料，或使用 JSON 備份／還原碼自行轉移資料。</p>
+      <h2>2. GPS 定位與離線快取</h2>
+      <p>當你在路線頁或首頁主動啟動「即時 GPS 導航」或「即時運動追蹤」時，瀏覽器會向你請求裝置位置權限。所有經緯度與軌跡運算僅於你本機即時進行，用作計算距離、偏離路線警示與估算卡路里，絕不會傳送或儲存至任何外部伺服器。</p>
+      <h2>3. Google AdSense 廣告與 Cookie 披露</h2>
+      <p>為維持本站免費營運及域名與維護開支，本站使用 <strong>Google AdSense</strong> 廣告服務。包括 Google 在內的第三方廣告供應商會使用 Cookie（例如 Google 廣告 Cookie）根據你過往瀏覽本站或其他網站的紀錄放送相關廣告。</p>
+      <ul>
+        <li>Google 使用廣告 Cookie，讓 Google 及其合作夥伴可根據用戶瀏覽本站及互聯網上其他網站的情況放送個人化廣告。</li>
+        <li>你可隨時前往 <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">Google 廣告設定（adssettings.google.com）</a> 選擇停用個人化廣告，或前往 <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">aboutads.info</a> 管理第三方供應商的個人化廣告 Cookie。</li>
+        <li>有關 Google 如何使用合作夥伴網站資訊的詳情，請參閱 <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer">Google 廣告技術與私隱政策</a>。</li>
+      </ul>
+      <h2>4. 第三方公開數據接口</h2>
+      <p>為提供即時天氣、分區氣象站氣溫、日落時間與地形地圖，你的瀏覽器會直接向香港天文台開放數據 API（<code>data.weather.gov.hk</code>）、地政總署開放地圖 API（<code>mapapi.hkmapservice.gov.hk</code>）、AWS 公開高程瓦片及 Google Fonts 發出標準網頁請求。上述機構的資料處理方式受其各自私隱條款約束。</p>
+      <h2>5. 政策更新與私隱查詢</h2>
+      <p>本站可能因應法規或功能調整不時修訂本私隱政策，最新版本將即時公佈於本頁。如對本私隱政策有任何疑問，請電郵聯絡：<a href="mailto:bc.braydencheung@gmail.com">bc.braydencheung@gmail.com</a>。</p>
+    `,
+  },
+  {
+    dir: 'contact',
+    title: '聯絡我們與路線勘誤',
+    nav: '',
+    body: `
+      <h1>聯絡我們與路線勘誤</h1>
+      <p>山脊誌 RidgeHK 由香港獨立開發者維護，致力為行友提供準確、免費且尊重知識產權的香港行山數據與攻略。香港郊野山徑路況、巴士或小巴班次、郊野公園封路維修及設施位置均可能隨時間變動，非常歡迎各位行友協助勘誤與提出改進建議。</p>
+      <h2>主要聯絡方式</h2>
+      <ul>
+        <li><strong>電郵聯絡（路線勘誤、合作及一般查詢）</strong>：<a href="mailto:bc.braydencheung@gmail.com">bc.braydencheung@gmail.com</a></li>
+        <li><strong>技術問題與開源意見反映</strong>：<a href="https://github.com/bc-braydencheung/ridgehk/issues" target="_blank" rel="noopener noreferrer">GitHub 專案 Issues 頁面 ↗</a></li>
+      </ul>
+      <h2>建議提供的勘誤資料</h2>
+      <p>如果你發現某條路線的交通接駁、起終點位置、撤退點或安全提示需要更新，來信時歡迎註明：<strong>路線名稱</strong>（例如「龍脊（港島徑第八段）」）、<strong>具體變動內容</strong>（例如巴士路線改道、山徑臨時封閉），以及<strong>實地行經日期</strong>。核實漁護署或相關營辦商最新公布後，我們會盡快更新頁面內容。</p>
+      <h2>緊急救援提醒</h2>
+      <p><strong>請注意：本站並非緊急救援機構。</strong> 如在山野間遇上迷路、受傷、中暑或天氣突變等緊急情況，請立即致電 <strong>999</strong>（或無流動數據訊號時嘗試撥打 <strong>112</strong>），並向救援人員報出最近見到的漁護署標距柱編號或 GPS 座標。</p>
     `,
   },
 ];
@@ -1498,6 +1528,7 @@ const urls = [
   '/sources/',
   '/disclaimer/',
   '/privacy/',
+  '/contact/',
   ...trails.map((t) => `/trail/${t.slug}/`),
   ...GUIDES_EDITORIAL.map((g) => `/guide/${g.slug}/`),
 ];
