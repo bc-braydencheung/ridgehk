@@ -8,6 +8,51 @@ const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
 const ASSET_V = '20261231c';
 
+const ENROUTE_MAP = {
+  '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
+  '15': { label: '城巴 15 號', path: 'CTB/15/O/1/0' },
+  '4': { label: '城巴 4 號', path: 'CTB/4/O/1/0' },
+  '30X': { label: '城巴 30X', path: 'CTB/30X/O/1/0' },
+  '970': { label: '城巴 970', path: 'CTB/970/O/1/0' },
+  '6': { label: '城巴 6 號', path: 'CTB/6/O/1/0' },
+  '6X': { label: '城巴 6X', path: 'CTB/6X/O/1/0' },
+  '76': { label: '城巴 76 號', path: 'CTB/76/O/1/0' },
+  '260': { label: '城巴 260', path: 'CTB/260/O/1/0' },
+  '3M': { label: '嶼巴 3M', path: 'NLB/3M/6/1/0' },
+  '11': { label: '嶼巴 11 號', path: 'NLB/11/13/1/0' },
+  '23': { label: '嶼巴 23 號', path: 'NLB/23/21/1/0' },
+  '1': { label: '嶼巴 1 號', path: 'NLB/1/1/1/0' },
+  '2': { label: '嶼巴 2 號', path: 'NLB/2/4/1/0' },
+  '91': { label: '九巴 91 號', path: 'KMB/91/I/1/0' },
+  '91M': { label: '九巴 91M', path: 'KMB/91M/I/1/0' },
+  '92': { label: '九巴 92 號', path: 'KMB/92/I/1/0' },
+  '94': { label: '九巴 94 號', path: 'KMB/94/I/1/0' },
+  '96R': { label: '九巴 96R', path: 'KMB/96R/O/1/0' },
+  '299X': { label: '九巴 299X', path: 'KMB/299X/O/1/0' },
+  '3B': { label: '九巴 3B', path: 'KMB/3B/O/1/0' },
+  '3D': { label: '九巴 3D', path: 'KMB/3D/O/1/0' },
+  '72': { label: '九巴 72 號', path: 'KMB/72/O/1/0' },
+  '81': { label: '九巴 81 號', path: 'KMB/81/O/1/0' },
+  '64K': { label: '九巴 64K', path: 'KMB/64K/O/1/0' },
+  '87K': { label: '九巴 87K', path: 'KMB/87K/O/1/0' },
+  '272A': { label: '九巴 272A', path: 'KMB/272A/O/1/0' },
+  '75K': { label: '九巴 75K', path: 'KMB/75K/I/1/0' },
+  '51': { label: '九巴 51 號', path: 'KMB/51/O/1/0' },
+  '39M': { label: '九巴 39M', path: 'KMB/39M/O/1/0' },
+  '39A': { label: '九巴 39A', path: 'KMB/39A/O/1/0' },
+  'K66': { label: '港鐵巴士 K66', path: 'MTRB/K66/O/1/0' },
+  '1A': { label: '小巴 1A', path: 'GMB/1A/2@2002355/1/0' },
+  '16': { label: '小巴 16 號', path: 'GMB/16/1@2006641/1/0' },
+  '103M': { label: '小巴 103M', path: 'GMB/103M/1@2007201/1/0' },
+  '101M': { label: '小巴 101M', path: 'GMB/101M/1@2003240/1/0' },
+  '52B': { label: '小巴 52B', path: 'GMB/52B/1@2006573/1/0' },
+  '20C': { label: '小巴 20C', path: 'GMB/20C/1@2001470/1/0' },
+  '82': { label: '小巴 82 號', path: 'GMB/82/1@2005583/1/0' },
+  '23K': { label: '小巴 23K', path: 'GMB/23K/1@2001326/1/0' },
+  '7': { label: '小巴 7 號', path: 'GMB/7/1@2002339/1/0' },
+  '9A': { label: '小巴 9A', path: 'GMB/9A/1@2002549/1/0' },
+};
+
 fs.rmSync(PUB, { recursive: true, force: true });
 fs.mkdirSync(ASSETS, { recursive: true });
 
@@ -803,12 +848,13 @@ for (const t of trails) {
               <tr><th style="width:120px;">起點交通</th><td>${esc(t.transport.start)}</td></tr>
               <tr><th>終點交通</th><td>${esc(t.transport.finish)}</td></tr>
               ${
-                t.transport.enrouteRoutes?.length
+                t.transport.enrouteRoutes?.some((r) => ENROUTE_MAP[r])
                   ? `<tr><th>即時到站預報</th><td><div class="enroute-links">${t.transport.enrouteRoutes
-                      .map(
-                        (r) =>
-                          `<a class="enroute-link" href="https://enroutehk.com/route/${encodeURIComponent(r)}/" target="_blank" rel="noopener"><span>查 ${esc(r)} 號即時到站</span><span class="enroute-tag">在途 EnRoute ↗</span></a>`
-                      )
+                      .filter((r) => ENROUTE_MAP[r])
+                      .map((r) => {
+                        const info = ENROUTE_MAP[r];
+                        return `<a class="enroute-link" href="https://enroutehk.com/#/r/${info.path}" target="_blank" rel="noopener"><span>查 ${esc(info.label)} 即時到站</span><span class="enroute-tag">在途 EnRoute ↗</span></a>`;
+                      })
                       .join('')}</div></td></tr>`
                   : ''
               }
