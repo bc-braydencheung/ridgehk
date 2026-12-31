@@ -79,7 +79,7 @@
   let previewProgress = null; // null when idle, 0..1 during full-HK light wave
   let previewRaf = null;
 
-  function drawTrailMap(canvas, doneSet, isPoster = false, waveCutoffLon = null) {
+  function drawTrailMap(canvas, doneSet, isPoster = false, waveCutoffLon = null, animSec = 0) {
     const ctx = canvas.getContext('2d');
     const w = canvas.width;
     const h = canvas.height;
@@ -174,26 +174,10 @@
       return false;
     };
 
-    // 3. Draw uncompleted trails first in colour-coded Four Great Trails silk threads
-    for (const t of catalog) {
+    // 3. Draw uncompleted trails first in colour-coded Four Great Trails silk threads + gentle flowing shimmer
+    for (let idx = 0; idx < catalog.length; idx++) {
+      const t = catalog[idx];
       if (isLit(t)) continue;
-      const pal = GROUP_COLORS[t.group] || GROUP_COLORS['精選郊遊徑'];
-      ctx.beginPath();
-      t.coords.forEach(([lon, lat], i) => {
-        const [x, y] = project(lon, lat, w, h, pad);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.strokeStyle = pal.dim;
-      ctx.lineWidth = isPoster ? 6 : 2.1;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.stroke();
-    }
-
-    // 4. Draw completed / preview-lit trails with 3-pass neon glow + white-hot core
-    for (const t of catalog) {
-      if (!isLit(t)) continue;
       const pal = GROUP_COLORS[t.group] || GROUP_COLORS['精選郊遊徑'];
       ctx.save();
       ctx.beginPath();
@@ -204,17 +188,73 @@
       });
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      // Pass 1: Wide neon bloom
+      ctx.strokeStyle = pal.dim;
+      ctx.lineWidth = isPoster ? 6 : 2.1;
+      ctx.stroke();
+      if (!isPoster) {
+        ctx.setLineDash([10, 34]);
+        ctx.lineDashOffset = -(animSec * 22 + idx * 13);
+        ctx.shadowColor = pal.glow;
+        ctx.shadowBlur = 7;
+        ctx.strokeStyle = pal.lit;
+        ctx.globalAlpha = 0.62;
+        ctx.lineWidth = 2.3;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 4. Draw completed / preview-lit trails with breathing neon bloom + flowing energy stream + travelling comet bead
+    for (let idx = 0; idx < catalog.length; idx++) {
+      const t = catalog[idx];
+      if (!isLit(t)) continue;
+      const pal = GROUP_COLORS[t.group] || GROUP_COLORS['精選郊遊徑'];
+      const pulse = isPoster ? 0.5 : 0.5 + 0.5 * Math.sin(animSec * 2.8 + idx * 0.7);
+      ctx.save();
+      ctx.beginPath();
+      t.coords.forEach(([lon, lat], i) => {
+        const [x, y] = project(lon, lat, w, h, pad);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      // Pass 1: Breathing outer neon bloom
       ctx.shadowColor = pal.glow;
-      ctx.shadowBlur = isPoster ? 32 : 16;
+      ctx.shadowBlur = isPoster ? 32 : 13 + pulse * 9;
       ctx.strokeStyle = pal.lit;
-      ctx.lineWidth = isPoster ? 13 : 4.2;
+      ctx.lineWidth = isPoster ? 13 : 4.1 + pulse * 0.9;
       ctx.stroke();
       // Pass 2: White-hot inner core
-      ctx.shadowBlur = isPoster ? 8 : 4;
+      ctx.shadowBlur = isPoster ? 8 : 5;
       ctx.strokeStyle = pal.core;
-      ctx.lineWidth = isPoster ? 4.2 : 1.45;
+      ctx.lineWidth = isPoster ? 4.2 : 1.5;
       ctx.stroke();
+      // Pass 3: Flowing energy light stream + gliding comet spark
+      if (!isPoster && t.coords.length >= 2) {
+        ctx.setLineDash([14, 24]);
+        ctx.lineDashOffset = -(animSec * 46 + idx * 17);
+        ctx.shadowColor = '#ffffff';
+        ctx.shadowBlur = 10;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const u = ((animSec * 0.28 + idx * 0.19) % 1);
+        const fIdx = u * (t.coords.length - 1);
+        const i0 = Math.floor(fIdx);
+        const i1 = Math.min(t.coords.length - 1, i0 + 1);
+        const frac = fIdx - i0;
+        const lon = t.coords[i0][0] + (t.coords[i1][0] - t.coords[i0][0]) * frac;
+        const lat = t.coords[i0][1] + (t.coords[i1][1] - t.coords[i0][1]) * frac;
+        const [bx, by] = project(lon, lat, w, h, pad);
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.6, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = pal.lit;
+        ctx.shadowBlur = 12;
+        ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -240,13 +280,15 @@
       }
     }
 
-    // 6. Famous Hong Kong peak beacons
-    for (const [label, lon, lat, side] of HK_PEAKS) {
+    // 6. Famous Hong Kong peak beacons with gentle breathing radar halo
+    for (let pIdx = 0; pIdx < HK_PEAKS.length; pIdx++) {
+      const [label, lon, lat, side] = HK_PEAKS[pIdx];
       const [px, py] = project(lon, lat, w, h, pad);
+      const pPulse = isPoster ? 0 : Math.sin(animSec * 2.4 + pIdx * 1.1) * 2.6;
       ctx.save();
       // Soft beacon halo
       ctx.beginPath();
-      ctx.arc(px, py, isPoster ? 14 : 8, 0, Math.PI * 2);
+      ctx.arc(px, py, isPoster ? 14 : 8.5 + pPulse, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(253, 224, 71, 0.24)';
       ctx.fill();
       // Crisp mountain triangle marker
@@ -1114,11 +1156,31 @@
         const eased = 1 - Math.pow(1 - p, 2.2);
         const cutoffLon = HK_BOX.minLon + (HK_BOX.maxLon - HK_BOX.minLon + 0.04) * eased;
         previewProgress = p;
-        drawTrailMap(mapCanvasEl, doneSet, false, cutoffLon);
+        drawTrailMap(mapCanvasEl, doneSet, false, cutoffLon, now / 1000);
         previewRaf = requestAnimationFrame(tick);
       };
       previewRaf = requestAnimationFrame(tick);
     });
+  }
+
+  // Continuous ambient flowing-glow animation for the Hong Kong 53-trail map (auto-pauses offscreen)
+  if (mapCanvasEl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let mapInView = true;
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        mapInView = entries.some((e) => e.isIntersecting);
+      }, { threshold: 0.05 });
+      io.observe(mapCanvasEl);
+    }
+    let lastDraw = 0;
+    const ambientTick = (now) => {
+      if (mapInView && !document.hidden && !previewRaf && now - lastDraw >= 36) {
+        lastDraw = now;
+        drawTrailMap(mapCanvasEl, window.RidgeStore.getDone(), false, null, now / 1000);
+      }
+      requestAnimationFrame(ambientTick);
+    };
+    requestAnimationFrame(ambientTick);
   }
 
   renderAll();
