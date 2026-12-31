@@ -568,10 +568,12 @@
     ctx.fillText(`山脊誌 RidgeHK · 資料來源：香港特區政府漁護署及 CSDI 空間數據共享平台 · ${today}`, 170, 3540);
 
     c.toBlob((blob) => {
+      latestPosterBlob = blob;
+      latestPosterName = `ridgehk-passport-${today}.png`;
       const url = URL.createObjectURL(blob);
       previewImg.src = url;
       downloadLink.href = url;
-      downloadLink.download = `ridgehk-passport-${today}.png`;
+      downloadLink.download = latestPosterName;
       modal.classList.add('open');
     }, 'image/png');
   }
@@ -951,10 +953,30 @@
       window.open(`https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener');
     });
   }
+  let latestPosterBlob = null;
+  let latestPosterName = 'ridgehk-passport.png';
   const posterWaBtn = document.getElementById('poster-whatsapp-btn');
   const mainWaBtn = document.getElementById('btn-share-wa');
-  if (posterWaBtn && mainWaBtn) {
-    posterWaBtn.addEventListener('click', () => mainWaBtn.click());
+  if (posterWaBtn) {
+    posterWaBtn.addEventListener('click', async () => {
+      if (latestPosterBlob && typeof File !== 'undefined' && navigator.share) {
+        const file = new File([latestPosterBlob], latestPosterName, { type: 'image/png' });
+        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: '山脊誌 RidgeHK · 香港山徑征服護照',
+              text: '我的香港山野征服戰績海報（https://ridgehk.org/passport/）',
+            });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+      }
+      if (downloadLink && downloadLink.href) downloadLink.click();
+      if (mainWaBtn) mainWaBtn.click();
+    });
   }
 
   // Reset All Passport & Workout Records (with confirmation)

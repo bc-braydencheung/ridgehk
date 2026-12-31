@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20261231r';
+const ASSET_V = '20261231s';
 
 const ENROUTE_MAP = {
   '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
@@ -1463,7 +1463,7 @@ const passportHtml = layout({
       <img id="poster-preview-img" class="poster-preview" alt="香港山徑征服護照高清戰績海報"/>
       <div style="display:flex;flex-direction:column;gap:10px;">
         <a id="poster-download-link" class="btn btn-primary" style="width:100%;justify-content:center;" download="ridgehk-passport.png">下載高清 PNG</a>
-        <button type="button" class="btn btn-whatsapp" id="poster-whatsapp-btn" style="width:100%;justify-content:center;">分享至 WhatsApp</button>
+        <button type="button" class="btn btn-wa" id="poster-whatsapp-btn" style="width:100%;justify-content:center;">分享高清圖至 WhatsApp</button>
       </div>
     </div>
   </div>
