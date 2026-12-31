@@ -3317,9 +3317,20 @@ select,
   transform: translateY(0);
 }
 
-.back-to-top:hover {
-  background: var(--orange);
-  color: #ffffff;
+@media (hover: hover) and (pointer: fine) {
+  .back-to-top:hover {
+    background: var(--orange);
+    color: #ffffff;
+  }
+
+  :root[data-theme="dark"] .back-to-top:hover {
+    background: var(--orange);
+    color: #ffffff;
+  }
+}
+
+.back-to-top:active {
+  transform: scale(0.94);
 }
 
 :root[data-theme="dark"] .back-to-top {
@@ -3327,11 +3338,6 @@ select,
   color: #eef4f0;
   border-color: rgba(109, 212, 158, 0.35);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-}
-
-:root[data-theme="dark"] .back-to-top:hover {
-  background: var(--orange);
-  color: #ffffff;
 }
 
 @media print {

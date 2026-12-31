@@ -84,6 +84,7 @@
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
     backTopBtn.addEventListener('click', () => {
+      backTopBtn.blur();
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
     });
