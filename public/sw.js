@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'ridgehk-shell-v21';
-const PAGE_CACHE = 'ridgehk-pages-v21';
+const SHELL_CACHE = 'ridgehk-shell-v22';
+const PAGE_CACHE = 'ridgehk-pages-v22';
 const TILE_CACHE = 'ridgehk-offline-tiles-v1';
 
 const SHELL_URLS = [
@@ -7,11 +7,13 @@ const SHELL_URLS = [
   '/trails/',
   '/guides/',
   '/passport/',
+  '/buddy/',
   '/assets/styles.css',
   '/assets/app.js',
   '/assets/fitness.js',
   '/assets/trail.js',
   '/assets/passport.js',
+  '/assets/buddy.js',
   '/assets/distance-posts.json',
   '/assets/facilities.json',
   '/assets/enroute-icon.png',

@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20261231u';
+const ASSET_V = '20261231v';
 
 const ENROUTE_MAP = {
   '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
@@ -57,7 +57,7 @@ fs.rmSync(PUB, { recursive: true, force: true });
 fs.mkdirSync(ASSETS, { recursive: true });
 
 // Copy CSS, JS & PWA assets
-for (const f of ['styles.css', 'app.js', 'fitness.js', 'trail.js', 'passport.js', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'enroute-icon.png']) {
+for (const f of ['styles.css', 'app.js', 'fitness.js', 'trail.js', 'passport.js', 'buddy.js', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'enroute-icon.png']) {
   fs.copyFileSync(path.join(ROOT, 'src', f), path.join(ASSETS, f));
 }
 fs.copyFileSync(path.join(ROOT, 'src', 'apple-touch-icon.png'), path.join(PUB, 'apple-touch-icon.png'));
@@ -227,6 +227,7 @@ function layout({ title, description, canonicalPath = '/', activeNav = '', depth
         <a href="${prefix}/" class="${activeNav === 'home' ? 'active' : ''}">首頁</a>
         <a href="${prefix}/trails/" class="${activeNav === 'trail' ? 'active' : ''}">30 條精選路線</a>
         <a href="${prefix}/guides/" class="${activeNav === 'guide' ? 'active' : ''}">行山專欄</a>
+        <a href="${prefix}/buddy/" class="${activeNav === 'buddy' ? 'active' : ''}">山野旅伴</a>
         <a href="${prefix}/about/" class="${activeNav === 'about' ? 'active' : ''}">關於本站</a>
         <a href="${prefix}/passport/" class="nav-passport ${activeNav === 'passport' ? 'active' : ''}">運動護照</a>
       </nav>
@@ -1472,6 +1473,127 @@ const passportHtml = layout({
 });
 writePage('passport/index.html', passportHtml);
 
+// 4b. AI Mountain Companion Page (/buddy/)
+const buddyTrailsData = trails.map((t) => {
+  const prof = t.profile || [];
+  const step = Math.max(1, Math.floor(prof.length / 40));
+  const compactProf = [];
+  for (let i = 0; i < prof.length; i += step) compactProf.push([Number(prof[i].d.toFixed(2)), Math.round(prof[i].e)]);
+  if (prof.length && compactProf[compactProf.length - 1][0] !== Number(prof[prof.length - 1].d.toFixed(2))) {
+    compactProf.push([Number(prof[prof.length - 1].d.toFixed(2)), Math.round(prof[prof.length - 1].e)]);
+  }
+  const firstRouteKey = (t.transport?.enrouteRoutes || [])[0];
+  const transit = firstRouteKey && ENROUTE_MAP[firstRouteKey] ? ENROUTE_MAP[firstRouteKey] : null;
+  return {
+    slug: t.slug,
+    title: t.displayTitle,
+    region: t.regionTc,
+    startTc: t.startTc,
+    finishTc: t.finishTc,
+    km: Number((t.officialLenKm || t.computedLenKm || 0).toFixed(1)),
+    ascentM: Math.round(t.ascentM || 0),
+    maxElevM: Math.round(t.maxElevM || 0),
+    profile: compactProf,
+    transit,
+  };
+});
+
+const buddyHtml = layout({
+  title: '極簡山野旅人 · AI 行山育成夥伴',
+  description: '山脊誌 RidgeHK 獨立本機育成頁面：觀察你的極簡山野旅人實時查詢香港天文台天氣、漁護署封路公告及香港政府／在途實時交通班次，沿真實海拔剖面行遍全港 30 條官方山徑，並只由你真實消耗的卡路里回復能量。',
+  pathUrl: '/buddy/',
+  depth: 1,
+  activeNav: 'buddy',
+  body: `
+  <div class="container section">
+    <div class="eyebrow">AI MOUNTAIN COMPANION · LOCAL-FIRST</div>
+    <h1 class="section-title" style="margin-bottom:8px;">極簡山野旅人 · 實時香港行山育成</h1>
+    <p style="color:var(--ink-muted);max-width:68ch;margin-bottom:20px;">
+      旅人每次出發前都會<strong>真實連線查詢香港天文台即時天氣、漁護署封閉山徑公告及香港交通實時班次（在途 EnRoute）</strong>，按真實地形海拔剖面行進並紀錄於本機（與你的 53 條個人打卡完全分隔）。每次行程會消耗旅人體力，<strong>只能透過你真實行山／步行／跑步消耗嘅卡路里（1 kcal＝1 能量）</strong>幫旅人回復能量及升級裝備。
+    </p>
+
+    <div class="buddy-profile-bar">
+      <div class="buddy-id-wrap">
+        <span class="buddy-lv" id="buddy-level-badge">Lv.1 · 山野見習旅人</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h2 id="buddy-name-display" style="margin:0;font-size:1.35rem;color:#fff;">山脊旅人 · 阿嶺</h2>
+          <button type="button" class="buddy-mini-btn" id="btn-buddy-rename">改名</button>
+          <button type="button" class="buddy-mini-btn danger" id="btn-buddy-reset">重置旅人</button>
+        </div>
+        <span class="buddy-state-pill" id="buddy-state-pill">準備中…</span>
+      </div>
+      <div class="buddy-stats-row">
+        <div class="buddy-stat"><span>可用能量（由你的卡路里補充）</span><strong id="buddy-energy-val">100 能量</strong></div>
+        <div class="buddy-stat"><span>旅人已完成</span><strong id="buddy-done-count">0 次</strong></div>
+        <div class="buddy-stat"><span>旅人累計里程</span><strong id="buddy-total-km">0.0 km</strong></div>
+      </div>
+    </div>
+
+    <div class="buddy-stage-card">
+      <div class="buddy-stage-head">
+        <div class="buddy-controls-left">
+          <select id="buddy-trail-select" class="buddy-select" aria-label="選擇旅人目標山徑"></select>
+          <button type="button" class="btn btn-primary" id="btn-buddy-depart" style="padding:8px 15px;font-size:0.84rem;white-space:nowrap;">▶ 自動揀山並出發</button>
+        </div>
+        <div class="buddy-speed-group" role="group" aria-label="播放速度">
+          <button type="button" class="buddy-spd-btn active" data-buddy-speed="1">1× 實時</button>
+          <button type="button" class="buddy-spd-btn" data-buddy-speed="8">8× 快播</button>
+          <button type="button" class="buddy-spd-btn" data-buddy-speed="30">30× 縮時</button>
+        </div>
+      </div>
+
+      <canvas id="buddy-stage-canvas" width="960" height="480" aria-label="極簡山野旅人實時海拔剖面行山動畫"></canvas>
+
+      <div class="buddy-progress-track"><i id="buddy-progress-fill" style="width:0%"></i></div>
+
+      <div class="buddy-hud-grid">
+        <div class="bhud-cell"><span>目前山徑</span><strong id="buddy-hud-trail">待機中</strong></div>
+        <div class="bhud-cell"><span>已行距離</span><strong id="buddy-hud-dist">0.00 km</strong></div>
+        <div class="bhud-cell"><span>實時海拔</span><strong id="buddy-hud-elev">0 m</strong></div>
+        <div class="bhud-cell"><span>即時坡度</span><strong id="buddy-hud-slope">0.0%</strong></div>
+        <div class="bhud-cell"><span>完成進度</span><strong id="buddy-hud-pct">0%</strong></div>
+      </div>
+    </div>
+
+    <div class="buddy-monitor-card" id="buddy-monitor" aria-live="polite">
+      <div class="mon-topbar">
+        <div class="mon-dots"><i></i><i></i><i></i></div>
+        <div class="mon-url" id="buddy-monitor-url">https://data.weather.gov.hk/</div>
+        <span class="mon-badge" id="buddy-monitor-badge">旅人實時查詢終端</span>
+      </div>
+      <div class="mon-body" id="buddy-monitor-body">
+        <div class="mon-scan-row"><span class="mon-pulse"></span><span>按上方「自動揀山並出發」，即可實時觀察旅人連線天文台查天氣、核對漁護署封路、上在途查實時班次！</span></div>
+      </div>
+    </div>
+
+    <div class="buddy-lower-grid">
+      <div class="fitness-card">
+        <div class="eyebrow" style="margin-bottom:4px;">LIVE TIMELINE</div>
+        <h2 style="font-size:1.18rem;margin-bottom:10px;">旅人一舉一動時間軸（本機紀錄）</h2>
+        <div class="buddy-logs" id="buddy-logs"></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:18px;">
+        <div class="fitness-card">
+          <div class="eyebrow" style="margin-bottom:4px;">CALORIE-POWERED GEAR</div>
+          <h2 style="font-size:1.18rem;margin-bottom:4px;">裝備育成室（由你燃燒卡路里解鎖）</h2>
+          <p style="font-size:0.8rem;color:var(--ink-muted);margin:0 0 12px;">你喺首頁或路線頁進行真實行山／步行／跑步消耗嘅卡路里（1 kcal＝1 能量），可直接幫旅人補能同升級裝備並即時顯示喺畫面角色身上。<a href="../#fitness-start" style="font-weight:700;text-decoration:underline;">立即去運動補能 →</a></p>
+          <div class="buddy-gear-grid" id="buddy-gear-grid"></div>
+        </div>
+
+        <div class="fitness-card">
+          <div class="eyebrow" style="margin-bottom:4px;">POSTCARDS</div>
+          <h2 style="font-size:1.18rem;margin-bottom:10px;">旅人帶返嘅香港山野明信片</h2>
+          <div class="buddy-postcards" id="buddy-postcards"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  `,
+  extraScripts: `<script>window.RIDGE_BUDDY_TRAILS = ${JSON.stringify(buddyTrailsData)};</script><script src="../assets/fitness.js?v=${ASSET_V}"></script><script src="../assets/buddy.js?v=${ASSET_V}"></script>`,
+});
+writePage('buddy/index.html', buddyHtml);
+
 // 5. Essential AdSense Trust Pages (About / Sources / Disclaimer / Privacy)
 const staticPages = [
   {
@@ -1619,6 +1741,7 @@ const urls = [
   '/trails/',
   '/guides/',
   '/passport/',
+  '/buddy/',
   '/about/',
   '/sources/',
   '/disclaimer/',
