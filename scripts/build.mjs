@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20261231k';
+const ASSET_V = '20261231l';
 
 const ENROUTE_MAP = {
   '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
@@ -210,6 +210,7 @@ function layout({ title, description, canonicalPath = '/', activeNav = '', depth
       </a>
 
       <div class="header-controls">
+        <a class="header-live-btn" id="header-live-btn" href="${prefix}/#start-workout" aria-label="開始即時運動" title="開始即時運動">${IC.play}<span>運動</span></a>
         <button class="theme-toggle-btn" id="theme-toggle" type="button" aria-label="切換深色／淺色模式" aria-pressed="false" title="切換日間／夜間深綠模式">
           <span class="theme-ic" id="theme-toggle-ic" aria-hidden="true">☾</span>
           <span class="theme-lbl" id="theme-toggle-lbl">夜間</span>
@@ -375,9 +376,9 @@ const homeHtml = layout({
         <h1 class="hero-title">用真 3D 地形同實時數據，<br/>規劃你的下一趟香港山行。</h1>
         <p class="hero-lead">山脊誌結合官方郊野公園路徑、地政總署地形圖與天文台即時日落時間，每條精選路線都提供互動 3D 飛越預覽、幾點出發最啱模擬器，以及過千字原創實戰攻略。</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#matcher">30 秒配對今日路線</a>
-          <a class="btn btn-pine" href="./trail/${heroTrail.slug}/">試玩龍脊 3D 地形飛越</a>
-          <a class="btn btn-outline" href="./passport/">打開山徑征服護照</a>
+          <button type="button" class="btn btn-primary" id="hero-start-live">${IC.play}<span>開始即時運動</span></button>
+          <a class="btn btn-pine" href="#matcher">30 秒配對今日路線</a>
+          <a class="btn btn-outline" href="./trail/${heroTrail.slug}/">試玩龍脊 3D 地形飛越</a>
         </div>
       </div>
 
@@ -471,6 +472,7 @@ const homeHtml = layout({
               <button type="button" class="mode-pill home-mode-btn" data-mode="walk">${IC.walk}<span>步行</span></button>
               <button type="button" class="mode-pill home-mode-btn" data-mode="run">${IC.run}<span>跑步</span></button>
             </div>
+            <button type="button" class="btn btn-primary" id="home-start-live" style="width:100%;margin-bottom:12px;padding:11px 14px;font-size:0.9rem;">${IC.play}<span>開始即時運動（GPS 實時進度）</span></button>
             <div class="home-fit-inputs">
               <label>
                 <span>距離 (km)</span>
@@ -490,10 +492,7 @@ const homeHtml = layout({
               <div class="fitness-metric"><span>估算步數</span><strong id="home-calc-steps">-- 步</strong></div>
             </div>
             <div class="fitness-food-line" id="home-calc-food" style="margin-bottom:10px;">🍽 正在計算港式美食換算…</div>
-            <div class="home-fit-actions">
-              <button type="button" class="btn btn-pine" id="home-start-live" style="padding:10px 12px;font-size:0.85rem;">${IC.play}<span>開始即時運動</span></button>
-              <button type="button" class="btn btn-primary" id="home-quick-log" style="padding:10px 12px;font-size:0.85rem;">${IC.flag}<span>手動記錄並播動畫</span></button>
-            </div>
+            <button type="button" class="btn btn-pine" id="home-quick-log" style="width:100%;padding:10px 12px;font-size:0.85rem;">${IC.flag}<span>手動記錄並播動畫</span></button>
           </div>
         </div>
 

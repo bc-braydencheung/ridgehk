@@ -691,6 +691,8 @@
         if (pauseLiveBtn) pauseLiveBtn.textContent = '⏸ 暫停';
         livePanel.classList.add('active');
         startLiveBtn.textContent = '● 運動進行中…';
+        const headerLiveBtn = document.getElementById('header-live-btn');
+        if (headerLiveBtn) headerLiveBtn.classList.add('is-live');
         updateLiveUI();
         startGps();
         acquireWake();
@@ -701,8 +703,22 @@
             updateLiveUI();
           }
         }, 1000);
-        livePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        livePanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
+
+      const triggerLiveFromShortcut = (e) => {
+        e.preventDefault();
+        startLiveBtn.click();
+      };
+      const heroStartBtn = document.getElementById('hero-start-live');
+      if (heroStartBtn) heroStartBtn.addEventListener('click', triggerLiveFromShortcut);
+      const headerLiveBtn = document.getElementById('header-live-btn');
+      if (headerLiveBtn) headerLiveBtn.addEventListener('click', triggerLiveFromShortcut);
+
+      if (window.location.hash === '#start-workout') {
+        try { history.replaceState(null, '', window.location.pathname); } catch {}
+        setTimeout(() => startLiveBtn.click(), 180);
+      }
     }
 
     if (pauseLiveBtn) {
@@ -735,7 +751,8 @@
         stopGps();
         releaseWake();
         livePanel?.classList.remove('active');
-        if (startLiveBtn) startLiveBtn.textContent = '▶ 開始即時運動';
+        if (startLiveBtn) startLiveBtn.textContent = '▶ 開始即時運動（GPS 實時進度）';
+        document.getElementById('header-live-btn')?.classList.remove('is-live');
 
         const modeLbl = F.MODES[live.mode]?.label || '行山';
         const saveDist = Number(Math.max(0.1, finalStats.distKm).toFixed(2));
