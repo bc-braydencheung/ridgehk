@@ -961,8 +961,20 @@ for (const sp of staticPages) {
   writePage(`${sp.dir}/index.html`, html);
 }
 
-// 6. robots.txt & sitemap.xml
-fs.writeFileSync(path.join(PUB, 'robots.txt'), 'User-agent: *\nAllow: /\n', 'utf8');
+// 6. robots.txt, _headers (Cloudflare Pages) & sitemap.xml
+fs.writeFileSync(path.join(PUB, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: https://ridgehk.pages.dev/sitemap.xml\n', 'utf8');
+fs.writeFileSync(
+  path.join(PUB, '_headers'),
+  `/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+
+/assets/*
+  Cache-Control: public, max-age=86400
+`,
+  'utf8'
+);
 const urls = [
   '/',
   '/trails/',

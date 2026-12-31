@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://ridgehk.pages.dev/sitemap.xml
