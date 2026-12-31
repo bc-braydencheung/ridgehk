@@ -6,6 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
+const ASSET_V = '20261231b';
 
 fs.rmSync(PUB, { recursive: true, force: true });
 fs.mkdirSync(ASSETS, { recursive: true });
@@ -84,7 +85,7 @@ function layout({ title, description, canonicalPath = '/', activeNav = '', depth
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="${prefix}/assets/styles.css"/>
+  <link rel="stylesheet" href="${prefix}/assets/styles.css?v=${ASSET_V}"/>
   ${extraHead}
 </head>
 <body>
@@ -162,7 +163,7 @@ function layout({ title, description, canonicalPath = '/', activeNav = '', depth
   </footer>
 
   ${dataScripts}
-  <script src="${prefix}/assets/app.js"></script>
+  <script src="${prefix}/assets/app.js?v=${ASSET_V}"></script>
   ${extraScripts}
 </body>
 </html>`;
