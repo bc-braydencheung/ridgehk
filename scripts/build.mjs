@@ -5,6 +5,7 @@ import { TRAILS_EDITORIAL, GUIDES_EDITORIAL } from '../data/editorial.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
+const SITE_ORIGIN = 'https://ridgehk.org';
 
 fs.rmSync(PUB, { recursive: true, force: true });
 fs.mkdirSync(ASSETS, { recursive: true });
@@ -56,8 +57,9 @@ function miniProfileSvg(profile) {
   </svg>`;
 }
 
-function layout({ title, description, activeNav = '', depth = 0, extraHead = '', body, dataScripts = '', extraScripts = '' }) {
+function layout({ title, description, canonicalPath = '/', activeNav = '', depth = 0, extraHead = '', body, dataScripts = '', extraScripts = '' }) {
   const prefix = depth === 0 ? '.' : '../'.repeat(depth).slice(0, -1);
+  const canonicalUrl = `${SITE_ORIGIN}${canonicalPath}`;
   return `<!doctype html>
 <html lang="zh-HK">
 <head>
@@ -65,6 +67,12 @@ function layout({ title, description, activeNav = '', depth = 0, extraHead = '',
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>${esc(title)} | 山脊誌 RidgeHK</title>
   <meta name="description" content="${esc(description)}"/>
+  <link rel="canonical" href="${canonicalUrl}"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content="山脊誌 RidgeHK"/>
+  <meta property="og:title" content="${esc(title)} | 山脊誌 RidgeHK"/>
+  <meta property="og:description" content="${esc(description)}"/>
+  <meta property="og:url" content="${canonicalUrl}"/>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23173b2d'/%3E%3Cpath d='M5 24l8-14 5 8 4-5 5 11H5z' fill='none' stroke='%23f6f5f0' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -435,6 +443,7 @@ writePage('index.html', homeHtml);
 const trailsIndexHtml = layout({
   title: `香港 ${trails.length} 條精選行山路線總覽`,
   description: `按港島、九龍、西貢、大嶼山及新界篩選全港 ${trails.length} 條官方遠足路線，附真實海拔剖面、3D 飛越預覽與在途 EnRoute 即時交通連結。`,
+  canonicalPath: '/trails/',
   activeNav: 'trail',
   depth: 1,
   body: `
@@ -528,6 +537,7 @@ writePage('trails/index.html', trailsIndexHtml);
 const guidesIndexHtml = layout({
   title: '香港行山安全、裝備與科學專欄總覽',
   description: `精選 ${GUIDES_EDITORIAL.length} 篇香港本地原創行山知識文章：帶水防中暑、四季穿搭、標距柱求救、雷暴應對、行山杖護膝、賞芒草紅葉月曆與無痕山林。`,
+  canonicalPath: '/guides/',
   activeNav: 'guide',
   depth: 1,
   body: `
@@ -601,6 +611,7 @@ for (const t of trails) {
   const html = layout({
     title: `${t.displayTitle} 3D 地形預覽、出發時間模擬與深度攻略`,
     description: `${t.displayTitle}（${t.startTc}至${t.finishTc}）：全長 ${t.officialLenKm} 公里、總爬升 ${t.ascentM} 米。附 3D 地形飛越、互動海拔剖面、天文台日落出發模擬器與原創交通攻略。`,
+    canonicalPath: `/trail/${t.slug}/`,
     activeNav: 'trail',
     depth: 2,
     extraHead: maplibreHead,
@@ -777,6 +788,7 @@ for (const g of GUIDES_EDITORIAL) {
   const html = layout({
     title: g.title,
     description: g.summary,
+    canonicalPath: `/guide/${g.slug}/`,
     activeNav: 'guide',
     depth: 2,
     body: `
@@ -816,6 +828,7 @@ for (const g of GUIDES_EDITORIAL) {
 const passportHtml = layout({
   title: '香港山徑征服護照',
   description: '免登入記錄你行過的麥理浩徑、衞奕信徑、港島徑、鳳凰徑及精選郊遊徑，點亮香港山野版圖並生成 3000px 高清海報級戰績分享圖。',
+  canonicalPath: '/passport/',
   activeNav: 'passport',
   depth: 1,
   body: `
@@ -954,6 +967,7 @@ for (const sp of staticPages) {
   const html = layout({
     title: sp.title,
     description: `${sp.title} — 山脊誌 RidgeHK`,
+    canonicalPath: `/${sp.dir}/`,
     activeNav: sp.nav,
     depth: 1,
     body: `<div class="container"><nav class="breadcrumb"><a href="../">首頁</a><span>/</span><span>${esc(sp.title)}</span></nav><article class="article-body" style="max-width:860px;margin:10px 0 30px;">${sp.body}</article></div>`,
@@ -962,7 +976,7 @@ for (const sp of staticPages) {
 }
 
 // 6. robots.txt, _headers (Cloudflare Pages) & sitemap.xml
-fs.writeFileSync(path.join(PUB, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: https://ridgehk.pages.dev/sitemap.xml\n', 'utf8');
+fs.writeFileSync(path.join(PUB, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`, 'utf8');
 fs.writeFileSync(
   path.join(PUB, '_headers'),
   `/*
@@ -988,7 +1002,7 @@ const urls = [
   ...GUIDES_EDITORIAL.map((g) => `/guide/${g.slug}/`),
 ];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-  .map((u) => `  <url><loc>https://ridgehk.pages.dev${u}</loc></url>`)
+  .map((u) => `  <url><loc>${SITE_ORIGIN}${u}</loc></url>`)
   .join('\n')}\n</urlset>\n`;
 fs.writeFileSync(path.join(PUB, 'sitemap.xml'), sitemap, 'utf8');
 
