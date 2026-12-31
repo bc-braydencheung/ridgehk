@@ -92,6 +92,26 @@
     }
   }
 
+  let prevKm = 0;
+  let prevAscent = 0;
+  let lastToggledId = null;
+
+  function animateValue(el, from, to, fmt, ms = 360) {
+    if (!el) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(to - from) < 0.01) {
+      el.textContent = fmt(to);
+      return;
+    }
+    const start = performance.now();
+    function step(now) {
+      const p = Math.min(1, (now - start) / ms);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmt(from + (to - from) * eased);
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
   function renderAll() {
     const doneSet = window.RidgeStore.getDone();
     let totalKm = 0;
@@ -105,13 +125,32 @@
 
     document.getElementById('p-rank').textContent = getRank(doneSet.size);
     document.getElementById('p-count').textContent = `${doneSet.size} / ${catalog.length}`;
-    document.getElementById('p-km').textContent = `${totalKm.toFixed(1)} km`;
-    document.getElementById('p-ascent').textContent = `+${totalAscent.toLocaleString()} m`;
+    animateValue(document.getElementById('p-km'), prevKm, totalKm, (v) => `${v.toFixed(1)} km`);
+    animateValue(document.getElementById('p-ascent'), prevAscent, totalAscent, (v) => `+${Math.round(v).toLocaleString()} m`);
+    prevKm = totalKm;
+    prevAscent = totalAscent;
     document.getElementById('p-equiv').textContent = `≈ ${(totalAscent / IFC_M).toFixed(1)} 座 IFC`;
     document.getElementById('p-equiv-sub').textContent = `相當於 ${(totalAscent / TMS_M).toFixed(1)} 座大帽山`;
 
     const mapCanvas = document.getElementById('passport-map-canvas');
-    if (mapCanvas) drawTrailMap(mapCanvas, doneSet, false);
+    if (mapCanvas) {
+      drawTrailMap(mapCanvas, doneSet, false);
+      if (lastToggledId && doneSet.has(lastToggledId)) {
+        const hit = catalog.find((x) => x.id === lastToggledId);
+        if (hit && hit.coords.length) {
+          const mid = hit.coords[Math.floor(hit.coords.length / 2)];
+          const [px, py] = project(mid[0], mid[1], mapCanvas.width, mapCanvas.height, 24);
+          const ctx = mapCanvas.getContext('2d');
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(px, py, 14, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(255, 185, 158, 0.9)';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
 
     // Render grouped checklists
     const groupsEl = document.getElementById('passport-groups');
@@ -149,6 +188,7 @@
 
     groupsEl.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
       cb.addEventListener('change', () => {
+        lastToggledId = cb.dataset.id;
         window.RidgeStore.toggle(cb.dataset.id);
         renderAll();
       });

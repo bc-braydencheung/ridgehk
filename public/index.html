@@ -52,10 +52,29 @@
   </header>
 
   <main>
-  <section class="hero">
+  <section class="hero" data-sky="day">
+    
+  <svg class="hero-skyline-bg" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true">
+    <g class="contour-drift" fill="none" stroke="#173b2d" stroke-opacity="0.09" stroke-width="1.2">
+      <path d="M-40 132 Q 180 86, 360 112 T 760 88 T 1140 108 T 1480 96"/>
+      <path d="M-40 148 Q 220 108, 420 128 T 820 106 T 1180 124 T 1480 118"/>
+    </g>
+    <path d="M0 160 L0 128 L120 110 L220 122 L345 78 L445 104 L575 68 L695 108 L845 52 L960 96 L1085 38 L1215 92 L1340 72 L1440 112 L1440 160 Z" fill="rgba(23, 59, 45, 0.055)"/>
+    <path d="M0 160 L0 138 L155 124 L290 132 L410 98 L540 118 L660 88 L790 120 L920 76 L1045 112 L1175 62 L1305 108 L1440 94 L1440 160 Z" fill="rgba(23, 59, 45, 0.045)"/>
+    <g font-family="JetBrains Mono, Noto Sans TC, sans-serif" font-size="10" fill="#173b2d" fill-opacity="0.46">
+      <circle cx="345" cy="78" r="2.6" fill="#d95326" fill-opacity="0.65"/>
+      <text x="345" y="70" text-anchor="middle">獅子山 495m</text>
+      <circle cx="575" cy="68" r="2.6" fill="#d95326" fill-opacity="0.65"/>
+      <text x="575" y="60" text-anchor="middle">太平山 552m</text>
+      <circle cx="845" cy="52" r="2.6" fill="#d95326" fill-opacity="0.65"/>
+      <text x="845" y="44" text-anchor="middle">大東山 869m</text>
+      <circle cx="1085" cy="38" r="3" fill="#d95326" fill-opacity="0.8"/>
+      <text x="1085" y="29" text-anchor="middle">大帽山 957m</text>
+    </g>
+  </svg>
     <div class="container hero-grid">
       <div>
-        <div class="eyebrow">HONG KONG TOPOGRAPHIC TRAIL JOURNAL</div>
+        <div class="eyebrow">HONG KONG TOPOGRAPHIC TRAIL JOURNAL <span class="sky-mood-pill" id="hero-sky-badge">日間山野能見度</span></div>
         <h1 class="hero-title">用真 3D 地形同實時數據，<br/>規劃你的下一趟香港山行。</h1>
         <p class="hero-lead">山脊誌結合官方郊野公園路徑、地政總署地形圖與天文台即時日落時間，每條精選路線都提供互動 3D 飛越預覽、幾點出發最啱模擬器，以及過千字原創實戰攻略。</p>
         <div class="hero-actions">
@@ -143,6 +162,128 @@
 
         <div class="matcher-results" id="matcher-results"></div>
       </div>
+    </div>
+  </section>
+
+  <section class="section" id="skyline">
+    <div class="container">
+      
+    <div class="skyline-box">
+      <div class="skyline-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:4px;">HONG KONG ELEVATION SKYLINE</div>
+          <h3 style="font-size:1.25rem;">香港 30 條精選山徑海拔天際線圖解</h3>
+        </div>
+        <div class="skyline-readout" aria-live="polite">
+          <span>麥理浩徑第八段（大帽山）</span>
+          <strong>906m</strong>
+          <span>9.7km · 爬升 +547m · 滑過或點擊任何山峰進入 3D 預覽 →</span>
+        </div>
+      </div>
+      <div class="skyline-scroll">
+        <div class="skyline-bars">
+          <a class="skyline-bar " href="./trail/tung-ping-chau-cty23/" data-climb="easy" data-title="東平洲環島郊遊徑" data-elev="30" data-len="6" data-ascent="55" title="東平洲環島郊遊徑（最高 30m）">
+                <span class="skyline-elev-lbl">30</span>
+                <span class="skyline-col" style="height:10%;"></span>
+              </a><a class="skyline-bar " href="./trail/sharp-island-cty34/" data-climb="easy" data-title="橋咀郊遊徑（橋咀洲至廈門灣）" data-elev="76" data-len="1.9" data-ascent="115" title="橋咀郊遊徑（橋咀洲至廈門灣）（最高 76m）">
+                <span class="skyline-elev-lbl">76</span>
+                <span class="skyline-col" style="height:10%;"></span>
+              </a><a class="skyline-bar " href="./trail/tai-tan-hoi-ha-cty7/" data-climb="easy" data-title="大灘郊遊徑（猴塘溪至海下）" data-elev="104" data-len="7.2" data-ascent="125" title="大灘郊遊徑（猴塘溪至海下）（最高 104m）">
+                <span class="skyline-elev-lbl">104</span>
+                <span class="skyline-col" style="height:11%;"></span>
+              </a><a class="skyline-bar " href="./trail/high-island-reservoir-mc1/" data-climb="easy" data-title="麥理浩徑第一段（萬宜水庫東壩）" data-elev="124" data-len="10.6" data-ascent="196" title="麥理浩徑第一段（萬宜水庫東壩）（最高 124m）">
+                <span class="skyline-elev-lbl">124</span>
+                <span class="skyline-col" style="height:14%;"></span>
+              </a><a class="skyline-bar " href="./trail/mui-wo-nam-shan-lt1/" data-climb="easy" data-title="鳳凰徑第一段（梅窩至南山）" data-elev="131" data-len="2.5" data-ascent="23" title="鳳凰徑第一段（梅窩至南山）（最高 131m）">
+                <span class="skyline-elev-lbl">131</span>
+                <span class="skyline-col" style="height:14%;"></span>
+              </a><a class="skyline-bar " href="./trail/high-junk-peak-cty13/" data-climb="moderate" data-title="釣魚翁郊遊徑" data-elev="240" data-len="6.5" data-ascent="225" title="釣魚翁郊遊徑（最高 240m）">
+                <span class="skyline-elev-lbl">240</span>
+                <span class="skyline-col" style="height:26%;"></span>
+              </a><a class="skyline-bar " href="./trail/dragon-back-hk8/" data-climb="moderate" data-title="港島徑第八段（龍脊）" data-elev="266" data-len="8.5" data-ascent="273" title="港島徑第八段（龍脊）（最高 266m）">
+                <span class="skyline-elev-lbl">266</span>
+                <span class="skyline-col" style="height:29%;"></span>
+              </a><a class="skyline-bar " href="./trail/kam-shan-shing-mun-mc6/" data-climb="easy" data-title="麥理浩徑第六段（金山至城門）" data-elev="271" data-len="4.6" data-ascent="156" title="麥理浩徑第六段（金山至城門）（最高 271m）">
+                <span class="skyline-elev-lbl">271</span>
+                <span class="skyline-col" style="height:30%;"></span>
+              </a><a class="skyline-bar " href="./trail/devils-peak-ws3/" data-climb="moderate" data-title="衞奕信徑第三段（魔鬼山至井欄樹）" data-elev="276" data-len="9.3" data-ascent="350" title="衞奕信徑第三段（魔鬼山至井欄樹）（最高 276m）">
+                <span class="skyline-elev-lbl">276</span>
+                <span class="skyline-col" style="height:30%;"></span>
+              </a><a class="skyline-bar " href="./trail/lobster-bay-cty8/" data-climb="moderate" data-title="龍蝦灣郊遊徑" data-elev="278" data-len="2.5" data-ascent="177" title="龍蝦灣郊遊徑（最高 278m）">
+                <span class="skyline-elev-lbl">278</span>
+                <span class="skyline-col" style="height:31%;"></span>
+              </a><a class="skyline-bar " href="./trail/tai-long-wan-mc2/" data-climb="hard" data-title="麥理浩徑第二段（浪茄・西灣・鹹田）" data-elev="288" data-len="13.5" data-ascent="488" title="麥理浩徑第二段（浪茄・西灣・鹹田）（最高 288m）">
+                <span class="skyline-elev-lbl">288</span>
+                <span class="skyline-col" style="height:32%;"></span>
+              </a><a class="skyline-bar " href="./trail/wanchai-gap-wong-nai-chung-hk4/" data-climb="easy" data-title="港島徑第四段（灣仔峽至黃泥涌峽）" data-elev="301" data-len="7.5" data-ascent="178" title="港島徑第四段（灣仔峽至黃泥涌峽）（最高 301m）">
+                <span class="skyline-elev-lbl">301</span>
+                <span class="skyline-col" style="height:33%;"></span>
+              </a><a class="skyline-bar " href="./trail/lau-shui-heung-cty5/" data-climb="easy" data-title="流水響郊遊徑" data-elev="317" data-len="4.4" data-ascent="205" title="流水響郊遊徑（最高 317m）">
+                <span class="skyline-elev-lbl">317</span>
+                <span class="skyline-col" style="height:35%;"></span>
+              </a><a class="skyline-bar " href="./trail/ma-on-shan-ngong-ping-cty14/" data-climb="moderate" data-title="馬鞍山郊遊徑（昂平高原）" data-elev="396" data-len="4.7" data-ascent="197" title="馬鞍山郊遊徑（昂平高原）（最高 396m）">
+                <span class="skyline-elev-lbl">396</span>
+                <span class="skyline-col" style="height:44%;"></span>
+              </a><a class="skyline-bar " href="./trail/yuen-tsuen-ancient-trail-cty28/" data-climb="moderate" data-title="元荃古道郊遊徑（荃灣至大棠）" data-elev="397" data-len="12.5" data-ascent="221" title="元荃古道郊遊徑（荃灣至大棠）（最高 397m）">
+                <span class="skyline-elev-lbl">397</span>
+                <span class="skyline-col" style="height:44%;"></span>
+              </a><a class="skyline-bar " href="./trail/lung-mun-cty25/" data-climb="moderate" data-title="龍門郊遊徑（川龍至城門菠蘿壩）" data-elev="402" data-len="5" data-ascent="113" title="龍門郊遊徑（川龍至城門菠蘿壩）（最高 402m）">
+                <span class="skyline-elev-lbl">402</span>
+                <span class="skyline-col" style="height:44%;"></span>
+              </a><a class="skyline-bar " href="./trail/twins-stanley-ws1/" data-climb="hard" data-title="衞奕信徑第一段（孖崗山）" data-elev="414" data-len="4.8" data-ascent="572" title="衞奕信徑第一段（孖崗山）（最高 414m）">
+                <span class="skyline-elev-lbl">414</span>
+                <span class="skyline-col" style="height:45%;"></span>
+              </a><a class="skyline-bar " href="./trail/jardines-lookout-hk5/" data-climb="moderate" data-title="港島徑第五段（渣甸山・畢拿山）" data-elev="420" data-len="4" data-ascent="208" title="港島徑第五段（渣甸山・畢拿山）（最高 420m）">
+                <span class="skyline-elev-lbl">420</span>
+                <span class="skyline-col" style="height:46%;"></span>
+              </a><a class="skyline-bar " href="./trail/tai-tam-country-trail-cty1/" data-climb="moderate" data-title="大潭郊遊徑" data-elev="422" data-len="2.6" data-ascent="162" title="大潭郊遊徑（最高 422m）">
+                <span class="skyline-elev-lbl">422</span>
+                <span class="skyline-col" style="height:46%;"></span>
+              </a><a class="skyline-bar " href="./trail/peak-pokfulam-hk1/" data-climb="easy" data-title="港島徑第一段（山頂至薄扶林）" data-elev="437" data-len="7" data-ascent="287" title="港島徑第一段（山頂至薄扶林）（最高 437m）">
+                <span class="skyline-elev-lbl">437</span>
+                <span class="skyline-col" style="height:48%;"></span>
+              </a><a class="skyline-bar " href="./trail/lo-fu-tau-cty30/" data-climb="moderate" data-title="老虎頭郊遊徑" data-elev="457" data-len="3.4" data-ascent="297" title="老虎頭郊遊徑（最高 457m）">
+                <span class="skyline-elev-lbl">457</span>
+                <span class="skyline-col" style="height:50%;"></span>
+              </a><a class="skyline-bar " href="./trail/lion-rock-mc5/" data-climb="hard" data-title="麥理浩徑第五段（獅子山）" data-elev="487" data-len="10.6" data-ascent="545" title="麥理浩徑第五段（獅子山）（最高 487m）">
+                <span class="skyline-elev-lbl">487</span>
+                <span class="skyline-col" style="height:54%;"></span>
+              </a><a class="skyline-bar " href="./trail/tai-to-yan-cty37/" data-climb="hard" data-title="大刀屻郊遊徑" data-elev="542" data-len="6.3" data-ascent="377" title="大刀屻郊遊徑（最高 542m）">
+                <span class="skyline-elev-lbl">542</span>
+                <span class="skyline-col" style="height:60%;"></span>
+              </a><a class="skyline-bar " href="./trail/tung-yeung-shan-ws4/" data-climb="hard" data-title="衞奕信徑第四段（東洋山至沙田坳）" data-elev="543" data-len="8" data-ascent="487" title="衞奕信徑第四段（東洋山至沙田坳）（最高 543m）">
+                <span class="skyline-elev-lbl">543</span>
+                <span class="skyline-col" style="height:60%;"></span>
+              </a><a class="skyline-bar " href="./trail/nei-lak-shan-cty20/" data-climb="easy" data-title="彌勒山郊遊徑" data-elev="558" data-len="5" data-ascent="185" title="彌勒山郊遊徑（最高 558m）">
+                <span class="skyline-elev-lbl">558</span>
+                <span class="skyline-col" style="height:61%;"></span>
+              </a><a class="skyline-bar " href="./trail/pat-sin-leng-ws9/" data-climb="hard" data-title="衞奕信徑第九段（九龍坑山・八仙嶺）" data-elev="600" data-len="10.6" data-ascent="463" title="衞奕信徑第九段（九龍坑山・八仙嶺）（最高 600m）">
+                <span class="skyline-elev-lbl">600</span>
+                <span class="skyline-col" style="height:66%;"></span>
+              </a><a class="skyline-bar " href="./trail/needle-grassy-hill-mc7/" data-climb="hard" data-title="麥理浩徑第七段（針山・草山）" data-elev="605" data-len="6.2" data-ascent="327" title="麥理浩徑第七段（針山・草山）（最高 605m）">
+                <span class="skyline-elev-lbl">605</span>
+                <span class="skyline-col" style="height:66%;"></span>
+              </a><a class="skyline-bar " href="./trail/sunset-peak-lt2/" data-climb="hard" data-title="鳳凰徑第二段（大東山）" data-elev="788" data-len="6.5" data-ascent="655" title="鳳凰徑第二段（大東山）（最高 788m）">
+                <span class="skyline-elev-lbl">788</span>
+                <span class="skyline-col" style="height:87%;"></span>
+              </a><a class="skyline-bar " href="./trail/lantau-peak-lt3/" data-climb="hard" data-title="鳳凰徑第三段（鳳凰山）" data-elev="891" data-len="4.5" data-ascent="561" title="鳳凰徑第三段（鳳凰山）（最高 891m）">
+                <span class="skyline-elev-lbl">891</span>
+                <span class="skyline-col" style="height:98%;"></span>
+              </a><a class="skyline-bar active" href="./trail/tai-mo-shan-mc8/" data-climb="hard" data-title="麥理浩徑第八段（大帽山）" data-elev="906" data-len="9.7" data-ascent="547" title="麥理浩徑第八段（大帽山）（最高 906m）">
+                <span class="skyline-elev-lbl">906</span>
+                <span class="skyline-col" style="height:100%;"></span>
+              </a>
+        </div>
+      </div>
+      <div class="skyline-legend">
+        <span>由東平洲海岸（30m）一直排至全港之巔大帽山（906m+），手機可左右滑動</span>
+        <span class="skyline-legend-dots">
+          <span><i style="background:#53846d;"></i>輕鬆平緩</span>
+          <span><i style="background:#235743;"></i>適中上落</span>
+          <span><i style="background:#d95326;"></i>高山挑戰</span>
+        </span>
+      </div>
+    </div>
     </div>
   </section>
 

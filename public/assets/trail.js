@@ -268,7 +268,7 @@
         </defs>
         ${gridSvg}
         <polygon points="${areaStr}" fill="url(#elevFill)"/>
-        <polyline points="${polyStr}" fill="none" stroke="#173b2d" stroke-width="2.4" stroke-linejoin="round"/>
+        <polyline id="elev-main-line" points="${polyStr}" fill="none" stroke="#173b2d" stroke-width="2.4" stroke-linejoin="round"/>
         ${steepLines.join('')}
         <circle cx="${peakXY.x.toFixed(1)}" cy="${peakXY.y.toFixed(1)}" r="4" fill="#173b2d"/>
         <text x="${Math.min(W - 60, Math.max(60, peakXY.x))}" y="${Math.max(12, peakXY.y - 7)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#173b2d">最高 ${profile[peakIdx].e}m</text>
@@ -280,6 +280,20 @@
 
     cursorLine = document.getElementById('elev-cursor-line');
     cursorDot = document.getElementById('elev-cursor-dot');
+
+    // Subtle left-to-right ridge stroke draw micro-interaction
+    const mainLine = document.getElementById('elev-main-line');
+    if (mainLine && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      try {
+        const len = mainLine.getTotalLength();
+        mainLine.style.strokeDasharray = `${len}`;
+        mainLine.style.strokeDashoffset = `${len}`;
+        requestAnimationFrame(() => {
+          mainLine.style.transition = 'stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1)';
+          mainLine.style.strokeDashoffset = '0';
+        });
+      } catch {}
+    }
 
     const svg = document.getElementById('elev-svg');
     let dragging = false;

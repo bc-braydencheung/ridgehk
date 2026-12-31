@@ -100,8 +100,50 @@
     }
 
     renderWeatherBar();
+    applySkyAtmosphere();
     window.dispatchEvent(new CustomEvent('ridge:weather-ready', { detail: window.RidgeWeather }));
   }
+
+  function applySkyAtmosphere() {
+    const hero = document.querySelector('.hero');
+    if (!hero) return;
+    const now = new Date();
+    const hktMin = ((now.getUTCHours() + 8) % 24) * 60 + now.getUTCMinutes();
+    const [sh, sm] = (window.RidgeWeather.sunset || '17:50').split(':').map(Number);
+    const sunsetMin = (sh || 17) * 60 + (sm || 50);
+    let mood = 'day';
+    let label = '日間山野能見度';
+    if (hktMin >= 330 && hktMin < 570) {
+      mood = 'morning';
+      label = '清晨山霧時段';
+    } else if (hktMin >= sunsetMin - 90 && hktMin <= sunsetMin + 25) {
+      mood = 'golden';
+      label = '黃昏日落金光';
+    } else if (hktMin > sunsetMin + 25 || hktMin < 330) {
+      mood = 'night';
+      label = '入夜請攜頭燈';
+    }
+    hero.dataset.sky = mood;
+    const badge = document.getElementById('hero-sky-badge');
+    if (badge) badge.textContent = label;
+  }
+
+  applySkyAtmosphere();
+
+  // Interactive 30-Trail Elevation Skyline Chart
+  document.querySelectorAll('.skyline-box').forEach((box) => {
+    const readout = box.querySelector('.skyline-readout');
+    const bars = box.querySelectorAll('.skyline-bar');
+    if (!readout || !bars.length) return;
+    function showBar(bar) {
+      bars.forEach((b) => b.classList.toggle('active', b === bar));
+      readout.innerHTML = `<span>${bar.dataset.title}</span><strong>${bar.dataset.elev}m</strong><span>${bar.dataset.len}km · 爬升 +${bar.dataset.ascent}m · 點擊進入 3D 預覽 →</span>`;
+    }
+    bars.forEach((bar) => {
+      bar.addEventListener('mouseenter', () => showBar(bar));
+      bar.addEventListener('focus', () => showBar(bar));
+    });
+  });
 
   function renderWeatherBar() {
     const el = document.getElementById('weather-status');

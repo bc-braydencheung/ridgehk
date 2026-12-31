@@ -174,6 +174,68 @@ const matcherPayload = trails.map((t) => ({
   miniProfile: t.profile.filter((_, i) => i % 4 === 0 || i === t.profile.length - 1).map((p) => ({ e: p.e })),
 }));
 
+function elevationSkylineHtml(trailsList, trailHrefPrefix) {
+  const sorted = [...trailsList].sort((a, b) => a.maxElevM - b.maxElevM);
+  const maxE = Math.max(...sorted.map((t) => t.maxElevM), 910);
+  const topTrail = sorted[sorted.length - 1];
+  return `
+    <div class="skyline-box">
+      <div class="skyline-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:4px;">HONG KONG ELEVATION SKYLINE</div>
+          <h3 style="font-size:1.25rem;">香港 ${sorted.length} 條精選山徑海拔天際線圖解</h3>
+        </div>
+        <div class="skyline-readout" aria-live="polite">
+          <span>${esc(topTrail.displayTitle)}</span>
+          <strong>${topTrail.maxElevM}m</strong>
+          <span>${topTrail.officialLenKm}km · 爬升 +${topTrail.ascentM}m · 滑過或點擊任何山峰進入 3D 預覽 →</span>
+        </div>
+      </div>
+      <div class="skyline-scroll">
+        <div class="skyline-bars">
+          ${sorted
+            .map((t, i) => {
+              const pct = Math.max(10, Math.round((t.maxElevM / maxE) * 100));
+              const isPeak = i === sorted.length - 1;
+              return `<a class="skyline-bar ${isPeak ? 'active' : ''}" href="${trailHrefPrefix}${t.slug}/" data-climb="${esc(t.climbLevel)}" data-title="${esc(t.displayTitle)}" data-elev="${t.maxElevM}" data-len="${t.officialLenKm}" data-ascent="${t.ascentM}" title="${esc(t.displayTitle)}（最高 ${t.maxElevM}m）">
+                <span class="skyline-elev-lbl">${t.maxElevM}</span>
+                <span class="skyline-col" style="height:${pct}%;"></span>
+              </a>`;
+            })
+            .join('')}
+        </div>
+      </div>
+      <div class="skyline-legend">
+        <span>由東平洲海岸（${sorted[0].maxElevM}m）一直排至全港之巔大帽山（${topTrail.maxElevM}m+），手機可左右滑動</span>
+        <span class="skyline-legend-dots">
+          <span><i style="background:#53846d;"></i>輕鬆平緩</span>
+          <span><i style="background:#235743;"></i>適中上落</span>
+          <span><i style="background:#d95326;"></i>高山挑戰</span>
+        </span>
+      </div>
+    </div>`;
+}
+
+const heroSkylineSvg = `
+  <svg class="hero-skyline-bg" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true">
+    <g class="contour-drift" fill="none" stroke="#173b2d" stroke-opacity="0.09" stroke-width="1.2">
+      <path d="M-40 132 Q 180 86, 360 112 T 760 88 T 1140 108 T 1480 96"/>
+      <path d="M-40 148 Q 220 108, 420 128 T 820 106 T 1180 124 T 1480 118"/>
+    </g>
+    <path d="M0 160 L0 128 L120 110 L220 122 L345 78 L445 104 L575 68 L695 108 L845 52 L960 96 L1085 38 L1215 92 L1340 72 L1440 112 L1440 160 Z" fill="rgba(23, 59, 45, 0.055)"/>
+    <path d="M0 160 L0 138 L155 124 L290 132 L410 98 L540 118 L660 88 L790 120 L920 76 L1045 112 L1175 62 L1305 108 L1440 94 L1440 160 Z" fill="rgba(23, 59, 45, 0.045)"/>
+    <g font-family="JetBrains Mono, Noto Sans TC, sans-serif" font-size="10" fill="#173b2d" fill-opacity="0.46">
+      <circle cx="345" cy="78" r="2.6" fill="#d95326" fill-opacity="0.65"/>
+      <text x="345" y="70" text-anchor="middle">獅子山 495m</text>
+      <circle cx="575" cy="68" r="2.6" fill="#d95326" fill-opacity="0.65"/>
+      <text x="575" y="60" text-anchor="middle">太平山 552m</text>
+      <circle cx="845" cy="52" r="2.6" fill="#d95326" fill-opacity="0.65"/>
+      <text x="845" y="44" text-anchor="middle">大東山 869m</text>
+      <circle cx="1085" cy="38" r="3" fill="#d95326" fill-opacity="0.8"/>
+      <text x="1085" y="29" text-anchor="middle">大帽山 957m</text>
+    </g>
+  </svg>`;
+
 const heroTrail = trails[0]; // 龍脊
 
 const homeHtml = layout({
@@ -182,10 +244,11 @@ const homeHtml = layout({
   activeNav: 'home',
   depth: 0,
   body: `
-  <section class="hero">
+  <section class="hero" data-sky="day">
+    ${heroSkylineSvg}
     <div class="container hero-grid">
       <div>
-        <div class="eyebrow">HONG KONG TOPOGRAPHIC TRAIL JOURNAL</div>
+        <div class="eyebrow">HONG KONG TOPOGRAPHIC TRAIL JOURNAL <span class="sky-mood-pill" id="hero-sky-badge">日間山野能見度</span></div>
         <h1 class="hero-title">用真 3D 地形同實時數據，<br/>規劃你的下一趟香港山行。</h1>
         <p class="hero-lead">山脊誌結合官方郊野公園路徑、地政總署地形圖與天文台即時日落時間，每條精選路線都提供互動 3D 飛越預覽、幾點出發最啱模擬器，以及過千字原創實戰攻略。</p>
         <div class="hero-actions">
@@ -273,6 +336,12 @@ const homeHtml = layout({
 
         <div class="matcher-results" id="matcher-results"></div>
       </div>
+    </div>
+  </section>
+
+  <section class="section" id="skyline">
+    <div class="container">
+      ${elevationSkylineHtml(trails, './trail/')}
     </div>
   </section>
 
@@ -377,6 +446,10 @@ const trailsIndexHtml = layout({
         <h1 class="section-title" style="font-size:clamp(1.75rem,3.4vw,2.45rem);">香港 ${trails.length} 條精選行山路線誌</h1>
         <p class="section-desc">全部採用漁護署公開路徑與真實數碼高程模型採樣。按地區或難度即時篩選你的下一段山野行程。</p>
       </div>
+    </div>
+
+    <div style="margin-bottom:22px;">
+      ${elevationSkylineHtml(trails, '../trail/')}
     </div>
 
     <div class="filter-bar" id="trails-filter">
