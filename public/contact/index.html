@@ -14,14 +14,14 @@
   <meta name="google-adsense-account" content="ca-pub-5743994017161500"/>
   <meta name="theme-color" content="#173b2d"/>
   <link rel="manifest" href="/manifest.json"/>
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261231l"/>
-  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=20261231l"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261231m"/>
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=20261231m"/>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5743994017161500" crossorigin="anonymous"></script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23173b2d'/%3E%3Cpath d='M5 24l8-14 5 8 4-5 5 11H5z' fill='none' stroke='%23f6f5f0' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="../assets/styles.css?v=20261231l"/>
+  <link rel="stylesheet" href="../assets/styles.css?v=20261231m"/>
   <script>(function(){try{var t=localStorage.getItem('ridgehk_theme');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
   
 </head>
@@ -52,6 +52,7 @@
 
       <div class="header-controls">
         <a class="header-live-btn" id="header-live-btn" href="../#start-workout" aria-label="開始即時運動" title="開始即時運動"><svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>運動</span></a>
+        <button class="header-sos-btn" id="header-sos-btn" type="button" aria-label="香港山野求助報位" title="香港山野求助報位"><i class="sos-dot" aria-hidden="true"></i><span>求助</span></button>
         <button class="theme-toggle-btn" id="theme-toggle" type="button" aria-label="切換深色／淺色模式" aria-pressed="false" title="切換日間／夜間深綠模式">
           <span class="theme-ic" id="theme-toggle-ic" aria-hidden="true">☾</span>
           <span class="theme-lbl" id="theme-toggle-lbl">夜間</span>
@@ -123,8 +124,62 @@
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
   </button>
 
+  <div class="sos-modal-backdrop" id="sos-modal" hidden role="dialog" aria-modal="true" aria-labelledby="sos-modal-title">
+    <div class="sos-modal-card">
+      <div class="sos-modal-head">
+        <div class="sos-modal-title-wrap">
+          <span class="sos-badge-ic" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v5.5M12 15.5V21M3 12h5.5M15.5 12H21"/></svg>
+          </span>
+          <div>
+            <h2 id="sos-modal-title">香港山野求助報位</h2>
+            <p>一鍵取得 GPS 座標、最近漁護署標距柱及 999 報位用語</p>
+          </div>
+        </div>
+        <button type="button" class="sos-close-btn" id="sos-close-btn" aria-label="關閉求助報位視窗">✕</button>
+      </div>
+
+      <div class="sos-actions-stack">
+        <a href="tel:999" class="btn sos-call-btn">撥打 999</a>
+        <button type="button" class="btn sos-locate-btn" id="sos-locate-btn">取得我的位置及最近漁護署標距柱</button>
+      </div>
+
+      <div class="sos-status-line" id="sos-status-line" aria-live="polite"></div>
+
+      <div class="sos-result-box" id="sos-result-box" hidden>
+        <div class="sos-post-card">
+          <div class="sos-post-kicker">最近官方漁護署標距柱（離線配對）</div>
+          <div class="sos-post-main">
+            <strong id="sos-post-id">--</strong>
+            <span id="sos-post-dist">--</span>
+          </div>
+          <div class="sos-post-meta" id="sos-post-meta">--</div>
+        </div>
+
+        <div class="sos-coords-grid">
+          <div class="sos-coord-cell"><span>WGS84 經緯度</span><strong id="sos-wgs84">--</strong></div>
+          <div class="sos-coord-cell"><span>HK1980 方格網</span><strong id="sos-hk80">--</strong></div>
+          <div class="sos-coord-cell"><span>GPS 海拔 / 誤差</span><strong id="sos-alt-acc">--</strong></div>
+        </div>
+
+        <div class="sos-script-box">
+          <div class="sos-script-label">999 報位用語（可直接照讀）</div>
+          <p id="sos-script-text">--</p>
+          <div class="sos-script-actions">
+            <button type="button" class="btn btn-pine" id="sos-copy-btn">複製報位用語</button>
+            <a class="btn btn-wa" id="sos-wa-btn" href="#" target="_blank" rel="noopener noreferrer">發送位置至 WhatsApp</a>
+          </div>
+        </div>
+      </div>
+
+      <p class="sos-disclaimer">
+        無本地電訊商訊號時可嘗試撥打 <strong>112</strong>；聽障或有言語障礙人士如已預先向警方登記，可發短訊至 <strong>992</strong> 求助。全港 1,078 支漁護署官方標距柱座標已預載於本機，所有 GPS 座標與配對均僅於你的裝置內運算，不會上傳至任何伺服器，離線亦可運作。本功能僅供參考，請以 999 接線員的指示為準。
+      </p>
+    </div>
+  </div>
+
   
-  <script src="../assets/app.js?v=20261231l"></script>
+  <script src="../assets/app.js?v=20261231m"></script>
   
 </body>
 </html>

@@ -14,14 +14,14 @@
   <meta name="google-adsense-account" content="ca-pub-5743994017161500"/>
   <meta name="theme-color" content="#173b2d"/>
   <link rel="manifest" href="/manifest.json"/>
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261231l"/>
-  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=20261231l"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261231m"/>
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=20261231m"/>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5743994017161500" crossorigin="anonymous"></script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23173b2d'/%3E%3Cpath d='M5 24l8-14 5 8 4-5 5 11H5z' fill='none' stroke='%23f6f5f0' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="../../assets/styles.css?v=20261231l"/>
+  <link rel="stylesheet" href="../../assets/styles.css?v=20261231m"/>
   <script>(function(){try{var t=localStorage.getItem('ridgehk_theme');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
   
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet"/>
@@ -55,6 +55,7 @@
 
       <div class="header-controls">
         <a class="header-live-btn" id="header-live-btn" href="../../#start-workout" aria-label="開始即時運動" title="開始即時運動"><svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>運動</span></a>
+        <button class="header-sos-btn" id="header-sos-btn" type="button" aria-label="香港山野求助報位" title="香港山野求助報位"><i class="sos-dot" aria-hidden="true"></i><span>求助</span></button>
         <button class="theme-toggle-btn" id="theme-toggle" type="button" aria-label="切換深色／淺色模式" aria-pressed="false" title="切換日間／夜間深綠模式">
           <span class="theme-ic" id="theme-toggle-ic" aria-hidden="true">☾</span>
           <span class="theme-lbl" id="theme-toggle-lbl">夜間</span>
@@ -367,8 +368,62 @@
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
   </button>
 
+  <div class="sos-modal-backdrop" id="sos-modal" hidden role="dialog" aria-modal="true" aria-labelledby="sos-modal-title">
+    <div class="sos-modal-card">
+      <div class="sos-modal-head">
+        <div class="sos-modal-title-wrap">
+          <span class="sos-badge-ic" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v5.5M12 15.5V21M3 12h5.5M15.5 12H21"/></svg>
+          </span>
+          <div>
+            <h2 id="sos-modal-title">香港山野求助報位</h2>
+            <p>一鍵取得 GPS 座標、最近漁護署標距柱及 999 報位用語</p>
+          </div>
+        </div>
+        <button type="button" class="sos-close-btn" id="sos-close-btn" aria-label="關閉求助報位視窗">✕</button>
+      </div>
+
+      <div class="sos-actions-stack">
+        <a href="tel:999" class="btn sos-call-btn">撥打 999</a>
+        <button type="button" class="btn sos-locate-btn" id="sos-locate-btn">取得我的位置及最近漁護署標距柱</button>
+      </div>
+
+      <div class="sos-status-line" id="sos-status-line" aria-live="polite"></div>
+
+      <div class="sos-result-box" id="sos-result-box" hidden>
+        <div class="sos-post-card">
+          <div class="sos-post-kicker">最近官方漁護署標距柱（離線配對）</div>
+          <div class="sos-post-main">
+            <strong id="sos-post-id">--</strong>
+            <span id="sos-post-dist">--</span>
+          </div>
+          <div class="sos-post-meta" id="sos-post-meta">--</div>
+        </div>
+
+        <div class="sos-coords-grid">
+          <div class="sos-coord-cell"><span>WGS84 經緯度</span><strong id="sos-wgs84">--</strong></div>
+          <div class="sos-coord-cell"><span>HK1980 方格網</span><strong id="sos-hk80">--</strong></div>
+          <div class="sos-coord-cell"><span>GPS 海拔 / 誤差</span><strong id="sos-alt-acc">--</strong></div>
+        </div>
+
+        <div class="sos-script-box">
+          <div class="sos-script-label">999 報位用語（可直接照讀）</div>
+          <p id="sos-script-text">--</p>
+          <div class="sos-script-actions">
+            <button type="button" class="btn btn-pine" id="sos-copy-btn">複製報位用語</button>
+            <a class="btn btn-wa" id="sos-wa-btn" href="#" target="_blank" rel="noopener noreferrer">發送位置至 WhatsApp</a>
+          </div>
+        </div>
+      </div>
+
+      <p class="sos-disclaimer">
+        無本地電訊商訊號時可嘗試撥打 <strong>112</strong>；聽障或有言語障礙人士如已預先向警方登記，可發短訊至 <strong>992</strong> 求助。全港 1,078 支漁護署官方標距柱座標已預載於本機，所有 GPS 座標與配對均僅於你的裝置內運算，不會上傳至任何伺服器，離線亦可運作。本功能僅供參考，請以 999 接線員的指示為準。
+      </p>
+    </div>
+  </div>
+
   
-  <script src="../../assets/app.js?v=20261231l"></script>
-  <script>window.RIDGE_TRAIL = {"id":"ws_9","slug":"pat-sin-leng-ws9","displayTitle":"衞奕信徑第九段（九龍坑山・八仙嶺）","officialLenKm":10.6,"baseHours":5,"ascentM":463,"descentM":548,"maxElevM":600,"exposure":"high","hkoStation":"大美督","bbox":[114.17051,22.47681,114.23404,22.49501],"center":[114.20228,22.48591],"profile":[{"d":0,"e":481,"lon":114.234042,"lat":22.484999},{"d":0.1,"e":478,"lon":114.233059,"lat":22.485191},{"d":0.19,"e":479,"lon":114.232244,"lat":22.485396},{"d":0.29,"e":482,"lon":114.231255,"lat":22.485413},{"d":0.4,"e":486,"lon":114.230316,"lat":22.485806},{"d":0.5,"e":490,"lon":114.229301,"lat":22.48595},{"d":0.6,"e":500,"lon":114.228429,"lat":22.486236},{"d":0.7,"e":508,"lon":114.227433,"lat":22.486124},{"d":0.8,"e":518,"lon":114.226436,"lat":22.486163},{"d":0.91,"e":529,"lon":114.225414,"lat":22.486152},{"d":1.01,"e":540,"lon":114.224465,"lat":22.486509},{"d":1.1,"e":539,"lon":114.223687,"lat":22.486896},{"d":1.2,"e":535,"lon":114.223017,"lat":22.487499},{"d":1.29,"e":527,"lon":114.222127,"lat":22.487611},{"d":1.39,"e":515,"lon":114.221421,"lat":22.48823},{"d":1.5,"e":500,"lon":114.220823,"lat":22.488981},{"d":1.59,"e":497,"lon":114.219945,"lat":22.48911},{"d":1.69,"e":498,"lon":114.218947,"lat":22.489227},{"d":1.8,"e":494,"lon":114.218052,"lat":22.489671},{"d":1.9,"e":499,"lon":114.217114,"lat":22.489966},{"d":2,"e":505,"lon":114.216117,"lat":22.49017},{"d":2.1,"e":511,"lon":114.215126,"lat":22.490107},{"d":2.21,"e":522,"lon":114.214141,"lat":22.490032},{"d":2.31,"e":539,"lon":114.213195,"lat":22.490362},{"d":2.4,"e":553,"lon":114.212304,"lat":22.490287},{"d":2.5,"e":569,"lon":114.211337,"lat":22.490382},{"d":2.61,"e":587,"lon":114.210343,"lat":22.490229},{"d":2.71,"e":598,"lon":114.209352,"lat":22.490275},{"d":2.81,"e":600,"lon":114.208457,"lat":22.489822},{"d":2.91,"e":599,"lon":114.207486,"lat":22.489605},{"d":3.01,"e":592,"lon":114.206618,"lat":22.489912},{"d":3.11,"e":579,"lon":114.205821,"lat":22.490486},{"d":3.21,"e":564,"lon":114.204951,"lat":22.490848},{"d":3.31,"e":550,"lon":114.204246,"lat":22.491487},{"d":3.42,"e":534,"lon":114.203376,"lat":22.491929},{"d":3.52,"e":524,"lon":114.202489,"lat":22.492405},{"d":3.62,"e":510,"lon":114.201542,"lat":22.492667},{"d":3.73,"e":497,"lon":114.200584,"lat":22.492942},{"d":3.83,"e":489,"lon":114.199601,"lat":22.492852},{"d":3.92,"e":484,"lon":114.198689,"lat":22.49296},{"d":4.03,"e":479,"lon":114.197667,"lat":22.492995},{"d":4.12,"e":477,"lon":114.196798,"lat":22.493184},{"d":4.22,"e":477,"lon":114.19579,"lat":22.493074},{"d":4.32,"e":474,"lon":114.19513,"lat":22.493687},{"d":4.42,"e":469,"lon":114.194493,"lat":22.494399},{"d":4.52,"e":462,"lon":114.193786,"lat":22.495013},{"d":4.62,"e":453,"lon":114.192851,"lat":22.494742},{"d":4.72,"e":438,"lon":114.191969,"lat":22.494379},{"d":4.82,"e":420,"lon":114.19107,"lat":22.494039},{"d":4.92,"e":400,"lon":114.190227,"lat":22.493596},{"d":5.02,"e":371,"lon":114.189575,"lat":22.492879},{"d":5.13,"e":338,"lon":114.188785,"lat":22.492304},{"d":5.23,"e":303,"lon":114.188288,"lat":22.491485},{"d":5.34,"e":264,"lon":114.18757,"lat":22.490833},{"d":5.44,"e":226,"lon":114.186761,"lat":22.490287},{"d":5.54,"e":195,"lon":114.185876,"lat":22.489829},{"d":5.65,"e":172,"lon":114.184899,"lat":22.489579},{"d":5.75,"e":152,"lon":114.184235,"lat":22.488928},{"d":5.85,"e":139,"lon":114.183248,"lat":22.489109},{"d":5.95,"e":127,"lon":114.182636,"lat":22.489806},{"d":6.01,"e":118,"lon":114.183143,"lat":22.490141},{"d":6.11,"e":110,"lon":114.183944,"lat":22.490537},{"d":6.2,"e":106,"lon":114.1837,"lat":22.491306},{"d":6.3,"e":103,"lon":114.182729,"lat":22.491586},{"d":6.4,"e":111,"lon":114.181767,"lat":22.491842},{"d":6.48,"e":113,"lon":114.18122,"lat":22.492321},{"d":6.59,"e":123,"lon":114.18034,"lat":22.491827},{"d":6.69,"e":139,"lon":114.18082,"lat":22.491047},{"d":6.77,"e":157,"lon":114.17997,"lat":22.490982},{"d":6.84,"e":172,"lon":114.179363,"lat":22.491102},{"d":6.91,"e":196,"lon":114.179025,"lat":22.491681},{"d":7,"e":215,"lon":114.178382,"lat":22.492255},{"d":7.11,"e":228,"lon":114.177999,"lat":22.493109},{"d":7.17,"e":240,"lon":114.177374,"lat":22.493112},{"d":7.27,"e":244,"lon":114.176964,"lat":22.492285},{"d":7.37,"e":248,"lon":114.176267,"lat":22.491701},{"d":7.47,"e":250,"lon":114.175376,"lat":22.491213},{"d":7.57,"e":253,"lon":114.174713,"lat":22.490545},{"d":7.65,"e":256,"lon":114.174579,"lat":22.489913},{"d":7.75,"e":265,"lon":114.174226,"lat":22.489032},{"d":7.85,"e":271,"lon":114.173708,"lat":22.488327},{"d":7.95,"e":278,"lon":114.172919,"lat":22.487752},{"d":8.05,"e":288,"lon":114.17238,"lat":22.486958},{"d":8.14,"e":299,"lon":114.172131,"lat":22.486226},{"d":8.24,"e":308,"lon":114.172027,"lat":22.485363},{"d":8.34,"e":318,"lon":114.171858,"lat":22.484445},{"d":8.44,"e":327,"lon":114.172346,"lat":22.483637},{"d":8.55,"e":338,"lon":114.172085,"lat":22.48273},{"d":8.65,"e":350,"lon":114.172322,"lat":22.481822},{"d":8.74,"e":363,"lon":114.172021,"lat":22.48106},{"d":8.84,"e":375,"lon":114.1719,"lat":22.480191},{"d":8.93,"e":385,"lon":114.172142,"lat":22.47941},{"d":9.01,"e":392,"lon":114.172006,"lat":22.478702},{"d":9.11,"e":396,"lon":114.171474,"lat":22.477978},{"d":9.21,"e":397,"lon":114.171089,"lat":22.477103},{"d":9.28,"e":396,"lon":114.170515,"lat":22.476807}]};</script><script src="../../assets/fitness.js?v=20261231l"></script><script src="../../assets/trail.js?v=20261231l"></script>
+  <script src="../../assets/app.js?v=20261231m"></script>
+  <script>window.RIDGE_TRAIL = {"id":"ws_9","slug":"pat-sin-leng-ws9","displayTitle":"衞奕信徑第九段（九龍坑山・八仙嶺）","officialLenKm":10.6,"baseHours":5,"ascentM":463,"descentM":548,"maxElevM":600,"exposure":"high","hkoStation":"大美督","bbox":[114.17051,22.47681,114.23404,22.49501],"center":[114.20228,22.48591],"profile":[{"d":0,"e":481,"lon":114.234042,"lat":22.484999},{"d":0.1,"e":478,"lon":114.233059,"lat":22.485191},{"d":0.19,"e":479,"lon":114.232244,"lat":22.485396},{"d":0.29,"e":482,"lon":114.231255,"lat":22.485413},{"d":0.4,"e":486,"lon":114.230316,"lat":22.485806},{"d":0.5,"e":490,"lon":114.229301,"lat":22.48595},{"d":0.6,"e":500,"lon":114.228429,"lat":22.486236},{"d":0.7,"e":508,"lon":114.227433,"lat":22.486124},{"d":0.8,"e":518,"lon":114.226436,"lat":22.486163},{"d":0.91,"e":529,"lon":114.225414,"lat":22.486152},{"d":1.01,"e":540,"lon":114.224465,"lat":22.486509},{"d":1.1,"e":539,"lon":114.223687,"lat":22.486896},{"d":1.2,"e":535,"lon":114.223017,"lat":22.487499},{"d":1.29,"e":527,"lon":114.222127,"lat":22.487611},{"d":1.39,"e":515,"lon":114.221421,"lat":22.48823},{"d":1.5,"e":500,"lon":114.220823,"lat":22.488981},{"d":1.59,"e":497,"lon":114.219945,"lat":22.48911},{"d":1.69,"e":498,"lon":114.218947,"lat":22.489227},{"d":1.8,"e":494,"lon":114.218052,"lat":22.489671},{"d":1.9,"e":499,"lon":114.217114,"lat":22.489966},{"d":2,"e":505,"lon":114.216117,"lat":22.49017},{"d":2.1,"e":511,"lon":114.215126,"lat":22.490107},{"d":2.21,"e":522,"lon":114.214141,"lat":22.490032},{"d":2.31,"e":539,"lon":114.213195,"lat":22.490362},{"d":2.4,"e":553,"lon":114.212304,"lat":22.490287},{"d":2.5,"e":569,"lon":114.211337,"lat":22.490382},{"d":2.61,"e":587,"lon":114.210343,"lat":22.490229},{"d":2.71,"e":598,"lon":114.209352,"lat":22.490275},{"d":2.81,"e":600,"lon":114.208457,"lat":22.489822},{"d":2.91,"e":599,"lon":114.207486,"lat":22.489605},{"d":3.01,"e":592,"lon":114.206618,"lat":22.489912},{"d":3.11,"e":579,"lon":114.205821,"lat":22.490486},{"d":3.21,"e":564,"lon":114.204951,"lat":22.490848},{"d":3.31,"e":550,"lon":114.204246,"lat":22.491487},{"d":3.42,"e":534,"lon":114.203376,"lat":22.491929},{"d":3.52,"e":524,"lon":114.202489,"lat":22.492405},{"d":3.62,"e":510,"lon":114.201542,"lat":22.492667},{"d":3.73,"e":497,"lon":114.200584,"lat":22.492942},{"d":3.83,"e":489,"lon":114.199601,"lat":22.492852},{"d":3.92,"e":484,"lon":114.198689,"lat":22.49296},{"d":4.03,"e":479,"lon":114.197667,"lat":22.492995},{"d":4.12,"e":477,"lon":114.196798,"lat":22.493184},{"d":4.22,"e":477,"lon":114.19579,"lat":22.493074},{"d":4.32,"e":474,"lon":114.19513,"lat":22.493687},{"d":4.42,"e":469,"lon":114.194493,"lat":22.494399},{"d":4.52,"e":462,"lon":114.193786,"lat":22.495013},{"d":4.62,"e":453,"lon":114.192851,"lat":22.494742},{"d":4.72,"e":438,"lon":114.191969,"lat":22.494379},{"d":4.82,"e":420,"lon":114.19107,"lat":22.494039},{"d":4.92,"e":400,"lon":114.190227,"lat":22.493596},{"d":5.02,"e":371,"lon":114.189575,"lat":22.492879},{"d":5.13,"e":338,"lon":114.188785,"lat":22.492304},{"d":5.23,"e":303,"lon":114.188288,"lat":22.491485},{"d":5.34,"e":264,"lon":114.18757,"lat":22.490833},{"d":5.44,"e":226,"lon":114.186761,"lat":22.490287},{"d":5.54,"e":195,"lon":114.185876,"lat":22.489829},{"d":5.65,"e":172,"lon":114.184899,"lat":22.489579},{"d":5.75,"e":152,"lon":114.184235,"lat":22.488928},{"d":5.85,"e":139,"lon":114.183248,"lat":22.489109},{"d":5.95,"e":127,"lon":114.182636,"lat":22.489806},{"d":6.01,"e":118,"lon":114.183143,"lat":22.490141},{"d":6.11,"e":110,"lon":114.183944,"lat":22.490537},{"d":6.2,"e":106,"lon":114.1837,"lat":22.491306},{"d":6.3,"e":103,"lon":114.182729,"lat":22.491586},{"d":6.4,"e":111,"lon":114.181767,"lat":22.491842},{"d":6.48,"e":113,"lon":114.18122,"lat":22.492321},{"d":6.59,"e":123,"lon":114.18034,"lat":22.491827},{"d":6.69,"e":139,"lon":114.18082,"lat":22.491047},{"d":6.77,"e":157,"lon":114.17997,"lat":22.490982},{"d":6.84,"e":172,"lon":114.179363,"lat":22.491102},{"d":6.91,"e":196,"lon":114.179025,"lat":22.491681},{"d":7,"e":215,"lon":114.178382,"lat":22.492255},{"d":7.11,"e":228,"lon":114.177999,"lat":22.493109},{"d":7.17,"e":240,"lon":114.177374,"lat":22.493112},{"d":7.27,"e":244,"lon":114.176964,"lat":22.492285},{"d":7.37,"e":248,"lon":114.176267,"lat":22.491701},{"d":7.47,"e":250,"lon":114.175376,"lat":22.491213},{"d":7.57,"e":253,"lon":114.174713,"lat":22.490545},{"d":7.65,"e":256,"lon":114.174579,"lat":22.489913},{"d":7.75,"e":265,"lon":114.174226,"lat":22.489032},{"d":7.85,"e":271,"lon":114.173708,"lat":22.488327},{"d":7.95,"e":278,"lon":114.172919,"lat":22.487752},{"d":8.05,"e":288,"lon":114.17238,"lat":22.486958},{"d":8.14,"e":299,"lon":114.172131,"lat":22.486226},{"d":8.24,"e":308,"lon":114.172027,"lat":22.485363},{"d":8.34,"e":318,"lon":114.171858,"lat":22.484445},{"d":8.44,"e":327,"lon":114.172346,"lat":22.483637},{"d":8.55,"e":338,"lon":114.172085,"lat":22.48273},{"d":8.65,"e":350,"lon":114.172322,"lat":22.481822},{"d":8.74,"e":363,"lon":114.172021,"lat":22.48106},{"d":8.84,"e":375,"lon":114.1719,"lat":22.480191},{"d":8.93,"e":385,"lon":114.172142,"lat":22.47941},{"d":9.01,"e":392,"lon":114.172006,"lat":22.478702},{"d":9.11,"e":396,"lon":114.171474,"lat":22.477978},{"d":9.21,"e":397,"lon":114.171089,"lat":22.477103},{"d":9.28,"e":396,"lon":114.170515,"lat":22.476807}]};</script><script src="../../assets/fitness.js?v=20261231m"></script><script src="../../assets/trail.js?v=20261231m"></script>
 </body>
 </html>

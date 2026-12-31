@@ -791,4 +791,196 @@
     renderHomeGoal();
     renderHomeCalc();
   }
+
+  // Global Hong Kong Mountain SOS / Distance Post Locator (100% Offline-Capable)
+  const sosOpenBtn = document.getElementById('header-sos-btn');
+  const sosModal = document.getElementById('sos-modal');
+  const sosCloseBtn = document.getElementById('sos-close-btn');
+  const sosLocateBtn = document.getElementById('sos-locate-btn');
+  const sosStatusEl = document.getElementById('sos-status-line');
+  const sosResultBox = document.getElementById('sos-result-box');
+  const sosPostIdEl = document.getElementById('sos-post-id');
+  const sosPostDistEl = document.getElementById('sos-post-dist');
+  const sosPostMetaEl = document.getElementById('sos-post-meta');
+  const sosWgs84El = document.getElementById('sos-wgs84');
+  const sosHk80El = document.getElementById('sos-hk80');
+  const sosAltAccEl = document.getElementById('sos-alt-acc');
+  const sosScriptEl = document.getElementById('sos-script-text');
+  const sosCopyBtn = document.getElementById('sos-copy-btn');
+  const sosWaBtn = document.getElementById('sos-wa-btn');
+
+  if (sosOpenBtn && sosModal) {
+    let postsCache = null;
+
+    async function loadDistancePosts() {
+      if (postsCache) return postsCache;
+      const res = await fetch('/assets/distance-posts.json');
+      if (!res.ok) throw new Error('distance-posts load failed');
+      postsCache = await res.json();
+      return postsCache;
+    }
+
+    // WGS84 -> HK1980 Grid (LandsD official Transverse Mercator parameters)
+    function wgs84ToHk1980(latDeg, lngDeg) {
+      const lat = (latDeg + 5.5 / 3600) * (Math.PI / 180);
+      const lng = (lngDeg - 8.8 / 3600) * (Math.PI / 180);
+      const a = 6378388.0;
+      const e2 = 0.006722670022;
+      const phi0 = 22.312133333333333 * (Math.PI / 180);
+      const lam0 = 114.17855555555556 * (Math.PI / 180);
+      const E0 = 836694.05;
+      const N0 = 819069.80;
+      const A0 = 1 - e2 / 4 - (3 * e2 * e2) / 64;
+      const A2 = (3 / 8) * (e2 + (e2 * e2) / 4);
+      const A4 = (15 / 256) * e2 * e2;
+      const M = (phi) => a * (A0 * phi - A2 * Math.sin(2 * phi) + A4 * Math.sin(4 * phi));
+      const sinP = Math.sin(lat);
+      const cosP = Math.cos(lat);
+      const tanP = Math.tan(lat);
+      const v = a / Math.sqrt(1 - e2 * sinP * sinP);
+      const rho = (a * (1 - e2)) / Math.pow(1 - e2 * sinP * sinP, 1.5);
+      const psi = v / rho;
+      const dL = lng - lam0;
+      const N = N0 + (M(lat) - M(phi0)) + (v * sinP * cosP * dL * dL) / 2;
+      const E = E0 + v * cosP * dL + (v * Math.pow(cosP, 3) * (psi - tanP * tanP) * Math.pow(dL, 3)) / 6;
+      return { E: Math.round(E), N: Math.round(N) };
+    }
+
+    function haversineMeters(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function compassDir(lat1, lng1, lat2, lng2) {
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dL = toRad(lng2 - lng1);
+      const y = Math.sin(dL) * Math.cos(toRad(lat2));
+      const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dL);
+      const brg = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+      const dirs = ['正北', '東北', '正東', '東南', '正南', '西南', '正西', '西北'];
+      return dirs[Math.round(brg / 45) % 8];
+    }
+
+    function renderSosCoords(lat, lng, acc, alt, data) {
+      let best = null;
+      let bestDist = Infinity;
+      if (data && Array.isArray(data.posts)) {
+        for (const p of data.posts) {
+          const d = haversineMeters(lat, lng, p[1], p[2]);
+          if (d < bestDist) {
+            bestDist = d;
+            best = p;
+          }
+        }
+      }
+      const hk80 = wgs84ToHk1980(lat, lng);
+      const wgsText = `${lat.toFixed(5)}°N, ${lng.toFixed(5)}°E`;
+      const hk80Text = `E ${hk80.E}, N ${hk80.N}`;
+      const accText = Number.isFinite(acc) ? `±${Math.round(acc)} m` : '未知';
+      const altText = Number.isFinite(alt) ? `${Math.round(alt)} m` : '未取得';
+
+      if (sosWgs84El) sosWgs84El.textContent = wgsText;
+      if (sosHk80El) sosHk80El.textContent = hk80Text;
+      if (sosAltAccEl) sosAltAccEl.textContent = `海拔 ${altText} · 誤差 ${accText}`;
+
+      let postSentence = '';
+      if (best) {
+        const postId = best[0];
+        const trailName = data.trails[best[3]] || '郊野公園遠足徑';
+        const parkName = data.parks[best[4]] || '';
+        const utm = best[5] || '';
+        const distStr = bestDist < 1000 ? `約 ${Math.round(bestDist)} 米` : `約 ${(bestDist / 1000).toFixed(2)} 公里`;
+        const dir = compassDir(best[1], best[2], lat, lng);
+        if (sosPostIdEl) sosPostIdEl.textContent = postId;
+        if (sosPostDistEl) sosPostDistEl.textContent = `距標距柱${dir} ${distStr}`;
+        if (sosPostMetaEl) {
+          sosPostMetaEl.textContent = [trailName, parkName, utm ? `UTM ${utm}` : ''].filter(Boolean).join(' · ');
+        }
+        postSentence = `近【${trailName}】漁護署標距柱【${postId}】${dir}${distStr}${utm ? `（UTM ${utm}）` : ''}，`;
+      } else {
+        if (sosPostIdEl) sosPostIdEl.textContent = '未配對';
+        if (sosPostDistEl) sosPostDistEl.textContent = '';
+        if (sosPostMetaEl) sosPostMetaEl.textContent = '請直接報讀下方 WGS84 或 HK1980 座標';
+      }
+
+      const script = `你好，我喺香港郊野需要求助。我目前位置${postSentence}GPS 座標係北緯 ${lat.toFixed(5)}、東經 ${lng.toFixed(5)}（香港方格網 E ${hk80.E}, N ${hk80.N}）${Number.isFinite(alt) ? `，海拔約 ${Math.round(alt)} 米` : ''}，定位誤差約 ${accText}。`;
+      if (sosScriptEl) sosScriptEl.textContent = script;
+      if (sosWaBtn) {
+        const waMsg = `${script}\n地圖位置：https://maps.google.com/?q=${lat.toFixed(6)},${lng.toFixed(6)}`;
+        sosWaBtn.href = `https://wa.me/?text=${encodeURIComponent(waMsg)}`;
+      }
+      if (sosResultBox) sosResultBox.hidden = false;
+      if (sosStatusEl) sosStatusEl.textContent = '已於本機完成 GPS 定位與最近漁護署標距柱配對。';
+    }
+
+    const openSos = () => {
+      sosModal.hidden = false;
+      document.body.style.overflow = 'hidden';
+      loadDistancePosts().catch(() => {});
+    };
+    const closeSos = () => {
+      sosModal.hidden = true;
+      document.body.style.overflow = '';
+    };
+
+    sosOpenBtn.addEventListener('click', openSos);
+    sosCloseBtn?.addEventListener('click', closeSos);
+    sosModal.addEventListener('click', (e) => {
+      if (e.target === sosModal) closeSos();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !sosModal.hidden) closeSos();
+    });
+
+    sosLocateBtn?.addEventListener('click', async () => {
+      if (!navigator.geolocation) {
+        if (sosStatusEl) sosStatusEl.textContent = '此裝置瀏覽器不支援 GPS 定位，請直接撥打 999 並報讀附近標距柱編號。';
+        return;
+      }
+      if (sosStatusEl) sosStatusEl.textContent = '正在讀取裝置 GPS 衛星位置及本機 1,078 支漁護署標距柱…';
+      let data = null;
+      try { data = await loadDistancePosts(); } catch {}
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude, accuracy, altitude } = pos.coords;
+          renderSosCoords(latitude, longitude, accuracy, altitude, data);
+        },
+        (err) => {
+          const msg = err.code === 1
+            ? '請允許瀏覽器存取位置權限，或直接撥打 999 並報讀最近見到的標距柱編號。'
+            : '暫時未能取得 GPS 訊號（請移至較開揚位置重試，或直接撥打 999）。';
+          if (sosStatusEl) sosStatusEl.textContent = msg;
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      );
+    });
+
+    sosCopyBtn?.addEventListener('click', async () => {
+      const text = sosScriptEl?.textContent || '';
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        sosCopyBtn.textContent = '已複製報位用語 ✓';
+        setTimeout(() => { sosCopyBtn.textContent = '複製報位用語'; }, 2000);
+      } catch {
+        sosCopyBtn.textContent = '請長按上方文字複製';
+      }
+    });
+
+    // Safe test hook to verify offline distance-post matching & HK1980 math
+    window._ridgeSosTestCoord = async (lat, lng) => {
+      const data = await loadDistancePosts();
+      renderSosCoords(lat, lng, 10, 266, data);
+      return {
+        post: sosPostIdEl?.textContent,
+        meta: sosPostMetaEl?.textContent,
+        hk80: sosHk80El?.textContent,
+        script: sosScriptEl?.textContent,
+      };
+    };
+  }
 })();

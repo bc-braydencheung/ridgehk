@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20261231l';
+const ASSET_V = '20261231m';
 
 const ENROUTE_MAP = {
   '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
@@ -61,6 +61,7 @@ for (const f of ['styles.css', 'app.js', 'fitness.js', 'trail.js', 'passport.js'
   fs.copyFileSync(path.join(ROOT, 'src', f), path.join(ASSETS, f));
 }
 fs.copyFileSync(path.join(ROOT, 'src', 'apple-touch-icon.png'), path.join(PUB, 'apple-touch-icon.png'));
+fs.copyFileSync(path.join(ROOT, 'data', 'distance-posts.json'), path.join(ASSETS, 'distance-posts.json'));
 fs.copyFileSync(path.join(ROOT, 'src', 'sw.js'), path.join(PUB, 'sw.js'));
 fs.copyFileSync(path.join(ROOT, 'src', 'manifest.json'), path.join(PUB, 'manifest.json'));
 
@@ -211,6 +212,7 @@ function layout({ title, description, canonicalPath = '/', activeNav = '', depth
 
       <div class="header-controls">
         <a class="header-live-btn" id="header-live-btn" href="${prefix}/#start-workout" aria-label="開始即時運動" title="開始即時運動">${IC.play}<span>運動</span></a>
+        <button class="header-sos-btn" id="header-sos-btn" type="button" aria-label="香港山野求助報位" title="香港山野求助報位"><i class="sos-dot" aria-hidden="true"></i><span>求助</span></button>
         <button class="theme-toggle-btn" id="theme-toggle" type="button" aria-label="切換深色／淺色模式" aria-pressed="false" title="切換日間／夜間深綠模式">
           <span class="theme-ic" id="theme-toggle-ic" aria-hidden="true">☾</span>
           <span class="theme-lbl" id="theme-toggle-lbl">夜間</span>
@@ -269,6 +271,60 @@ function layout({ title, description, canonicalPath = '/', activeNav = '', depth
   <button type="button" class="back-to-top" id="back-to-top" aria-label="回到頁頂" title="回到頁頂">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
   </button>
+
+  <div class="sos-modal-backdrop" id="sos-modal" hidden role="dialog" aria-modal="true" aria-labelledby="sos-modal-title">
+    <div class="sos-modal-card">
+      <div class="sos-modal-head">
+        <div class="sos-modal-title-wrap">
+          <span class="sos-badge-ic" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v5.5M12 15.5V21M3 12h5.5M15.5 12H21"/></svg>
+          </span>
+          <div>
+            <h2 id="sos-modal-title">香港山野求助報位</h2>
+            <p>一鍵取得 GPS 座標、最近漁護署標距柱及 999 報位用語</p>
+          </div>
+        </div>
+        <button type="button" class="sos-close-btn" id="sos-close-btn" aria-label="關閉求助報位視窗">✕</button>
+      </div>
+
+      <div class="sos-actions-stack">
+        <a href="tel:999" class="btn sos-call-btn">撥打 999</a>
+        <button type="button" class="btn sos-locate-btn" id="sos-locate-btn">取得我的位置及最近漁護署標距柱</button>
+      </div>
+
+      <div class="sos-status-line" id="sos-status-line" aria-live="polite"></div>
+
+      <div class="sos-result-box" id="sos-result-box" hidden>
+        <div class="sos-post-card">
+          <div class="sos-post-kicker">最近官方漁護署標距柱（離線配對）</div>
+          <div class="sos-post-main">
+            <strong id="sos-post-id">--</strong>
+            <span id="sos-post-dist">--</span>
+          </div>
+          <div class="sos-post-meta" id="sos-post-meta">--</div>
+        </div>
+
+        <div class="sos-coords-grid">
+          <div class="sos-coord-cell"><span>WGS84 經緯度</span><strong id="sos-wgs84">--</strong></div>
+          <div class="sos-coord-cell"><span>HK1980 方格網</span><strong id="sos-hk80">--</strong></div>
+          <div class="sos-coord-cell"><span>GPS 海拔 / 誤差</span><strong id="sos-alt-acc">--</strong></div>
+        </div>
+
+        <div class="sos-script-box">
+          <div class="sos-script-label">999 報位用語（可直接照讀）</div>
+          <p id="sos-script-text">--</p>
+          <div class="sos-script-actions">
+            <button type="button" class="btn btn-pine" id="sos-copy-btn">複製報位用語</button>
+            <a class="btn btn-wa" id="sos-wa-btn" href="#" target="_blank" rel="noopener noreferrer">發送位置至 WhatsApp</a>
+          </div>
+        </div>
+      </div>
+
+      <p class="sos-disclaimer">
+        無本地電訊商訊號時可嘗試撥打 <strong>112</strong>；聽障或有言語障礙人士如已預先向警方登記，可發短訊至 <strong>992</strong> 求助。全港 1,078 支漁護署官方標距柱座標已預載於本機，所有 GPS 座標與配對均僅於你的裝置內運算，不會上傳至任何伺服器，離線亦可運作。本功能僅供參考，請以 999 接線員的指示為準。
+      </p>
+    </div>
+  </div>
 
   ${dataScripts}
   <script src="${prefix}/assets/app.js?v=${ASSET_V}"></script>
