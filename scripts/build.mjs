@@ -10,10 +10,12 @@ const SITE_ORIGIN = 'https://ridgehk.org';
 fs.rmSync(PUB, { recursive: true, force: true });
 fs.mkdirSync(ASSETS, { recursive: true });
 
-// Copy CSS & JS assets
-for (const f of ['styles.css', 'app.js', 'trail.js', 'passport.js']) {
+// Copy CSS, JS & PWA assets
+for (const f of ['styles.css', 'app.js', 'trail.js', 'passport.js', 'icon.svg']) {
   fs.copyFileSync(path.join(ROOT, 'src', f), path.join(ASSETS, f));
 }
+fs.copyFileSync(path.join(ROOT, 'src', 'sw.js'), path.join(PUB, 'sw.js'));
+fs.copyFileSync(path.join(ROOT, 'src', 'manifest.json'), path.join(PUB, 'manifest.json'));
 
 const computed = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'trails-computed.json'), 'utf8'));
 const passportCatalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'passport-catalog.json'), 'utf8'));
@@ -74,6 +76,9 @@ function layout({ title, description, canonicalPath = '/', activeNav = '', depth
   <meta property="og:description" content="${esc(description)}"/>
   <meta property="og:url" content="${canonicalUrl}"/>
   <meta name="google-adsense-account" content="ca-pub-5743994017161500"/>
+  <meta name="theme-color" content="#173b2d"/>
+  <link rel="manifest" href="/manifest.json"/>
+  <link rel="apple-touch-icon" href="/assets/icon.svg"/>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5743994017161500" crossorigin="anonymous"></script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23173b2d'/%3E%3Cpath d='M5 24l8-14 5 8 4-5 5 11H5z' fill='none' stroke='%23f6f5f0' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -284,6 +289,23 @@ const homeHtml = layout({
           <span>→</span>
         </div>
       </a>
+    </div>
+  </section>
+
+  <section class="section" id="forecast">
+    <div class="container">
+      <div class="forecast-box">
+        <div class="skyline-head">
+          <div>
+            <div class="eyebrow" style="margin-bottom:4px;">HKO 9-DAY HIKING FORECAST</div>
+            <h2 style="font-size:1.25rem;">今個週末啱唔啱行？香港天文台九天天氣預報</h2>
+          </div>
+          <span style="font-size:0.78rem;color:var(--ink-muted);">橘框標示週末 · 數據來源：香港天文台</span>
+        </div>
+        <div class="forecast-strip" id="hko-9day-strip">
+          <div style="font-size:0.86rem;color:var(--ink-muted);">正在載入香港天文台九天天氣預報…</div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -676,6 +698,23 @@ for (const t of trails) {
             </div>
             <div class="profile-svg-wrap" id="elevation-profile"></div>
           </div>
+
+          <div class="nav-pro-bar" aria-label="專業級離線 GPS 導航工具列">
+            <div class="nav-pro-actions">
+              <button type="button" class="nav-pro-btn primary" id="btn-gps-nav">▶ 啟動離線 GPS 導航</button>
+              <button type="button" class="nav-pro-btn" id="btn-offline-pack">⬇ 預載離線地形圖磚</button>
+              <button type="button" class="nav-pro-btn" id="btn-wakelock">☀ 螢幕常亮</button>
+              <button type="button" class="nav-pro-btn" id="btn-gpx-dl">⬇ 下載 GPX</button>
+            </div>
+            <div class="off-route-alert" id="off-route-alert" role="alert"></div>
+            <div class="nav-telemetry">
+              <div class="nav-tel-cell"><span>距離官方路線</span><strong id="tel-offtrail">-- m</strong></div>
+              <div class="nav-tel-cell"><span>剩餘距離</span><strong id="tel-remaining">${t.officialLenKm} km</strong></div>
+              <div class="nav-tel-cell"><span>GPS 海拔</span><strong id="tel-alt">-- m</strong></div>
+              <div class="nav-tel-cell"><span>衛星精準度</span><strong id="tel-acc">-- m</strong></div>
+            </div>
+            <div class="offline-progress" id="offline-progress">出發前按「預載離線地形圖磚」即可將地政總署地圖及攻略存入裝置，山區無訊號仍可配合 GPS 定位及偏離路線警示（&gt;60m）。</div>
+          </div>
         </div>
 
         <aside class="sim-panel" aria-label="幾點出發最啱實時模擬器">
@@ -727,6 +766,10 @@ for (const t of trails) {
 
           <strong style="font-size:0.86rem;color:var(--pine);">動態裝備核對清單（紅底為重點建議）</strong>
           <ul class="gear-list" id="sim-gear"></ul>
+
+          <div class="checkin-box">
+            <button type="button" class="btn btn-pine" id="btn-copy-checkin" style="width:100%;">複製 WhatsApp 報平安行程卡</button>
+          </div>
         </aside>
       </section>
 

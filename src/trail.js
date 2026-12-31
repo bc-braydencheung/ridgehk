@@ -553,4 +553,282 @@
   });
 
   updateSim();
+
+  // 1. One-click GPX 1.1 Download (works offline)
+  const gpxBtn = document.getElementById('btn-gpx-dl');
+  if (gpxBtn) {
+    gpxBtn.addEventListener('click', () => {
+      const escXml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const trkpts = profile
+        .map((p) => `      <trkpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}"><ele>${p.e}</ele></trkpt>`)
+        .join('\n');
+      const gpx = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="山脊誌 RidgeHK (https://ridgehk.org)" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>${escXml(trail.displayTitle)}</name>
+    <desc>漁農自然護理署官方遠足徑座標＋DEM 高程（山脊誌 RidgeHK）</desc>
+  </metadata>
+  <trk>
+    <name>${escXml(trail.displayTitle)}</name>
+    <trkseg>
+${trkpts}
+    </trkseg>
+  </trk>
+</gpx>`;
+      const blob = new Blob([gpx], { type: 'application/gpx+xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ridgehk-${trail.slug}.gpx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    });
+  }
+
+  // 2. WhatsApp Check-In Card
+  const waCheckinBtn = document.getElementById('btn-copy-checkin');
+  if (waCheckinBtn) {
+    waCheckinBtn.addEventListener('click', async () => {
+      const startTxt = document.getElementById('out-start')?.textContent || '09:30';
+      const finishTxt = document.getElementById('sim-finish')?.textContent || '--:--';
+      const durTxt = document.getElementById('sim-duration')?.textContent || '--';
+      const waterTxt = document.getElementById('sim-water')?.textContent || '--';
+      const msg = [
+        `【山脊誌 行山報平安卡】`,
+        `路線：${trail.displayTitle}`,
+        `數據：總爬升 +${trail.ascentM}m · 最高 ${trail.maxElevM}m`,
+        `預計起步：${startTxt} ｜ 預計落山：${finishTxt}（約 ${durTxt}）`,
+        `建議帶水：${waterTxt}`,
+        `路線連結：https://ridgehk.org/trail/${trail.slug}/`,
+        `如逾時未報平安，請留意沿途漁護署標距柱編號及致電 999。`,
+      ].join('\n');
+      try {
+        if (navigator.share && /Mobi|Android|iPhone/i.test(navigator.userAgent)) {
+          await navigator.share({ title: `${trail.displayTitle} 報平安行程卡`, text: msg });
+        } else {
+          await navigator.clipboard.writeText(msg);
+          waCheckinBtn.textContent = '✓ 已複製報平安文字（可直接貼上 WhatsApp）';
+          setTimeout(() => (waCheckinBtn.textContent = '複製 WhatsApp 報平安行程卡'), 2400);
+        }
+      } catch {
+        try {
+          await navigator.clipboard.writeText(msg);
+          waCheckinBtn.textContent = '✓ 已複製報平安文字';
+          setTimeout(() => (waCheckinBtn.textContent = '複製 WhatsApp 報平安行程卡'), 2400);
+        } catch {}
+      }
+    });
+  }
+
+  // 3. Pro Offline GPS Navigation Suite
+  function haversineM(lon1, lat1, lon2, lat2) {
+    const R = 6371000;
+    const toRad = (d) => (d * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(a));
+  }
+
+  // Pre-download LandsD offline map tiles for this trail's bbox (zooms 13-15)
+  const offlineBtn = document.getElementById('btn-offline-pack');
+  const offlineProg = document.getElementById('offline-progress');
+  const OFFLINE_KEY = `ridgehk_offline_${trail.slug}`;
+
+  function lonLatToTile(lon, lat, z) {
+    const n = 2 ** z;
+    const x = Math.floor(((lon + 180) / 360) * n);
+    const latRad = (lat * Math.PI) / 180;
+    const y = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n);
+    return [x, y];
+  }
+
+  if (offlineBtn && localStorage.getItem(OFFLINE_KEY)) {
+    offlineBtn.classList.add('ready');
+    offlineBtn.textContent = '✓ 已備妥離線地形包（可重載）';
+  }
+
+  if (offlineBtn) {
+    offlineBtn.addEventListener('click', async () => {
+      if (!('caches' in window)) {
+        if (offlineProg) offlineProg.textContent = '此瀏覽器不支援離線快取，建議用 Chrome／Safari 開啟。';
+        return;
+      }
+      offlineBtn.disabled = true;
+      const [minLon, minLat, maxLon, maxLat] = trail.bbox;
+      const pad = 0.004;
+      const tileUrls = [];
+      for (const z of [13, 14, 15]) {
+        const [x0, y0] = lonLatToTile(minLon - pad, maxLat + pad, z);
+        const [x1, y1] = lonLatToTile(maxLon + pad, minLat - pad, z);
+        for (let x = x0; x <= x1; x++) {
+          for (let y = y0; y <= y1; y++) {
+            tileUrls.push(`https://mapapi.hkmapservice.gov.hk/osm/xyz/basemap/WGS84/tile/${z}/${x}/${y}.png`);
+            tileUrls.push(`https://mapapi.hkmapservice.gov.hk/osm/xyz/label-tc/WGS84/tile/${z}/${x}/${y}.png`);
+          }
+        }
+      }
+      const capped = tileUrls.slice(0, 140);
+      const cache = await caches.open('ridgehk-offline-tiles-v1');
+      const pageCache = await caches.open('ridgehk-pages-v1');
+      await pageCache.add(window.location.href).catch(() => {});
+
+      let done = 0;
+      const CONC = 6;
+      async function worker(queue) {
+        while (queue.length) {
+          const u = queue.shift();
+          try {
+            const hit = await cache.match(u);
+            if (!hit) {
+              const res = await fetch(u);
+              if (res.ok) await cache.put(u, res);
+            }
+          } catch {}
+          done++;
+          if (offlineProg) {
+            offlineProg.textContent = `正在預載離線地形圖磚：${done} / ${capped.length} 張…`;
+          }
+        }
+      }
+      const q = [...capped];
+      await Promise.all(Array.from({ length: CONC }, () => worker(q)));
+
+      localStorage.setItem(OFFLINE_KEY, String(Date.now()));
+      offlineBtn.disabled = false;
+      offlineBtn.classList.add('ready');
+      offlineBtn.textContent = '✓ 已備妥離線地形包';
+      if (offlineProg) {
+        offlineProg.textContent = `✓ 已儲存 ${capped.length} 張地政總署離線圖磚＋本頁攻略，無訊號仍可配合 GPS 導航。`;
+      }
+    });
+  }
+
+  // Live GPS Tracking + Off-Route Alert (>60m)
+  const gpsBtn = document.getElementById('btn-gps-nav');
+  const telOff = document.getElementById('tel-offtrail');
+  const telRem = document.getElementById('tel-remaining');
+  const telAlt = document.getElementById('tel-alt');
+  const telAcc = document.getElementById('tel-acc');
+  const offAlert = document.getElementById('off-route-alert');
+  let gpsWatchId = null;
+  let gpsMarker = null;
+  let lastVibTs = 0;
+
+  function stopGps() {
+    if (gpsWatchId != null) {
+      navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = null;
+    }
+    if (gpsBtn) {
+      gpsBtn.classList.remove('active');
+      gpsBtn.textContent = '▶ 啟動離線 GPS 導航';
+    }
+    if (offAlert) offAlert.classList.remove('show');
+  }
+
+  if (gpsBtn) {
+    gpsBtn.addEventListener('click', () => {
+      if (gpsWatchId != null) {
+        stopGps();
+        return;
+      }
+      if (!('geolocation' in navigator)) {
+        if (offlineProg) offlineProg.textContent = '此裝置不支援 GPS 定位。';
+        return;
+      }
+      gpsBtn.classList.add('active');
+      gpsBtn.textContent = '■ 停止 GPS 導航';
+      if (offlineProg) offlineProg.textContent = '正在鎖定衛星 GPS 訊號（戶外開揚處約 5–10 秒）…';
+
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const { longitude: lon, latitude: lat, altitude, accuracy } = pos.coords;
+          // Find nearest profile point
+          let bestIdx = 0;
+          let bestDistM = Infinity;
+          for (let i = 0; i < profile.length; i++) {
+            const d = haversineM(lon, lat, profile[i].lon, profile[i].lat);
+            if (d < bestDistM) {
+              bestDistM = d;
+              bestIdx = i;
+            }
+          }
+          const totalDistKm = profile[profile.length - 1]?.d || Number(trail.officialLenKm) || 0;
+          const remKm = Math.max(0, totalDistKm - profile[bestIdx].d);
+
+          if (telOff) telOff.textContent = bestDistM >= 1000 ? `${(bestDistM / 1000).toFixed(2)} km` : `${Math.round(bestDistM)} m`;
+          if (telRem) telRem.textContent = `${remKm.toFixed(2)} km`;
+          if (telAlt) telAlt.textContent = altitude != null ? `${Math.round(altitude)} m` : `${profile[bestIdx].e} m*`;
+          if (telAcc) telAcc.textContent = `±${Math.round(accuracy)} m`;
+
+          // Off-route warning (>60m)
+          if (bestDistM > 60) {
+            if (offAlert) {
+              offAlert.textContent = `⚠ 已偏離官方路線約 ${Math.round(bestDistM)} 米！請按地圖橘線返回主徑。`;
+              offAlert.classList.add('show');
+            }
+            if (navigator.vibrate && Date.now() - lastVibTs > 15000) {
+              navigator.vibrate([220, 100, 220]);
+              lastVibTs = Date.now();
+            }
+          } else if (offAlert) {
+            offAlert.classList.remove('show');
+          }
+
+          setCursor(bestIdx, false);
+          if (map && typeof maplibregl !== 'undefined') {
+            if (!gpsMarker) {
+              const el = document.createElement('div');
+              el.style.cssText =
+                'width:16px;height:16px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgba(37,99,235,0.28);';
+              gpsMarker = new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
+            } else {
+              gpsMarker.setLngLat([lon, lat]);
+            }
+            if (!flying) map.easeTo({ center: [lon, lat], duration: 400 });
+          }
+          if (offlineProg) offlineProg.textContent = 'GPS 衛星定位運作中（無流動數據亦可運作）。';
+        },
+        (err) => {
+          if (offlineProg) offlineProg.textContent = `GPS 定位未能啟動（${err.message || '請允許位置權限'}）。`;
+          stopGps();
+        },
+        { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
+      );
+    });
+  }
+
+  // Screen Wake Lock Toggle
+  const wakeBtn = document.getElementById('btn-wakelock');
+  let wakeLock = null;
+  if (wakeBtn) {
+    wakeBtn.addEventListener('click', async () => {
+      if (!('wakeLock' in navigator)) {
+        if (offlineProg) offlineProg.textContent = '此瀏覽器不支援螢幕常亮 API。';
+        return;
+      }
+      if (wakeLock) {
+        await wakeLock.release().catch(() => {});
+        wakeLock = null;
+        wakeBtn.classList.remove('active');
+        wakeBtn.textContent = '☀ 螢幕常亮';
+      } else {
+        try {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeBtn.classList.add('active');
+          wakeBtn.textContent = '☀ 螢幕常亮中';
+          wakeLock.addEventListener('release', () => {
+            wakeLock = null;
+            wakeBtn.classList.remove('active');
+            wakeBtn.textContent = '☀ 螢幕常亮';
+          });
+        } catch {}
+      }
+    });
+  }
 })();

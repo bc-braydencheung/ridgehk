@@ -1,0 +1,18 @@
+{
+  "name": "山脊誌 RidgeHK — 香港行山 3D 地形與離線導航",
+  "short_name": "山脊誌",
+  "description": "香港 30 條精選官方遠足路線 3D 地形預覽、離線 GPS 導航、天文台日落模擬器與山徑征服護照。",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f5f0",
+  "theme_color": "#173b2d",
+  "lang": "zh-HK",
+  "icons": [
+    {
+      "src": "/assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

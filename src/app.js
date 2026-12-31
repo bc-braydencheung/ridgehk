@@ -167,6 +167,49 @@
 
   loadHKO();
 
+  // Register PWA Service Worker for Offline Navigation
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
+
+  // 9-Day HKO Weekend Forecast Strip (Homepage)
+  async function load9DayForecast() {
+    const strip = document.getElementById('hko-9day-strip');
+    if (!strip) return;
+    try {
+      const res = await fetch('https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=fnd&lang=tc');
+      if (!res.ok) throw new Error('fnd');
+      const data = await res.json();
+      const days = (data.weatherForecast || []).slice(0, 9);
+      if (!days.length) return;
+      strip.innerHTML = days
+        .map((d) => {
+          const isWk = d.week === '星期六' || d.week === '星期日';
+          const dt = d.forecastDate ? `${d.forecastDate.slice(4, 6)}/${d.forecastDate.slice(6, 8)}` : '';
+          const psr = d.PSR || '低';
+          const wet = /高|中高/.test(psr);
+          const dotColor = wet ? '#d95326' : /中/.test(psr) ? '#e09a2b' : '#2d8a5e';
+          const shortWx = (d.forecastWeather || '').split('。')[0].slice(0, 18);
+          return `
+          <div class="forecast-card ${isWk ? 'weekend' : ''}">
+            <div class="forecast-day">
+              <span>${dt} ${d.week.replace('星期', '週')}</span>
+              ${isWk ? '<span class="forecast-wk-tag">週末</span>' : ''}
+            </div>
+            <div class="forecast-temp">${d.forecastMintemp?.value ?? '--'}–${d.forecastMaxtemp?.value ?? '--'}°C</div>
+            <div class="forecast-meta"><span style="color:${dotColor};font-weight:700;">●</span> 降雨機率：${psr}</div>
+            <div class="forecast-meta">${shortWx}</div>
+          </div>`;
+        })
+        .join('');
+    } catch {
+      strip.innerHTML = '<div style="font-size:0.86rem;color:var(--ink-muted);">暫時無法載入天文台九天預報（離線模式可繼續瀏覽路線攻略）。</div>';
+    }
+  }
+  load9DayForecast();
+
   // Homepage passport badge live count
   function updateBannerCount() {
     const el = document.getElementById('home-passport-count');

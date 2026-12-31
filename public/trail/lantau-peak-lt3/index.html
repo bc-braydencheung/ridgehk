@@ -12,6 +12,9 @@
   <meta property="og:description" content="鳳凰徑第三段（鳳凰山）（伯公坳至昂坪）：全長 4.5 公里、總爬升 561 米。附 3D 地形飛越、互動海拔剖面、天文台日落出發模擬器與原創交通攻略。"/>
   <meta property="og:url" content="https://ridgehk.org/trail/lantau-peak-lt3/"/>
   <meta name="google-adsense-account" content="ca-pub-5743994017161500"/>
+  <meta name="theme-color" content="#173b2d"/>
+  <link rel="manifest" href="/manifest.json"/>
+  <link rel="apple-touch-icon" href="/assets/icon.svg"/>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5743994017161500" crossorigin="anonymous"></script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23173b2d'/%3E%3Cpath d='M5 24l8-14 5 8 4-5 5 11H5z' fill='none' stroke='%23f6f5f0' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -121,6 +124,23 @@
             </div>
             <div class="profile-svg-wrap" id="elevation-profile"></div>
           </div>
+
+          <div class="nav-pro-bar" aria-label="專業級離線 GPS 導航工具列">
+            <div class="nav-pro-actions">
+              <button type="button" class="nav-pro-btn primary" id="btn-gps-nav">▶ 啟動離線 GPS 導航</button>
+              <button type="button" class="nav-pro-btn" id="btn-offline-pack">⬇ 預載離線地形圖磚</button>
+              <button type="button" class="nav-pro-btn" id="btn-wakelock">☀ 螢幕常亮</button>
+              <button type="button" class="nav-pro-btn" id="btn-gpx-dl">⬇ 下載 GPX</button>
+            </div>
+            <div class="off-route-alert" id="off-route-alert" role="alert"></div>
+            <div class="nav-telemetry">
+              <div class="nav-tel-cell"><span>距離官方路線</span><strong id="tel-offtrail">-- m</strong></div>
+              <div class="nav-tel-cell"><span>剩餘距離</span><strong id="tel-remaining">4.5 km</strong></div>
+              <div class="nav-tel-cell"><span>GPS 海拔</span><strong id="tel-alt">-- m</strong></div>
+              <div class="nav-tel-cell"><span>衛星精準度</span><strong id="tel-acc">-- m</strong></div>
+            </div>
+            <div class="offline-progress" id="offline-progress">出發前按「預載離線地形圖磚」即可將地政總署地圖及攻略存入裝置，山區無訊號仍可配合 GPS 定位及偏離路線警示（&gt;60m）。</div>
+          </div>
         </div>
 
         <aside class="sim-panel" aria-label="幾點出發最啱實時模擬器">
@@ -172,6 +192,10 @@
 
           <strong style="font-size:0.86rem;color:var(--pine);">動態裝備核對清單（紅底為重點建議）</strong>
           <ul class="gear-list" id="sim-gear"></ul>
+
+          <div class="checkin-box">
+            <button type="button" class="btn btn-pine" id="btn-copy-checkin" style="width:100%;">複製 WhatsApp 報平安行程卡</button>
+          </div>
         </aside>
       </section>
 
