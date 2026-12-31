@@ -388,7 +388,117 @@
         filename: `ridgehk-sticker-${new Date().toISOString().slice(0, 10)}.png`,
       });
     });
-    modal.querySelector('#cel-wa').addEventListener('click', () => {
+    function renderCelebrationCardBlob() {
+      return new Promise((resolve) => {
+        const W = 1080;
+        const H = 1350;
+        const c = document.createElement('canvas');
+        c.width = W;
+        c.height = H;
+        const ctx = c.getContext('2d');
+
+        // Deep pine background gradient
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, '#173b2d');
+        bg.addColorStop(1, '#0c231a');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle topographic rings
+        ctx.strokeStyle = 'rgba(157, 212, 188, 0.08)';
+        ctx.lineWidth = 2;
+        for (let r = 1; r <= 6; r++) {
+          ctx.beginPath();
+          ctx.ellipse(W * 0.5, H * 0.34, r * 125, r * 95, -0.2, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Gold hairline outer frame
+        ctx.strokeStyle = 'rgba(242, 166, 90, 0.38)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(48, 48, W - 96, H - 96, 44) : ctx.rect(48, 48, W - 96, H - 96);
+        ctx.stroke();
+
+        // Top badge pill
+        const badgeTxt = `▲ ${m.label}戰績達成`;
+        ctx.font = '700 32px "Noto Sans TC", sans-serif';
+        const bw = ctx.measureText(badgeTxt).width + 64;
+        ctx.fillStyle = 'rgba(242, 166, 90, 0.18)';
+        ctx.strokeStyle = 'rgba(242, 166, 90, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect((W - bw) / 2, 128, bw, 64, 32) : ctx.rect((W - bw) / 2, 128, bw, 64);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffd166';
+        ctx.textAlign = 'center';
+        ctx.fillText(badgeTxt, W / 2, 171);
+
+        // Title & quote
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 66px "Noto Serif TC", "Noto Sans TC", sans-serif';
+        ctx.fillText(title, W / 2, 286);
+        ctx.fillStyle = 'rgba(218, 238, 228, 0.88)';
+        ctx.font = '500 32px "Noto Sans TC", sans-serif';
+        ctx.fillText('每一步都算數，你已經比尋日嘅自己更強！', W / 2, 356);
+
+        // 2x2 KPI cards
+        const kpis = [
+          [Math.round(kcal).toLocaleString(), '消耗卡路里 (kcal)'],
+          [Math.round(steps).toLocaleString(), '估算步數'],
+          [Number(distKm).toFixed(2), '距離 (km)'],
+          [`+${Math.round(ascentM)}`, '總爬升 (m)'],
+        ];
+        const cardW = 430;
+        const cardH = 230;
+        const gap = 36;
+        const startX = (W - (cardW * 2 + gap)) / 2;
+        const startY = 430;
+        kpis.forEach(([val, lbl], idx) => {
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          const x = startX + col * (cardW + gap);
+          const y = startY + row * (cardH + gap);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+          ctx.strokeStyle = 'rgba(183, 211, 196, 0.2)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(x, y, cardW, cardH, 28) : ctx.rect(x, y, cardW, cardH);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#ffd166';
+          ctx.font = '700 76px "JetBrains Mono", "Noto Sans TC", sans-serif';
+          ctx.fillText(val, x + cardW / 2, y + 118);
+          ctx.fillStyle = 'rgba(205, 230, 218, 0.85)';
+          ctx.font = '500 28px "Noto Sans TC", sans-serif';
+          ctx.fillText(lbl, x + cardW / 2, y + 180);
+        });
+
+        // Food equivalent pill
+        const foodTxt = `🍽 ${foodEquiv(kcal)}`;
+        ctx.fillStyle = 'rgba(217, 83, 38, 0.18)';
+        ctx.strokeStyle = 'rgba(242, 166, 90, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(startX, 970, cardW * 2 + gap, 92, 24) : ctx.rect(startX, 970, cardW * 2 + gap, 92);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fff5eb';
+        ctx.font = '700 34px "Noto Sans TC", sans-serif';
+        ctx.fillText(foodTxt, W / 2, 1029);
+
+        // Footer branding
+        const today = new Date().toISOString().slice(0, 10);
+        ctx.fillStyle = 'rgba(183, 211, 196, 0.8)';
+        ctx.font = '700 30px "JetBrains Mono", "Noto Sans TC", sans-serif';
+        ctx.fillText(`▲ 山脊誌 RIDGEHK.ORG · ${today}`, W / 2, 1210);
+
+        c.toBlob((blob) => resolve(blob), 'image/png');
+      });
+    }
+
+    modal.querySelector('#cel-wa').addEventListener('click', async () => {
       const txt = [
         `【山脊誌 RidgeHK · ${m.label}戰績達成】`,
         `${title}`,
@@ -396,6 +506,24 @@
         `消耗：${Math.round(kcal).toLocaleString()} kcal（${foodEquiv(kcal)}）· 約 ${Math.round(steps).toLocaleString()} 步`,
         `免費追蹤行山／步行／跑步：https://ridgehk.org/`,
       ].join('\n');
+      if (typeof File !== 'undefined' && navigator.share) {
+        const blob = await renderCelebrationCardBlob();
+        if (blob) {
+          const file = new File([blob], `ridgehk-workout-${new Date().toISOString().slice(0, 10)}.png`, { type: 'image/png' });
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({
+                files: [file],
+                title: `山脊誌 RidgeHK · ${m.label}戰績達成`,
+                text: txt,
+              });
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+            }
+          }
+        }
+      }
       window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
     });
     const close = () => {
