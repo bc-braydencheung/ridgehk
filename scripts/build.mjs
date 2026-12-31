@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20261231e';
+const ASSET_V = '20261231f';
 
 const ENROUTE_MAP = {
   '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
@@ -417,7 +417,45 @@ const homeHtml = layout({
               <div class="fitness-metric"><span>估算步數</span><strong id="home-calc-steps">-- 步</strong></div>
             </div>
             <div class="fitness-food-line" id="home-calc-food" style="margin-bottom:10px;">🍽 正在計算港式美食換算…</div>
-            <button type="button" class="btn btn-primary" id="home-quick-log" style="width:100%;padding:10px 14px;font-size:0.86rem;">🏁 記錄今次運動並播放激勵動畫</button>
+            <div class="home-fit-actions">
+              <button type="button" class="btn btn-pine" id="home-start-live" style="padding:10px 12px;font-size:0.85rem;">▶ 開始即時運動</button>
+              <button type="button" class="btn btn-primary" id="home-quick-log" style="padding:10px 12px;font-size:0.85rem;">🏁 手動記錄並播動畫</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="live-workout-panel" id="home-live-panel" aria-live="polite">
+          <div class="live-top-row">
+            <span class="live-status-badge"><i class="live-pulse-dot" id="live-pulse-dot"></i><span id="live-mode-status">進行中：行山</span></span>
+            <span class="live-gps-pill" id="live-gps-status">正在連線 GPS 衛星…</span>
+          </div>
+          <div class="live-milestone-banner" id="live-milestone-banner" role="status">
+            <div>
+              <strong id="live-milestone-title">🎉 達成階段性里程碑！</strong>
+              <span id="live-milestone-sub">繼續保持節奏，你做得非常好！</span>
+            </div>
+            <span style="font-size:1.35rem;" aria-hidden="true">🏆</span>
+          </div>
+          <div class="live-timer" id="live-timer">00:00:00</div>
+          <div class="live-metrics-grid">
+            <div class="live-metric-cell"><span>已走距離</span><strong id="live-dist">0.00 km</strong></div>
+            <div class="live-metric-cell"><span>已消耗卡路里</span><strong id="live-kcal">0 kcal</strong></div>
+            <div class="live-metric-cell"><span>實時估算步數</span><strong id="live-steps">0 步</strong></div>
+            <div class="live-metric-cell"><span>即時平均配速</span><strong id="live-pace">--:-- /km</strong></div>
+          </div>
+          <div class="live-progress-wrap">
+            <div class="live-progress-head">
+              <span>本週卡路里目標即時進度</span>
+              <strong id="live-goal-text">0 / 2,000 kcal（0%）</strong>
+            </div>
+            <div class="live-progress-track">
+              <div class="live-progress-fill" id="live-goal-bar"></div>
+            </div>
+            <div class="live-next-milestone" id="live-next-milestone">下一個階段慶祝：1.0 km 或 100 kcal</div>
+          </div>
+          <div class="live-controls">
+            <button type="button" class="btn live-btn-pause" id="live-btn-pause">⏸ 暫停</button>
+            <button type="button" class="btn btn-primary" id="live-btn-finish">🏁 結束並播放激勵動畫</button>
           </div>
         </div>
       </div>

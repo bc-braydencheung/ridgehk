@@ -451,6 +451,284 @@
       });
     }
 
+    // Live Real-Time Workout Tracker + Milestone Celebrations
+    const startLiveBtn = document.getElementById('home-start-live');
+    const livePanel = document.getElementById('home-live-panel');
+    const livePulse = document.getElementById('live-pulse-dot');
+    const liveModeStatus = document.getElementById('live-mode-status');
+    const liveGpsStatus = document.getElementById('live-gps-status');
+    const liveTimerEl = document.getElementById('live-timer');
+    const liveDistEl = document.getElementById('live-dist');
+    const liveKcalEl = document.getElementById('live-kcal');
+    const liveStepsEl = document.getElementById('live-steps');
+    const livePaceEl = document.getElementById('live-pace');
+    const liveGoalText = document.getElementById('live-goal-text');
+    const liveGoalBar = document.getElementById('live-goal-bar');
+    const liveNextMs = document.getElementById('live-next-milestone');
+    const liveMsBanner = document.getElementById('live-milestone-banner');
+    const liveMsTitle = document.getElementById('live-milestone-title');
+    const liveMsSub = document.getElementById('live-milestone-sub');
+    const pauseLiveBtn = document.getElementById('live-btn-pause');
+    const finishLiveBtn = document.getElementById('live-btn-finish');
+
+    const live = {
+      active: false,
+      paused: false,
+      mode: 'hike',
+      elapsedSec: 0,
+      distM: 0,
+      ascentM: 0,
+      lastPos: null,
+      watchId: null,
+      tickId: null,
+      wakeLock: null,
+      hitMs: new Set(),
+      msTimer: null,
+    };
+
+    const DIST_MS = [1, 3, 5, 10, 15, 20];
+    const KCAL_MS = [100, 250, 500, 750, 1000];
+    const PCT_MS = [25, 50, 75, 100];
+
+    function fmtHMS(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function showMilestone(title, sub) {
+      if (!liveMsBanner) return;
+      if (liveMsTitle) liveMsTitle.textContent = title;
+      if (liveMsSub) liveMsSub.textContent = sub;
+      liveMsBanner.classList.add('show');
+      livePanel?.classList.add('celebrating');
+      if (navigator.vibrate) {
+        try { navigator.vibrate([60, 40, 90]); } catch {}
+      }
+      clearTimeout(live.msTimer);
+      live.msTimer = setTimeout(() => {
+        liveMsBanner.classList.remove('show');
+        livePanel?.classList.remove('celebrating');
+      }, 5500);
+    }
+
+    function updateLiveUI() {
+      const distKm = live.distM / 1000;
+      const weightKg = F.getWeight();
+      const metrics = F.calcMetrics({ distKm, ascentM: live.ascentM, mode: live.mode, weightKg });
+      if (liveTimerEl) liveTimerEl.textContent = fmtHMS(live.elapsedSec);
+      if (liveDistEl) liveDistEl.textContent = `${distKm.toFixed(2)} km`;
+      if (liveKcalEl) liveKcalEl.textContent = `${metrics.kcal.toLocaleString()} kcal`;
+      if (liveStepsEl) liveStepsEl.textContent = `${metrics.steps.toLocaleString()} 步`;
+      if (livePaceEl) {
+        if (distKm >= 0.05 && live.elapsedSec >= 10) {
+          const secPerKm = live.elapsedSec / distKm;
+          const pm = Math.floor(secPerKm / 60);
+          const ps = String(Math.floor(secPerKm % 60)).padStart(2, '0');
+          livePaceEl.textContent = `${pm}:${ps} /km`;
+        } else {
+          livePaceEl.textContent = '--:-- /km';
+        }
+      }
+
+      const baseWk = F.getWeeklyKcal(F.getWorkouts());
+      const goal = F.getKcalGoal();
+      const combined = baseWk + metrics.kcal;
+      const pct = Math.min(100, Math.round((combined / Math.max(1, goal)) * 100));
+      if (liveGoalText) liveGoalText.textContent = `${combined.toLocaleString()} / ${goal.toLocaleString()} kcal（${pct}%）`;
+      if (liveGoalBar) liveGoalBar.style.width = `${pct}%`;
+
+      const nextD = DIST_MS.find((d) => distKm < d);
+      const nextK = KCAL_MS.find((k) => metrics.kcal < k);
+      if (liveNextMs) {
+        liveNextMs.textContent =
+          nextD || nextK
+            ? `下一個階段慶祝：${nextD ? `${nextD.toFixed(1)} km` : ''}${nextD && nextK ? ' 或 ' : ''}${nextK ? `${nextK} kcal` : ''}`
+            : '已突破所有預設階段里程碑，超強表現！';
+      }
+
+      // Check milestone triggers
+      for (const d of DIST_MS) {
+        const key = `d-${d}`;
+        if (distKm >= d && !live.hitMs.has(key)) {
+          live.hitMs.add(key);
+          showMilestone(`🎉 突破 ${d} 公里里程碑！`, `已消耗 ${metrics.kcal} kcal · ${F.foodEquiv(metrics.kcal)}`);
+        }
+      }
+      for (const k of KCAL_MS) {
+        const key = `k-${k}`;
+        if (metrics.kcal >= k && !live.hitMs.has(key)) {
+          live.hitMs.add(key);
+          showMilestone(`🔥 燃燒突破 ${k} kcal！`, `狀態大勇，${F.foodEquiv(metrics.kcal)}`);
+        }
+      }
+      for (const p of PCT_MS) {
+        const key = `p-${p}`;
+        if (pct >= p && Math.round((baseWk / Math.max(1, goal)) * 100) < p && !live.hitMs.has(key)) {
+          live.hitMs.add(key);
+          showMilestone(
+            p === 100 ? '🏆 本週卡路里目標 100% 達標！' : `⚡ 本週卡路里目標已達 ${p}%！`,
+            `累計 ${combined.toLocaleString()} / ${goal.toLocaleString()} kcal，繼續保持！`
+          );
+        }
+      }
+      return { distKm, ascentM: Math.round(live.ascentM), ...metrics };
+    }
+
+    async function acquireWake() {
+      if ('wakeLock' in navigator) {
+        try { live.wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+      }
+    }
+    function releaseWake() {
+      if (live.wakeLock) {
+        live.wakeLock.release().catch(() => {});
+        live.wakeLock = null;
+      }
+    }
+
+    function stopGps() {
+      if (live.watchId != null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(live.watchId);
+        live.watchId = null;
+      }
+    }
+
+    function startGps() {
+      if (!navigator.geolocation) {
+        if (liveGpsStatus) liveGpsStatus.textContent = '此瀏覽器不支援 GPS（僅計時）';
+        return;
+      }
+      if (liveGpsStatus) liveGpsStatus.textContent = '正在連線 GPS 衛星…';
+      live.watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          if (!live.active || live.paused) return;
+          const { latitude, longitude, altitude, accuracy } = pos.coords;
+          if (liveGpsStatus) liveGpsStatus.textContent = `GPS 鎖定（±${Math.round(accuracy || 0)}m）`;
+          if (accuracy && accuracy > 65) return;
+          if (live.lastPos) {
+            const step = F.haversineM(live.lastPos.lat, live.lastPos.lon, latitude, longitude);
+            if (step >= 3 && step <= 150) {
+              live.distM += step;
+              if (altitude != null && live.lastPos.alt != null) {
+                const dAlt = altitude - live.lastPos.alt;
+                if (dAlt > 1.5 && dAlt < 30) live.ascentM += dAlt;
+              }
+              live.lastPos = { lat: latitude, lon: longitude, alt: altitude };
+              updateLiveUI();
+            }
+          } else {
+            live.lastPos = { lat: latitude, lon: longitude, alt: altitude };
+          }
+        },
+        () => {
+          if (liveGpsStatus) liveGpsStatus.textContent = '未開啟定位權限（計時運作中）';
+        },
+        { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
+      );
+    }
+
+    if (startLiveBtn && livePanel) {
+      startLiveBtn.addEventListener('click', () => {
+        if (live.active) {
+          livePanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+        live.active = true;
+        live.paused = false;
+        live.mode = mode;
+        live.elapsedSec = 0;
+        live.distM = 0;
+        live.ascentM = 0;
+        live.lastPos = null;
+        live.hitMs = new Set();
+        const modeLbl = F.MODES[live.mode]?.label || '行山';
+        if (liveModeStatus) liveModeStatus.textContent = `進行中：${modeLbl}`;
+        livePulse?.classList.remove('paused');
+        if (pauseLiveBtn) pauseLiveBtn.textContent = '⏸ 暫停';
+        livePanel.classList.add('active');
+        startLiveBtn.textContent = '● 運動進行中…';
+        updateLiveUI();
+        startGps();
+        acquireWake();
+        clearInterval(live.tickId);
+        live.tickId = setInterval(() => {
+          if (live.active && !live.paused) {
+            live.elapsedSec += 1;
+            updateLiveUI();
+          }
+        }, 1000);
+        livePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
+
+    if (pauseLiveBtn) {
+      pauseLiveBtn.addEventListener('click', () => {
+        if (!live.active) return;
+        live.paused = !live.paused;
+        const modeLbl = F.MODES[live.mode]?.label || '行山';
+        if (live.paused) {
+          livePulse?.classList.add('paused');
+          if (liveModeStatus) liveModeStatus.textContent = `已暫停：${modeLbl}`;
+          pauseLiveBtn.textContent = '▶ 繼續運動';
+          live.lastPos = null;
+          releaseWake();
+        } else {
+          livePulse?.classList.remove('paused');
+          if (liveModeStatus) liveModeStatus.textContent = `進行中：${modeLbl}`;
+          pauseLiveBtn.textContent = '⏸ 暫停';
+          acquireWake();
+        }
+      });
+    }
+
+    if (finishLiveBtn) {
+      finishLiveBtn.addEventListener('click', () => {
+        if (!live.active) return;
+        const finalStats = updateLiveUI();
+        live.active = false;
+        live.paused = false;
+        clearInterval(live.tickId);
+        stopGps();
+        releaseWake();
+        livePanel?.classList.remove('active');
+        if (startLiveBtn) startLiveBtn.textContent = '▶ 開始即時運動';
+
+        const modeLbl = F.MODES[live.mode]?.label || '行山';
+        const saveDist = Number(Math.max(0.1, finalStats.distKm).toFixed(2));
+        const saveMetrics = finalStats.distKm >= 0.05
+          ? finalStats
+          : F.calcMetrics({ distKm: saveDist, ascentM: finalStats.ascentM, mode: live.mode, weightKg: F.getWeight() });
+        F.addWorkout({
+          title: `即時${modeLbl}（${fmtHMS(live.elapsedSec)}）`,
+          mode: live.mode,
+          distKm: saveDist,
+          ascentM: finalStats.ascentM,
+          kcal: saveMetrics.kcal,
+          steps: saveMetrics.steps,
+          source: 'home-live',
+        });
+        renderHomeGoal();
+        F.playCelebration({
+          title: `即時${modeLbl}完成！`,
+          mode: live.mode,
+          distKm: saveDist,
+          ascentM: finalStats.ascentM,
+          kcal: saveMetrics.kcal,
+          steps: saveMetrics.steps,
+        });
+      });
+    }
+
+    // Expose safe test hook for automated milestone verification
+    window._ridgeLiveDemoMilestone = (distKm = 1.05) => {
+      if (!live.active) startLiveBtn?.click();
+      live.distM = distKm * 1000;
+      live.elapsedSec = Math.max(live.elapsedSec, 420);
+      return updateLiveUI();
+    };
+
     renderHomeGoal();
     renderHomeCalc();
   }

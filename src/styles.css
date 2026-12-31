@@ -838,8 +838,14 @@ img, svg, canvas { max-width: 100%; display: block; }
 }
 
 .celebrate-card .btn-ghost {
-  color: #eef4f0;
-  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+}
+
+.celebrate-card .btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
 }
 
 /* Passport Fitness Dashboard, Goal Ring & Badge Wall */
@@ -2164,6 +2170,216 @@ input[type="range"] {
   font-family: var(--font-mono);
   font-size: 0.86rem;
   color: var(--pine);
+}
+
+/* Live Real-Time Workout Tracker HUD */
+.home-fit-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.live-workout-panel {
+  display: none;
+  margin-top: 16px;
+  background: linear-gradient(155deg, #102a20 0%, #173b2d 100%);
+  color: #f6f5f0;
+  border: 1px solid rgba(82, 209, 140, 0.35);
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: 0 12px 30px rgba(16, 42, 32, 0.22);
+}
+
+.live-workout-panel.active {
+  display: block;
+}
+
+.live-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.live-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #d9ffe9;
+}
+
+.live-pulse-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #52d18c;
+  box-shadow: 0 0 0 4px rgba(82, 209, 140, 0.28);
+  animation: livePulse 1.3s ease-in-out infinite;
+}
+
+.live-pulse-dot.paused {
+  background: #ffb74d;
+  animation: none;
+}
+
+@keyframes livePulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.25); opacity: 0.65; }
+}
+
+.live-gps-pill {
+  font-size: 0.74rem;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #cfe3d8;
+}
+
+.live-timer {
+  font-family: var(--font-mono);
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff;
+  line-height: 1.1;
+  margin-bottom: 14px;
+}
+
+.live-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.live-metric-cell {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.live-metric-cell span {
+  display: block;
+  font-size: 0.72rem;
+  color: #b7d3c4;
+}
+
+.live-metric-cell strong {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  color: #ffd166;
+  margin-top: 2px;
+}
+
+.live-progress-wrap {
+  margin-bottom: 14px;
+}
+
+.live-progress-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: #cfe3d8;
+  margin-bottom: 6px;
+}
+
+.live-progress-track {
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.live-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #d95326 0%, #ffb74d 60%, #52d18c 100%);
+  transition: width 0.35s ease;
+}
+
+.live-milestone-banner {
+  display: none;
+  margin-bottom: 12px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(217, 83, 38, 0.94) 0%, rgba(235, 146, 38, 0.95) 100%);
+  color: #fff;
+  border: 1px solid rgba(255, 232, 163, 0.7);
+  box-shadow: 0 10px 26px rgba(217, 83, 38, 0.35);
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  animation: milestonePop 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.live-milestone-banner.show {
+  display: flex;
+}
+
+@keyframes milestonePop {
+  from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.live-milestone-banner strong {
+  display: block;
+  font-size: 0.92rem;
+  color: #fff;
+}
+
+.live-milestone-banner span {
+  display: block;
+  font-size: 0.76rem;
+  color: #fff3d6;
+}
+
+.live-next-milestone {
+  font-size: 0.75rem;
+  color: #a9d6be;
+  margin-top: 6px;
+}
+
+.live-workout-panel.celebrating {
+  box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.65), 0 14px 36px rgba(217, 83, 38, 0.35);
+}
+
+.live-controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.live-controls .btn {
+  flex: 1 1 140px;
+  justify-content: center;
+}
+
+.live-btn-pause {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+}
+
+.live-btn-pause:hover {
+  background: rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+
+@media (max-width: 680px) {
+  .live-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-fit-actions {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Responsive: Wide Desktop / Foldable Unfolded / Mobile / Foldable Folded */
