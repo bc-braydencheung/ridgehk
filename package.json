@@ -1,0 +1,16 @@
+{
+  "name": "ridgehk",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "sample": "node scripts/sample-trails.mjs",
+    "build": "node scripts/build.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "pngjs": "^7.0.0"
+  }
+}

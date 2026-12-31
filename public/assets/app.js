@@ -1,0 +1,251 @@
+/* Shared RidgeHK client helpers: mobile nav, live HKO weather + sunset, passport storage, homepage matcher */
+(function () {
+  const STORAGE_KEY = 'ridgehk_passport_v1';
+
+  window.RidgeStore = {
+    getDone() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch {
+        return new Set();
+      }
+    },
+    saveDone(set) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+      window.dispatchEvent(new CustomEvent('ridge:passport-change', { detail: { count: set.size } }));
+    },
+    toggle(id) {
+      const s = this.getDone();
+      if (s.has(id)) s.delete(id);
+      else s.add(id);
+      this.saveDone(s);
+      return s.has(id);
+    },
+    encode(set) {
+      const raw = [...set].sort().join(',');
+      if (!raw) return 'RIDGE-EMPTY';
+      return 'RIDGE-' + btoa(unescape(encodeURIComponent(raw))).replace(/=+$/, '');
+    },
+    decode(code) {
+      const clean = (code || '').trim();
+      if (!clean.startsWith('RIDGE-')) return null;
+      const body = clean.slice(6);
+      if (body === 'EMPTY') return new Set();
+      const pad = body + '='.repeat((4 - (body.length % 4)) % 4);
+      const decoded = decodeURIComponent(escape(atob(pad)));
+      return new Set(decoded.split(',').filter(Boolean));
+    },
+  };
+
+  // Mobile nav toggle
+  const menuBtn = document.getElementById('menu-btn');
+  const navLinks = document.getElementById('nav-links');
+  if (menuBtn && navLinks) {
+    menuBtn.addEventListener('click', () => {
+      const open = navLinks.classList.toggle('open');
+      menuBtn.setAttribute('aria-expanded', String(open));
+    });
+  }
+
+  // Live HKO weather + SRS sunset
+  window.RidgeWeather = {
+    tempC: 22,
+    humidity: 70,
+    uv: null,
+    sunset: '17:50',
+    sunrise: '07:02',
+    warnings: [],
+    loaded: false,
+  };
+
+  async function loadHKO() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth() + 1;
+    const d = now.getDate();
+
+    try {
+      const [wxRes, srsRes, warnRes] = await Promise.allSettled([
+        fetch('https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=tc').then((r) => r.json()),
+        fetch(`https://data.weather.gov.hk/weatherAPI/opendata/opendata.php?dataType=SRS&rformat=json&year=${y}&month=${m}&day=${d}`).then((r) => r.json()),
+        fetch('https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=warnsum&lang=tc').then((r) => r.json()),
+      ]);
+
+      if (wxRes.status === 'fulfilled' && wxRes.value) {
+        const wx = wxRes.value;
+        const hkoTemp = (wx.temperature?.data || []).find((x) => x.place === '香港天文台') || wx.temperature?.data?.[0];
+        if (hkoTemp) window.RidgeWeather.tempC = hkoTemp.value;
+        const hum = wx.humidity?.data?.[0];
+        if (hum) window.RidgeWeather.humidity = hum.value;
+        const uv = wx.uvindex?.data?.[0];
+        if (uv) window.RidgeWeather.uv = uv.value;
+      }
+
+      if (srsRes.status === 'fulfilled' && srsRes.value?.data?.length) {
+        const row = srsRes.value.data[0];
+        if (row[1]) window.RidgeWeather.sunrise = row[1];
+        if (row[3]) window.RidgeWeather.sunset = row[3];
+      }
+
+      if (warnRes.status === 'fulfilled' && warnRes.value && typeof warnRes.value === 'object') {
+        window.RidgeWeather.warnings = Object.values(warnRes.value)
+          .map((w) => w.name)
+          .filter(Boolean);
+      }
+
+      window.RidgeWeather.loaded = true;
+    } catch {
+      // Keep fallback values silently
+    }
+
+    renderWeatherBar();
+    window.dispatchEvent(new CustomEvent('ridge:weather-ready', { detail: window.RidgeWeather }));
+  }
+
+  function renderWeatherBar() {
+    const el = document.getElementById('weather-status');
+    if (!el) return;
+    const w = window.RidgeWeather;
+    const badWarn = w.warnings.some((n) => /暴雨|雷暴|熱帶氣旋|山泥傾瀉|酷熱/.test(n));
+    const dotClass = badWarn ? 'danger' : w.warnings.length ? 'warn' : '';
+    const statusText = badWarn
+      ? `注意：${w.warnings.join('、')}`
+      : w.warnings.length
+      ? `天氣提示：${w.warnings.join('、')}`
+      : '今日適合遠足（出發前請再核對分區天氣）';
+
+    const uvPart = w.uv != null ? `<span>紫外線 <strong>${w.uv}</strong></span>` : '';
+    el.innerHTML = `
+      <span><i class="weather-dot ${dotClass}"></i>${statusText}</span>
+      <span class="weather-mono">天文台 ${w.tempC}°C · 濕度 ${w.humidity}% · 今日日落 ${w.sunset}</span>
+      ${uvPart}
+    `;
+  }
+
+  loadHKO();
+
+  // Homepage passport badge live count
+  function updateBannerCount() {
+    const el = document.getElementById('home-passport-count');
+    if (!el) return;
+    const done = window.RidgeStore.getDone();
+    el.textContent = done.size ? `你已打卡 ${done.size} / 45 條山徑` : '免登入・本機即時記錄 45 條官方山徑';
+  }
+  updateBannerCount();
+  window.addEventListener('ridge:passport-change', updateBannerCount);
+
+  // Homepage 30-second Matcher
+  const matcherRoot = document.getElementById('matcher-app');
+  if (matcherRoot && Array.isArray(window.RIDGE_TRAILS)) {
+    const state = {
+      time: 'any',
+      climb: 'any',
+      scenery: 'any',
+      region: 'any',
+    };
+
+    function miniProfileSvg(profile) {
+      const w = 260;
+      const h = 54;
+      const maxE = Math.max(...profile.map((p) => p.e), 100);
+      const minE = Math.min(...profile.map((p) => p.e), 0);
+      const span = Math.max(40, maxE - minE);
+      const pts = profile.map((p, i) => {
+        const x = (i / (profile.length - 1)) * w;
+        const y = h - 6 - ((p.e - minE) / span) * (h - 14);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+      const area = `0,${h} ${pts.join(' ')} ${w},${h}`;
+      return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="54" aria-hidden="true">
+        <defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d95326" stop-opacity="0.32"/><stop offset="100%" stop-color="#d95326" stop-opacity="0.03"/></linearGradient></defs>
+        <polygon points="${area}" fill="url(#mg)"/>
+        <polyline points="${pts.join(' ')}" fill="none" stroke="#d95326" stroke-width="2" stroke-linejoin="round"/>
+      </svg>`;
+    }
+
+    function scoreTrail(t) {
+      let score = 60;
+      const reasons = [];
+      if (state.time === 'any' || t.timeBucket === state.time) {
+        score += 12;
+        if (state.time !== 'any') reasons.push(`預計約 ${t.baseHours} 小時，符合你嘅時間預算`);
+      } else {
+        score -= 10;
+      }
+
+      if (state.climb === 'any' || t.climbLevel === state.climb) {
+        score += 12;
+        if (state.climb !== 'any') reasons.push(`累計爬升 +${t.ascentM}m，難度合拍`);
+      } else if (state.climb === 'easy' && t.climbLevel === 'hard') {
+        score -= 22;
+      } else {
+        score -= 8;
+      }
+
+      if (state.scenery === 'any' || t.scenery.includes(state.scenery)) {
+        score += 10;
+        if (state.scenery !== 'any') reasons.push(t.highlights[0]);
+      } else {
+        score -= 8;
+      }
+
+      if (state.region === 'any' || t.regionKey === state.region) {
+        score += 6;
+        if (state.region !== 'any') reasons.push(`位於${t.regionTc}`);
+      } else {
+        score -= 12;
+      }
+
+      score = Math.max(48, Math.min(99, score));
+      const reason = reasons.length ? reasons.slice(0, 2).join('；') : t.tagline;
+      return { trail: t, score, reason };
+    }
+
+    function renderMatches() {
+      const box = document.getElementById('matcher-results');
+      if (!box) return;
+      const ranked = window.RIDGE_TRAILS.map(scoreTrail)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3);
+
+      box.innerHTML = ranked
+        .map(
+          ({ trail: t, score, reason }) => `
+        <a class="trail-card" href="./trail/${t.slug}/">
+          <div class="card-top">
+            <span class="badge badge-region">${t.regionTc}</span>
+            <span class="badge badge-match">${score}% 啱你</span>
+          </div>
+          <div>
+            <h3>${t.displayTitle}</h3>
+            <p class="trail-route-sub">${t.startTc} → ${t.finishTc}</p>
+          </div>
+          <div class="mini-elev">${miniProfileSvg(t.miniProfile)}</div>
+          <p class="match-reason">${reason}</p>
+          <div class="card-stats">
+            <div class="stat-cell"><strong>${t.officialLenKm}km</strong><span>長度</span></div>
+            <div class="stat-cell"><strong>+${t.ascentM}m</strong><span>總爬升</span></div>
+            <div class="stat-cell"><strong>${t.maxElevM}m</strong><span>最高點</span></div>
+            <div class="stat-cell"><strong>${t.baseHours}h</strong><span>約需時</span></div>
+          </div>
+        </a>`
+        )
+        .join('');
+    }
+
+    matcherRoot.querySelectorAll('.pill-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.key;
+        const val = btn.dataset.val;
+        state[key] = val;
+        matcherRoot.querySelectorAll(`.pill-btn[data-key="${key}"]`).forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        renderMatches();
+      });
+    });
+
+    renderMatches();
+  }
+})();

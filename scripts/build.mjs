@@ -1,0 +1,769 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { TRAILS_EDITORIAL, GUIDES_EDITORIAL } from '../data/editorial.mjs';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const PUB = path.join(ROOT, 'public');
+const ASSETS = path.join(PUB, 'assets');
+
+fs.rmSync(PUB, { recursive: true, force: true });
+fs.mkdirSync(ASSETS, { recursive: true });
+
+// Copy CSS & JS assets
+for (const f of ['styles.css', 'app.js', 'trail.js', 'passport.js']) {
+  fs.copyFileSync(path.join(ROOT, 'src', f), path.join(ASSETS, f));
+}
+
+const computed = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'trails-computed.json'), 'utf8'));
+const passportCatalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'passport-catalog.json'), 'utf8'));
+
+const trails = Object.entries(TRAILS_EDITORIAL).map(([id, ed]) => {
+  const c = computed[id];
+  if (!c) throw new Error(`Missing computed data for ${id}`);
+  return { ...c, ...ed };
+});
+
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function writePage(relPath, html) {
+  const full = path.join(PUB, relPath);
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  fs.writeFileSync(full, html, 'utf8');
+}
+
+function miniProfileSvg(profile) {
+  const w = 260;
+  const h = 54;
+  const step = Math.max(1, Math.floor(profile.length / 26));
+  const ptsArr = profile.filter((_, i) => i % step === 0 || i === profile.length - 1);
+  const maxE = Math.max(...ptsArr.map((p) => p.e), 100);
+  const minE = Math.min(...ptsArr.map((p) => p.e), 0);
+  const span = Math.max(40, maxE - minE);
+  const pts = ptsArr.map((p, i) => {
+    const x = (i / (ptsArr.length - 1)) * w;
+    const y = h - 6 - ((p.e - minE) / span) * (h - 14);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="54" aria-hidden="true">
+    <polygon points="0,${h} ${pts.join(' ')} ${w},${h}" fill="rgba(217,83,38,0.16)"/>
+    <polyline points="${pts.join(' ')}" fill="none" stroke="#d95326" stroke-width="2" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+function layout({ title, description, activeNav = '', depth = 0, extraHead = '', body, dataScripts = '', extraScripts = '' }) {
+  const prefix = depth === 0 ? '.' : '../'.repeat(depth).slice(0, -1);
+  return `<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>${esc(title)} | 山脊誌 RidgeHK</title>
+  <meta name="description" content="${esc(description)}"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="${prefix}/assets/styles.css"/>
+  ${extraHead}
+</head>
+<body>
+  <div class="weather-bar" role="region" aria-label="即時香港行山天氣">
+    <div class="container weather-bar-inner">
+      <div class="weather-pill-group" id="weather-status">
+        <span><i class="weather-dot"></i>正在載入香港天文台即時天氣及今日日落時間…</span>
+      </div>
+      <span class="weather-src">即時數據：香港天文台開放數據</span>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="${prefix}/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 19l6-11 4 6 3-4 5 9H3z"/>
+            <path d="M3 19h18"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">山脊誌</span>
+          <span class="brand-sub">RIDGE HK</span>
+        </span>
+      </a>
+
+      <button class="menu-btn" id="menu-btn" type="button" aria-label="開啟導覽選單" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+
+      <nav class="nav-links" id="nav-links" aria-label="主導覽">
+        <a href="${prefix}/" class="${activeNav === 'home' ? 'active' : ''}">首頁</a>
+        <a href="${prefix}/#trails" class="${activeNav === 'trail' ? 'active' : ''}">精選路線</a>
+        <a href="${prefix}/#guides" class="${activeNav === 'guide' ? 'active' : ''}">行山專欄</a>
+        <a href="${prefix}/about/" class="${activeNav === 'about' ? 'active' : ''}">關於本站</a>
+        <a href="${prefix}/passport/" class="nav-passport ${activeNav === 'passport' ? 'active' : ''}">山徑護照</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>${body}</main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h4>山脊誌 RidgeHK</h4>
+          <p>香港獨立開發者維護的免費山野數據互動誌，結合官方郊野公園路線、地形高程模型與原創實戰文字攻略，協助行友更安全、有準備地探索香港山嶺。</p>
+        </div>
+        <div>
+          <h4>探索內容</h4>
+          <ul class="footer-links">
+            <li><a href="${prefix}/#matcher">30 秒今日去邊行？</a></li>
+            <li><a href="${prefix}/#trails">精選香港遠足路線</a></li>
+            <li><a href="${prefix}/passport/">香港山徑征服護照</a></li>
+            <li><a href="${prefix}/#guides">行山安全與科學專欄</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>網站資訊</h4>
+          <ul class="footer-links">
+            <li><a href="${prefix}/about/">關於山脊誌</a></li>
+            <li><a href="${prefix}/sources/">官方數據來源與鳴謝</a></li>
+            <li><a href="${prefix}/disclaimer/">行山安全免責聲明</a></li>
+            <li><a href="${prefix}/privacy/">私隱政策</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© ${new Date().getFullYear()} 山脊誌 RidgeHK · 免費開放使用</span>
+        <span>路線與地形底圖資料來源：香港特別行政區政府（漁農自然護理署、地政總署、香港天文台）及 CSDI 空間數據共享平台</span>
+      </div>
+    </div>
+  </footer>
+
+  ${dataScripts}
+  <script src="${prefix}/assets/app.js"></script>
+  ${extraScripts}
+</body>
+</html>`;
+}
+
+// 1. Homepage
+const matcherPayload = trails.map((t) => ({
+  id: t.id,
+  slug: t.slug,
+  displayTitle: t.displayTitle,
+  startTc: t.startTc,
+  finishTc: t.finishTc,
+  regionTc: t.regionTc,
+  regionKey: t.regionKey,
+  officialLenKm: t.officialLenKm,
+  ascentM: t.ascentM,
+  maxElevM: t.maxElevM,
+  baseHours: t.baseHours,
+  timeBucket: t.timeBucket,
+  climbLevel: t.climbLevel,
+  scenery: t.scenery,
+  highlights: t.highlights,
+  tagline: t.tagline,
+  miniProfile: t.profile.filter((_, i) => i % 4 === 0 || i === t.profile.length - 1).map((p) => ({ e: p.e })),
+}));
+
+const heroTrail = trails[0]; // 龍脊
+
+const homeHtml = layout({
+  title: '香港行山路線 3D 地形互動誌與深度攻略',
+  description: '山脊誌 RidgeHK：結合漁護署官方路徑、地政總署 3D 地形預覽、天文台即時日落出發模擬器、香港山徑征服護照與原創深度行山攻略。',
+  activeNav: 'home',
+  depth: 0,
+  body: `
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="eyebrow">HONG KONG TOPOGRAPHIC TRAIL JOURNAL</div>
+        <h1 class="hero-title">用真 3D 地形同實時數據，<br/>規劃你的下一趟香港山行。</h1>
+        <p class="hero-lead">山脊誌結合官方郊野公園路徑、地政總署地形圖與天文台即時日落時間，每條精選路線都提供互動 3D 飛越預覽、幾點出發最啱模擬器，以及過千字原創實戰攻略。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#matcher">30 秒配對今日路線</a>
+          <a class="btn btn-pine" href="./trail/${heroTrail.slug}/">試玩龍脊 3D 地形飛越</a>
+          <a class="btn btn-outline" href="./passport/">打開山徑征服護照</a>
+        </div>
+      </div>
+
+      <a class="hero-card" href="./trail/${heroTrail.slug}/">
+        <div>
+          <span class="hero-card-label">FEATURED RIDGE · 互動示範路線</span>
+          <h2 class="hero-card-title">${esc(heroTrail.displayTitle)}</h2>
+          <p style="margin:0;color:#cfe2d8;font-size:0.9rem;">${esc(heroTrail.subtitle)}</p>
+        </div>
+        <div class="hero-metrics">
+          <div class="hero-metric"><strong>${heroTrail.officialLenKm} km</strong><span>官方長度</span></div>
+          <div class="hero-metric"><strong>+${heroTrail.ascentM} m</strong><span>累計爬升</span></div>
+          <div class="hero-metric"><strong>${heroTrail.maxElevM} m</strong><span>最高海拔</span></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.88rem;color:#ffb99e;font-weight:700;">
+          <span>▶ 進入 3D 山勢飛越與出發模擬器</span>
+          <span>→</span>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <section class="section" id="matcher">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">30-SECOND TRAIL MATCHER</div>
+          <h2 class="section-title">30 秒「今日去邊行？」體能配對器</h2>
+          <p class="section-desc">按一下你今日嘅時間、爬升接受度同想睇嘅風景，即時篩出最啱你嘅精選香港路線。</p>
+        </div>
+      </div>
+
+      <div class="matcher-box" id="matcher-app">
+        <div class="matcher-controls">
+          <div class="matcher-group">
+            <label>1. 預計行程時間</label>
+            <div class="pill-row">
+              <button type="button" class="pill-btn active" data-key="time" data-val="any">不限</button>
+              <button type="button" class="pill-btn" data-key="time" data-val="short">≤ 2.5 小時</button>
+              <button type="button" class="pill-btn" data-key="time" data-val="mid">2.5–4 小時</button>
+              <button type="button" class="pill-btn" data-key="time" data-val="long">4 小時以上</button>
+            </div>
+          </div>
+
+          <div class="matcher-group">
+            <label>2. 爬升與梯級接受度</label>
+            <div class="pill-row">
+              <button type="button" class="pill-btn active" data-key="climb" data-val="any">不限</button>
+              <button type="button" class="pill-btn" data-key="climb" data-val="easy">輕鬆平緩</button>
+              <button type="button" class="pill-btn" data-key="climb" data-val="moderate">適中上落</button>
+              <button type="button" class="pill-btn" data-key="climb" data-val="hard">挑戰高山大斜</button>
+            </div>
+          </div>
+
+          <div class="matcher-group">
+            <label>3. 最想睇咩風景</label>
+            <div class="pill-row">
+              <button type="button" class="pill-btn active" data-key="scenery" data-val="any">全部</button>
+              <button type="button" class="pill-btn" data-key="scenery" data-val="sea">無敵海景</button>
+              <button type="button" class="pill-btn" data-key="scenery" data-val="city">城市天際線</button>
+              <button type="button" class="pill-btn" data-key="scenery" data-val="mountain">高山芒草</button>
+              <button type="button" class="pill-btn" data-key="scenery" data-val="forest">水塘樹林</button>
+            </div>
+          </div>
+
+          <div class="matcher-group">
+            <label>4. 地區偏好</label>
+            <div class="pill-row">
+              <button type="button" class="pill-btn active" data-key="region" data-val="any">全港</button>
+              <button type="button" class="pill-btn" data-key="region" data-val="hk">港島</button>
+              <button type="button" class="pill-btn" data-key="region" data-val="kln">九龍新界中</button>
+              <button type="button" class="pill-btn" data-key="region" data-val="sk">西貢</button>
+              <button type="button" class="pill-btn" data-key="region" data-val="lantau">大嶼山</button>
+              <button type="button" class="pill-btn" data-key="region" data-val="ntn">新界北</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="matcher-results" id="matcher-results"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="trails">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">CURATED HONG KONG TRAILS</div>
+          <h2 class="section-title">精選香港遠足路線誌</h2>
+          <p class="section-desc">每條路線均附真實官方座標 3D 地形飛越、可拖動海拔剖面、實時出發模擬器與深度原創攻略。</p>
+        </div>
+      </div>
+
+      <div class="trail-grid">
+        ${trails
+          .map(
+            (t) => `
+        <a class="trail-card" href="./trail/${t.slug}/">
+          <div class="card-top">
+            <span class="badge badge-region">${esc(t.regionTc)}</span>
+            <span class="badge ${t.climbLevel === 'hard' ? 'badge-orange' : 'badge-amber'}">${esc(t.difficultyTc)}</span>
+          </div>
+          <div>
+            <h3>${esc(t.displayTitle)}</h3>
+            <p class="trail-route-sub">${esc(t.startTc)} → ${esc(t.finishTc)}</p>
+          </div>
+          <div class="mini-elev">${miniProfileSvg(t.profile)}</div>
+          <p style="margin:0;font-size:0.87rem;color:var(--ink-soft);">${esc(t.tagline)}</p>
+          <div class="card-stats">
+            <div class="stat-cell"><strong>${t.officialLenKm}km</strong><span>長度</span></div>
+            <div class="stat-cell"><strong>+${t.ascentM}m</strong><span>總爬升</span></div>
+            <div class="stat-cell"><strong>${t.maxElevM}m</strong><span>最高點</span></div>
+            <div class="stat-cell"><strong>${t.steepestPct}%</strong><span>最斜段</span></div>
+          </div>
+        </a>`
+          )
+          .join('')}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="passport-banner">
+        <div>
+          <div class="eyebrow" style="color:#ffb99e;">INTERACTIVE TRAIL PASSPORT</div>
+          <h2>香港山徑征服護照 · 點亮你的專屬山野版圖</h2>
+          <p id="home-passport-count">免登入・本機即時記錄 45 條官方山徑</p>
+          <p style="margin-top:6px;font-size:0.9rem;">打卡麥理浩徑、衞奕信徑、港島徑、鳳凰徑及精選郊遊徑，自動換算累計爬升等同幾座 IFC，一鍵輸出 3000px 海報級 WhatsApp 戰績圖。</p>
+        </div>
+        <a class="btn btn-primary" href="./passport/">打開我的山徑護照 →</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="guides">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">FIELD NOTES & SAFETY</div>
+          <h2 class="section-title">香港行山安全與科學專欄</h2>
+          <p class="section-desc">結合香港亞熱帶氣候與四季日落特徵的原創實用教學。</p>
+        </div>
+      </div>
+
+      <div class="guide-grid">
+        ${GUIDES_EDITORIAL.map(
+          (g) => `
+        <a class="guide-card" href="./guide/${g.slug}/">
+          <div class="card-top">
+            <span class="badge badge-region">${esc(g.category)}</span>
+            <span style="font-size:0.8rem;color:var(--ink-muted);">閱讀約 ${g.readMinutes} 分鐘</span>
+          </div>
+          <h3>${esc(g.title)}</h3>
+          <p>${esc(g.summary)}</p>
+          <span style="font-size:0.88rem;font-weight:700;color:var(--orange);margin-top:4px;">閱讀全文 →</span>
+        </a>`
+        ).join('')}
+      </div>
+    </div>
+  </section>
+  `,
+  dataScripts: `<script>window.RIDGE_TRAILS = ${JSON.stringify(matcherPayload)};</script>`,
+});
+writePage('index.html', homeHtml);
+
+// 2. Trail Detail Pages
+const maplibreHead = `
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet"/>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+`;
+
+for (const t of trails) {
+  const trailPayload = {
+    id: t.id,
+    slug: t.slug,
+    displayTitle: t.displayTitle,
+    baseHours: t.baseHours,
+    ascentM: t.ascentM,
+    descentM: t.descentM,
+    maxElevM: t.maxElevM,
+    exposure: t.exposure,
+    bbox: t.bbox,
+    center: t.center,
+    profile: t.profile,
+  };
+
+  const tocHtml = t.sections
+    .map((s, idx) => `<li><a href="#sec-${idx + 1}">${idx + 1}. ${esc(s.heading)}</a></li>`)
+    .join('');
+
+  const sectionsHtml = t.sections
+    .map(
+      (s, idx) => `
+    <h2 id="sec-${idx + 1}">${esc(s.heading)}</h2>
+    ${s.body.map((p) => `<p>${esc(p)}</p>`).join('')}`
+    )
+    .join('');
+
+  const otherTrails = trails
+    .filter((x) => x.id !== t.id)
+    .slice(0, 3)
+    .map((x) => `<li><a href="../${x.slug}/">${esc(x.displayTitle)}（${x.officialLenKm}km · +${x.ascentM}m）</a></li>`)
+    .join('');
+
+  const html = layout({
+    title: `${t.displayTitle} 3D 地形預覽、出發時間模擬與深度攻略`,
+    description: `${t.displayTitle}（${t.startTc}至${t.finishTc}）：全長 ${t.officialLenKm} 公里、總爬升 ${t.ascentM} 米。附 3D 地形飛越、互動海拔剖面、天文台日落出發模擬器與原創交通攻略。`,
+    activeNav: 'trail',
+    depth: 2,
+    extraHead: maplibreHead,
+    body: `
+    <div class="container">
+      <nav class="breadcrumb" aria-label="麵包屑導覽">
+        <a href="../../">首頁</a><span>/</span>
+        <a href="../../#trails">精選路線</a><span>/</span>
+        <span>${esc(t.displayTitle)}</span>
+      </nav>
+
+      <div class="trail-hero-bar">
+        <div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <span class="badge badge-region">${esc(t.regionTc)}</span>
+            <span class="badge badge-orange">${esc(t.difficultyTc)}</span>
+            <span class="badge badge-amber">${esc(t.typeTc)}</span>
+          </div>
+          <h1>${esc(t.displayTitle)}</h1>
+          <p style="margin:0;color:var(--ink-soft);">${esc(t.subtitle)}</p>
+        </div>
+        <button id="passport-checkin-btn" type="button" class="btn btn-primary">+ 打卡加入香港山徑護照</button>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-card"><strong>${t.officialLenKm} km</strong><span>漁護署官方長度</span></div>
+        <div class="kpi-card"><strong>+${t.ascentM} m</strong><span>累計爬升（DEM）</span></div>
+        <div class="kpi-card"><strong>-${t.descentM} m</strong><span>累計下降（DEM）</span></div>
+        <div class="kpi-card"><strong>${t.maxElevM} m</strong><span>路線最高點</span></div>
+        <div class="kpi-card"><strong>${t.steepestPct}%</strong><span>最斜局部坡度（約 ${t.steepestAtKm}km）</span></div>
+      </div>
+
+      <section class="interactive-stage" aria-label="互動 3D 地形與出發模擬器">
+        <div class="map-panel">
+          <div class="map-toolbar">
+            <div class="map-controls-left">
+              <button type="button" class="tool-btn fly-btn" id="btn-fly">▶ 3D 飛越路線</button>
+            </div>
+            <div class="map-controls-right">
+              <button type="button" class="tool-btn active" id="btn-view-3d">3D 地形</button>
+              <button type="button" class="tool-btn" id="btn-view-2d">2D 等高線</button>
+              <button type="button" class="tool-btn" id="btn-view-sat">衛星航拍</button>
+            </div>
+          </div>
+
+          <div class="map-wrap">
+            <div id="trail-map"></div>
+            <div class="map-hud" aria-live="polite">
+              <div><span>目前位置</span><strong id="hud-dist">0.00 km</strong></div>
+              <div><span>即時海拔</span><strong id="hud-elev">-- m</strong></div>
+              <div><span>局部坡度</span><strong id="hud-grad">0%</strong></div>
+            </div>
+            <div class="landsd-credit">© 香港特別行政區政府地政總署版權所有 · 路徑：漁護署／CSDI</div>
+          </div>
+
+          <div class="profile-box">
+            <div class="profile-head">
+              <strong>互動海拔剖面圖（紅段為 ≥20% 陡坡）</strong>
+              <span class="profile-hint">手指／滑鼠左右拖動，地圖標記即時連動</span>
+            </div>
+            <div class="profile-svg-wrap" id="elevation-profile"></div>
+          </div>
+        </div>
+
+        <aside class="sim-panel" aria-label="幾點出發最啱實時模擬器">
+          <h2>幾點出發最啱？</h2>
+          <p class="sim-sub">自動對照今日香港天文台日落時間與氣溫，評估天黑風險與帶水量。</p>
+
+          <div class="sim-field">
+            <div class="sim-field-head"><label for="sim-start">預計起步時間</label><output id="out-start">09:30</output></div>
+            <input id="sim-start" type="range" min="360" max="960" step="15" value="570"/>
+          </div>
+
+          <div class="sim-field">
+            <div class="sim-field-head"><label>個人步速</label></div>
+            <div class="pill-row">
+              <button type="button" class="pill-btn pace-btn" data-mult="1.25">新手慢行</button>
+              <button type="button" class="pill-btn pace-btn active" data-mult="1.0">一般行友</button>
+              <button type="button" class="pill-btn pace-btn" data-mult="0.8">快腳操山</button>
+            </div>
+          </div>
+
+          <div class="sim-field">
+            <div class="sim-field-head"><label for="sim-rest">影相與休息總時間</label><output id="out-rest">30 分鐘</output></div>
+            <input id="sim-rest" type="range" min="0" max="120" step="10" value="30"/>
+          </div>
+
+          <div class="sim-field">
+            <div class="sim-field-head"><label for="sim-temp">氣溫（自動載入天文台）</label><output id="out-temp">22°C</output></div>
+            <input id="sim-temp" type="range" min="8" max="36" step="1" value="22"/>
+          </div>
+
+          <div class="timeline-bar" aria-hidden="true">
+            <div class="timeline-hike" id="tl-hike"></div>
+            <div class="timeline-sunset" id="tl-sunset" title="今日日落"></div>
+          </div>
+          <div class="timeline-labels">
+            <span>06:00</span>
+            <span id="sim-sunset-label">今日日落 17:50</span>
+            <span>21:00</span>
+          </div>
+
+          <div class="sim-status ok" id="sim-status" role="status"></div>
+
+          <div class="sim-metrics">
+            <div class="sim-metric"><strong id="sim-finish">--:--</strong><span>預計抵達終點</span></div>
+            <div class="sim-metric"><strong id="sim-duration">--</strong><span>預計總需時</span></div>
+            <div class="sim-metric"><strong id="sim-water">--</strong><span>建議最少飲水量</span></div>
+            <div class="sim-metric"><strong>${t.exposure === 'high' ? '高（多無遮擋）' : t.exposure === 'medium' ? '中（樹蔭參半）' : '低（多樹蔭）'}</strong><span>路線暴曬程度</span></div>
+          </div>
+
+          <strong style="font-size:0.86rem;color:var(--pine);">動態裝備核對清單（紅底為重點建議）</strong>
+          <ul class="gear-list" id="sim-gear"></ul>
+        </aside>
+      </section>
+
+      <section class="editorial-layout">
+        <article class="article-body">
+          <h2>路線速查表與交通接駁</h2>
+          <table class="info-table">
+            <tbody>
+              <tr><th style="width:120px;">起點交通</th><td>${esc(t.transport.start)}</td></tr>
+              <tr><th>終點交通</th><td>${esc(t.transport.finish)}</td></tr>
+              <tr><th>補給與公廁</th><td>${esc(t.supply)}</td></tr>
+              <tr><th>中途撤退點</th><td>${esc(t.retreat)}</td></tr>
+            </tbody>
+          </table>
+
+          ${sectionsHtml}
+
+          <h2>資料來源與更新說明</h2>
+          <p>本頁路線幾何座標、起終點與官方長度資料取自香港特別行政區政府漁農自然護理署經 CSDI 空間數據共享平台發布之公開數據；地形底圖與衛星圖層由香港特別行政區政府地政總署開放地圖 API 提供；海拔剖面按公開數碼高程模型採樣計算，實際山徑或因工程、天氣或山泥傾瀉有所改動，出發前請留意漁護署及天文台最新公布。</p>
+        </article>
+
+        <aside>
+          <div class="sidebar-card">
+            <h3>本文目錄</h3>
+            <ul class="toc-list">${tocHtml}</ul>
+          </div>
+
+          <div class="sidebar-card">
+            <h3>路線三大亮點</h3>
+            <ul class="toc-list">
+              ${t.highlights.map((h) => `<li>• ${esc(h)}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div class="sidebar-card">
+            <h3>其他精選路線</h3>
+            <ul class="toc-list">${otherTrails}</ul>
+          </div>
+        </aside>
+      </section>
+    </div>
+    `,
+    extraScripts: `<script>window.RIDGE_TRAIL = ${JSON.stringify(trailPayload)};</script><script src="../../assets/trail.js"></script>`,
+  });
+
+  writePage(`trail/${t.slug}/index.html`, html);
+}
+
+// 3. Knowledge Column Pages
+for (const g of GUIDES_EDITORIAL) {
+  const html = layout({
+    title: g.title,
+    description: g.summary,
+    activeNav: 'guide',
+    depth: 2,
+    body: `
+    <div class="container">
+      <nav class="breadcrumb"><a href="../../">首頁</a><span>/</span><a href="../../#guides">行山專欄</a><span>/</span><span>${esc(g.category)}</span></nav>
+      <div class="editorial-layout" style="margin-top:10px;">
+        <article class="article-body">
+          <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <span class="badge badge-region">${esc(g.category)}</span>
+            <span class="badge badge-amber">閱讀約 ${g.readMinutes} 分鐘</span>
+          </div>
+          <h1 style="font-size:clamp(1.6rem,3.2vw,2.2rem);margin-bottom:12px;">${esc(g.title)}</h1>
+          <p style="color:var(--ink-soft);font-size:1.03rem;">${esc(g.summary)}</p>
+          ${g.sections
+            .map((s) => `<h2>${esc(s.heading)}</h2>${s.body.map((p) => `<p>${esc(p)}</p>`).join('')}`)
+            .join('')}
+        </article>
+        <aside>
+          <div class="sidebar-card">
+            <h3>相關互動路線</h3>
+            <ul class="toc-list">
+              ${trails.map((t) => `<li><a href="../../trail/${t.slug}/">${esc(t.displayTitle)}（${t.officialLenKm}km）</a></li>`).join('')}
+            </ul>
+          </div>
+          <div class="sidebar-card">
+            <h3>安全免責提示</h3>
+            <p style="margin:0;font-size:0.86rem;color:var(--ink-soft);">本專欄內容為一般戶外知識分享，並非醫療建議；郊遊前請評估個人健康狀況及當日天文台警告。</p>
+          </div>
+        </aside>
+      </div>
+    </div>`,
+  });
+  writePage(`guide/${g.slug}/index.html`, html);
+}
+
+// 4. Passport Page
+const passportHtml = layout({
+  title: '香港山徑征服護照',
+  description: '免登入記錄你行過的麥理浩徑、衞奕信徑、港島徑、鳳凰徑及精選郊遊徑，點亮香港山野版圖並生成 3000px 高清海報級戰績分享圖。',
+  activeNav: 'passport',
+  depth: 1,
+  body: `
+  <div class="container">
+    <nav class="breadcrumb"><a href="../">首頁</a><span>/</span><span>香港山徑征服護照</span></nav>
+    <div class="section-head" style="margin-bottom:10px;">
+      <div>
+        <div class="eyebrow">HONG KONG TRAIL CONQUEST PASSPORT</div>
+        <h1 class="section-title" style="font-size:clamp(1.75rem,3.4vw,2.45rem);">香港山徑征服護照</h1>
+        <p class="section-desc">勾選你已完成的香港四大長徑（40 段）及精選郊遊徑，即時點亮山野版圖並輸出高清海報戰績卡。所有紀錄僅存於你的裝置，免註冊、零私隱風險。</p>
+      </div>
+      <button type="button" class="btn btn-primary" id="btn-make-poster">生成 3000px 高清戰績海報</button>
+    </div>
+
+    <div class="passport-hero">
+      <div class="passport-stats-card">
+        <span class="passport-rank" id="p-rank">山野初哥</span>
+        <h2 style="color:#fff;font-size:1.55rem;">我的香港山野累計戰績</h2>
+        <div class="passport-kpi-grid">
+          <div class="passport-kpi"><strong id="p-count">0 / 45</strong><span>已征服官方路段</span></div>
+          <div class="passport-kpi"><strong id="p-km">0.0 km</strong><span>累計總里程</span></div>
+          <div class="passport-kpi"><strong id="p-ascent">+0 m</strong><span>累計總爬升</span></div>
+          <div class="passport-kpi"><strong id="p-equiv">≈ 0.0 座 IFC</strong><span id="p-equiv-sub">相當於 0.0 座大帽山</span></div>
+        </div>
+        <p style="margin:0;font-size:0.84rem;color:#b2cfc0;">提示：點擊下方任何路段即可即時點亮右側香港版圖。</p>
+      </div>
+
+      <div class="passport-map-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:0.9rem;color:#fff;">香港 45 條山徑亮燈版圖</strong>
+          <span style="font-size:0.75rem;color:#ffb99e;">● 橘光＝已征服</span>
+        </div>
+        <canvas id="passport-map-canvas" width="640" height="440" aria-label="香港山徑征服亮燈地圖"></canvas>
+      </div>
+    </div>
+
+    <div class="passport-groups" id="passport-groups"></div>
+
+    <div class="restore-box">
+      <div style="flex:1;min-width:240px;">
+        <h3 style="font-size:1.05rem;margin-bottom:4px;">換機免登入還原碼</h3>
+        <p style="margin:0;font-size:0.84rem;color:var(--ink-soft);">把以下還原碼複製備份，喺新手機貼上即可還原全部打卡紀錄。</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;flex:1.4;min-width:260px;">
+        <input class="restore-input" id="restore-code-out" type="text" readonly aria-label="目前還原碼"/>
+        <button type="button" class="btn btn-outline" id="btn-copy-code">複製還原碼</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;flex:1.4;min-width:260px;">
+        <input class="restore-input" id="restore-code-in" type="text" placeholder="貼上 RIDGE-... 還原碼" aria-label="輸入還原碼"/>
+        <button type="button" class="btn btn-pine" id="btn-import-code">還原紀錄</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="poster-modal" role="dialog" aria-modal="true" aria-label="高清戰績海報預覽">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="font-size:1.2rem;">你的 3000×3750px 高清戰績海報</h3>
+        <button type="button" class="tool-btn" id="poster-close-btn">關閉</button>
+      </div>
+      <img id="poster-preview-img" class="poster-preview" alt="香港山徑征服護照高清戰績海報"/>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <a id="poster-download-link" class="btn btn-primary" download="ridgehk-passport.png">下載高清 PNG（適合 WhatsApp / IG）</a>
+      </div>
+    </div>
+  </div>
+  `,
+  extraScripts: `<script>window.RIDGE_PASSPORT = ${JSON.stringify(passportCatalog)};</script><script src="../assets/passport.js"></script>`,
+});
+writePage('passport/index.html', passportHtml);
+
+// 5. Essential AdSense Trust Pages (About / Sources / Disclaimer / Privacy)
+const staticPages = [
+  {
+    dir: 'about',
+    title: '關於山脊誌 RidgeHK',
+    nav: 'about',
+    body: `
+      <h1>關於山脊誌 RidgeHK</h1>
+      <p><strong>山脊誌（RidgeHK）</strong>是一個由香港獨立開發者設計及維護的免費香港遠足數據互動誌。建立本站的初衷很簡單：不少行山資訊分散在不同平台，新手往往只見到風景照片，卻未必清楚實際爬升坡度、暴曬程度，或者幾點起步才不會摸黑落山。</p>
+      <h2>我們的內容原則</h2>
+      <ul>
+        <li><strong>以公開官方數據為本</strong>：路線座標、長度與官方分類取自漁農自然護理署經 CSDI 空間數據共享平台發布之公開數據；底圖取自地政總署開放地圖 API；即時天氣與日出日落時間取自香港天文台開放數據。</li>
+        <li><strong>原創編寫與人工審校</strong>：每條精選路線的文字攻略均圍繞交通接駁、分段坡度、補給與撤退策略獨立撰寫，不抄襲其他網站或媒體文章。</li>
+        <li><strong>完全免費、無須登入</strong>：所有互動工具（3D 地形預覽、出發時間模擬器、香港山徑征服護照）均免費開放使用，個人打卡紀錄僅儲存在用戶自己的瀏覽器內。</li>
+      </ul>
+      <h2>聯絡與勘誤</h2>
+      <p>香港郊野山徑路況、巴士班次或設施可能隨季節與工程變更。如發現路線資料或交通資訊需要更新，歡迎透過專案頁或聯絡電郵向我們反映，我們會盡快核實修訂。</p>
+    `,
+  },
+  {
+    dir: 'sources',
+    title: '官方數據來源與知識產權鳴謝',
+    nav: '',
+    body: `
+      <h1>官方數據來源與鳴謝</h1>
+      <p>山脊誌 RidgeHK 嚴格遵守各公開數據提供機構的授權條款。本站使用的免費公開資料來源如下：</p>
+      <ul>
+        <li><strong>郊野公園遠足徑路線數據</strong>：資料由香港特別行政區政府漁農自然護理署提供，並透過空間數據共享平台入門網站（CSDI Portal）取得。相關知識產權屬香港特別行政區政府所有。</li>
+        <li><strong>香港地形圖、航拍衛星圖及中文地名圖層</strong>：採用香港特別行政區政府地政總署開放地圖 API（<code>mapapi.hkmapservice.gov.hk</code>）。地圖底圖版權屬香港特別行政區政府地政總署所有。</li>
+        <li><strong>即時天氣、警告及日出日落時間</strong>：採用香港特別行政區政府香港天文台開放數據 API（<code>data.weather.gov.hk</code>），相關知識產權屬香港特別行政區政府所有。</li>
+        <li><strong>3D 地形與海拔高程採樣</strong>：採用 AWS Open Data Terrain Tiles（Terrarium 格式開放高程瓦片）進行路線海拔剖面及三維地形渲染。</li>
+      </ul>
+    `,
+  },
+  {
+    dir: 'disclaimer',
+    title: '行山安全免責聲明',
+    nav: '',
+    body: `
+      <h1>行山安全免責聲明</h1>
+      <p>山脊誌 RidgeHK 提供的路線攻略、3D 地形預覽、海拔剖面、步程估算、飲水量建議及裝備清單均僅作一般郊遊規劃參考之用，不能取代專業領隊指導、官方現場指示或個人實地判斷。</p>
+      <ul>
+        <li>郊野環境瞬息萬變，出發前請務必查閱香港天文台最新天氣警告（包括雷暴、暴雨、山泥傾瀉、酷熱及熱帶氣旋警告）及漁護署郊野公園封路公告。</li>
+        <li>海拔剖面與坡度數據按數碼高程模型估算，與實地局部石級或崖壁可能存在誤差；步程模擬器亦無法準確預測個別人士的體能與傷患風險。</li>
+        <li>遠足者須自行承擔行程風險，量力而為、結伴同行，遇緊急情況請致電 999 並提供最近之漁護署標距柱編號。</li>
+      </ul>
+    `,
+  },
+  {
+    dir: 'privacy',
+    title: '私隱政策',
+    nav: '',
+    body: `
+      <h1>私隱政策</h1>
+      <p>山脊誌 RidgeHK 重視用戶私隱。本站無須註冊帳戶即可使用全部功能。</p>
+      <h2>本地儲存（localStorage）</h2>
+      <p>「香港山徑征服護照」的路線打卡紀錄僅儲存於你本人裝置的瀏覽器 <code>localStorage</code> 內，不會上傳至任何外部伺服器。你可隨時透過瀏覽器清除網站資料，或使用還原碼自行備份。</p>
+      <h2>第三方服務與連線</h2>
+      <p>為提供即時天氣與地圖顯示，你的瀏覽器會直接向香港天文台開放數據 API、地政總署地圖 API、公開高程瓦片及字體 CDN 發出請求。如本站日後啟用 Google AdSense 廣告服務，Google 及第三方供應商可能會使用 Cookie 根據你的瀏覽紀錄顯示合適廣告，屆時本政策將同步列出詳細 Cookie 說明與停用選項。</p>
+    `,
+  },
+];
+
+for (const sp of staticPages) {
+  const html = layout({
+    title: sp.title,
+    description: `${sp.title} — 山脊誌 RidgeHK`,
+    activeNav: sp.nav,
+    depth: 1,
+    body: `<div class="container"><nav class="breadcrumb"><a href="../">首頁</a><span>/</span><span>${esc(sp.title)}</span></nav><article class="article-body" style="max-width:860px;margin:10px 0 30px;">${sp.body}</article></div>`,
+  });
+  writePage(`${sp.dir}/index.html`, html);
+}
+
+// 6. robots.txt & sitemap.xml
+fs.writeFileSync(path.join(PUB, 'robots.txt'), 'User-agent: *\nAllow: /\n', 'utf8');
+const urls = [
+  '/',
+  '/passport/',
+  '/about/',
+  '/sources/',
+  '/disclaimer/',
+  '/privacy/',
+  ...trails.map((t) => `/trail/${t.slug}/`),
+  ...GUIDES_EDITORIAL.map((g) => `/guide/${g.slug}/`),
+];
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+  .map((u) => `  <url><loc>https://ridgehk.pages.dev${u}</loc></url>`)
+  .join('\n')}\n</urlset>\n`;
+fs.writeFileSync(path.join(PUB, 'sitemap.xml'), sitemap, 'utf8');
+
+console.log(`Built RidgeHK static site (${urls.length} pages) into public/`);

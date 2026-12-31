@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>關於山脊誌 RidgeHK | 山脊誌 RidgeHK</title>
+  <meta name="description" content="關於山脊誌 RidgeHK — 山脊誌 RidgeHK"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../assets/styles.css"/>
+  
+</head>
+<body>
+  <div class="weather-bar" role="region" aria-label="即時香港行山天氣">
+    <div class="container weather-bar-inner">
+      <div class="weather-pill-group" id="weather-status">
+        <span><i class="weather-dot"></i>正在載入香港天文台即時天氣及今日日落時間…</span>
+      </div>
+      <span class="weather-src">即時數據：香港天文台開放數據</span>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 19l6-11 4 6 3-4 5 9H3z"/>
+            <path d="M3 19h18"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">山脊誌</span>
+          <span class="brand-sub">RIDGE HK</span>
+        </span>
+      </a>
+
+      <button class="menu-btn" id="menu-btn" type="button" aria-label="開啟導覽選單" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+
+      <nav class="nav-links" id="nav-links" aria-label="主導覽">
+        <a href="../" class="">首頁</a>
+        <a href="../#trails" class="">精選路線</a>
+        <a href="../#guides" class="">行山專欄</a>
+        <a href="../about/" class="active">關於本站</a>
+        <a href="../passport/" class="nav-passport ">山徑護照</a>
+      </nav>
+    </div>
+  </header>
+
+  <main><div class="container"><nav class="breadcrumb"><a href="../">首頁</a><span>/</span><span>關於山脊誌 RidgeHK</span></nav><article class="article-body" style="max-width:860px;margin:10px 0 30px;">
+      <h1>關於山脊誌 RidgeHK</h1>
+      <p><strong>山脊誌（RidgeHK）</strong>是一個由香港獨立開發者設計及維護的免費香港遠足數據互動誌。建立本站的初衷很簡單：不少行山資訊分散在不同平台，新手往往只見到風景照片，卻未必清楚實際爬升坡度、暴曬程度，或者幾點起步才不會摸黑落山。</p>
+      <h2>我們的內容原則</h2>
+      <ul>
+        <li><strong>以公開官方數據為本</strong>：路線座標、長度與官方分類取自漁農自然護理署經 CSDI 空間數據共享平台發布之公開數據；底圖取自地政總署開放地圖 API；即時天氣與日出日落時間取自香港天文台開放數據。</li>
+        <li><strong>原創編寫與人工審校</strong>：每條精選路線的文字攻略均圍繞交通接駁、分段坡度、補給與撤退策略獨立撰寫，不抄襲其他網站或媒體文章。</li>
+        <li><strong>完全免費、無須登入</strong>：所有互動工具（3D 地形預覽、出發時間模擬器、香港山徑征服護照）均免費開放使用，個人打卡紀錄僅儲存在用戶自己的瀏覽器內。</li>
+      </ul>
+      <h2>聯絡與勘誤</h2>
+      <p>香港郊野山徑路況、巴士班次或設施可能隨季節與工程變更。如發現路線資料或交通資訊需要更新，歡迎透過專案頁或聯絡電郵向我們反映，我們會盡快核實修訂。</p>
+    </article></div></main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h4>山脊誌 RidgeHK</h4>
+          <p>香港獨立開發者維護的免費山野數據互動誌，結合官方郊野公園路線、地形高程模型與原創實戰文字攻略，協助行友更安全、有準備地探索香港山嶺。</p>
+        </div>
+        <div>
+          <h4>探索內容</h4>
+          <ul class="footer-links">
+            <li><a href="../#matcher">30 秒今日去邊行？</a></li>
+            <li><a href="../#trails">精選香港遠足路線</a></li>
+            <li><a href="../passport/">香港山徑征服護照</a></li>
+            <li><a href="../#guides">行山安全與科學專欄</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>網站資訊</h4>
+          <ul class="footer-links">
+            <li><a href="../about/">關於山脊誌</a></li>
+            <li><a href="../sources/">官方數據來源與鳴謝</a></li>
+            <li><a href="../disclaimer/">行山安全免責聲明</a></li>
+            <li><a href="../privacy/">私隱政策</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 山脊誌 RidgeHK · 免費開放使用</span>
+        <span>路線與地形底圖資料來源：香港特別行政區政府（漁農自然護理署、地政總署、香港天文台）及 CSDI 空間數據共享平台</span>
+      </div>
+    </div>
+  </footer>
+
+  
+  <script src="../assets/app.js"></script>
+  
+</body>
+</html>
