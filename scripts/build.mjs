@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20261231g';
+const ASSET_V = '20261231h';
 
 const ENROUTE_MAP = {
   '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
@@ -105,6 +105,35 @@ function miniProfileSvg(profile) {
   </svg>`;
 }
 
+function trailCoverHtml(t) {
+  const tone =
+    t.regionKey === 'sk'
+      ? 'cover-sk'
+      : t.regionKey === 'lantau'
+        ? 'cover-lantau'
+        : t.regionKey === 'hk'
+          ? 'cover-hk'
+          : t.climbLevel === 'hard'
+            ? 'cover-peak'
+            : 'cover-pine';
+  return `
+          <div class="trail-cover ${tone}">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">${esc(t.regionTc)}</span>
+              <span class="badge ${t.climbLevel === 'hard' ? 'badge-orange' : 'badge-amber'}">${esc(t.difficultyTc)}</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ ${t.maxElevM}m</span>
+              <span class="cover-meta-pill">${t.officialLenKm} km · +${t.ascentM} m</span>
+            </div>
+          </div>`;
+}
+
 function layout({ title, description, canonicalPath = '/', activeNav = '', depth = 0, extraHead = '', body, dataScripts = '', extraScripts = '' }) {
   const prefix = depth === 0 ? '.' : '../'.repeat(depth).slice(0, -1);
   const canonicalUrl = `${SITE_ORIGIN}${canonicalPath}`;
@@ -131,6 +160,7 @@ function layout({ title, description, canonicalPath = '/', activeNav = '', depth
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="${prefix}/assets/styles.css?v=${ASSET_V}"/>
+  <script>(function(){try{var t=localStorage.getItem('ridgehk_theme');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
   ${extraHead}
 </head>
 <body>
@@ -158,9 +188,15 @@ function layout({ title, description, canonicalPath = '/', activeNav = '', depth
         </span>
       </a>
 
-      <button class="menu-btn" id="menu-btn" type="button" aria-label="開啟導覽選單" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-      </button>
+      <div class="header-controls">
+        <button class="theme-toggle-btn" id="theme-toggle" type="button" aria-label="切換深色／淺色模式" aria-pressed="false" title="切換日間／夜間深綠模式">
+          <span class="theme-ic" id="theme-toggle-ic" aria-hidden="true">☾</span>
+          <span class="theme-lbl" id="theme-toggle-lbl">夜間</span>
+        </button>
+        <button class="menu-btn" id="menu-btn" type="button" aria-label="開啟導覽選單" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
 
       <nav class="nav-links" id="nav-links" aria-label="主導覽">
         <a href="${prefix}/" class="${activeNav === 'home' ? 'active' : ''}">首頁</a>
@@ -547,10 +583,7 @@ const homeHtml = layout({
           .map(
             (t) => `
         <a class="trail-card" href="./trail/${t.slug}/">
-          <div class="card-top">
-            <span class="badge badge-region">${esc(t.regionTc)}</span>
-            <span class="badge ${t.climbLevel === 'hard' ? 'badge-orange' : 'badge-amber'}">${esc(t.difficultyTc)}</span>
-          </div>
+          ${trailCoverHtml(t)}
           <div>
             <h3>${esc(t.displayTitle)}</h3>
             <p class="trail-route-sub">${esc(t.startTc)} → ${esc(t.finishTc)}</p>
@@ -662,10 +695,7 @@ const trailsIndexHtml = layout({
         .map(
           (t) => `
       <a class="trail-card" href="../trail/${t.slug}/" data-region="${esc(t.regionKey)}" data-climb="${esc(t.climbLevel)}">
-        <div class="card-top">
-          <span class="badge badge-region">${esc(t.regionTc)}</span>
-          <span class="badge ${t.climbLevel === 'hard' ? 'badge-orange' : 'badge-amber'}">${esc(t.difficultyTc)}</span>
-        </div>
+        ${trailCoverHtml(t)}
         <div>
           <h3>${esc(t.displayTitle)}</h3>
           <p class="trail-route-sub">${esc(t.startTc)} → ${esc(t.finishTc)}</p>
@@ -862,6 +892,7 @@ for (const t of trails) {
         <div class="trail-hero-actions">
           <button id="passport-checkin-btn" type="button" class="btn btn-primary">+ 打卡加入香港山徑護照</button>
           <button id="btn-print-brief" type="button" class="btn btn-outline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>列印 / 存 PDF 行程單</span></button>
+          <button id="btn-trail-sticker" type="button" class="btn btn-outline">✨ 透明軌跡貼紙 PNG</button>
         </div>
       </div>
 
@@ -1142,6 +1173,7 @@ const passportHtml = layout({
       </div>
       <div class="passport-hero-actions">
         <button type="button" class="btn btn-primary" id="btn-make-poster">生成 3000px 高清戰績海報</button>
+        <button type="button" class="btn btn-outline" id="btn-make-sticker">✨ 下載透明貼紙 PNG</button>
         <button type="button" class="btn btn-wa" id="btn-share-wa">分享至 WhatsApp</button>
         <button type="button" class="btn btn-danger-outline" id="btn-reset-passport">↺ 重置紀錄</button>
       </div>
@@ -1157,6 +1189,7 @@ const passportHtml = layout({
           <div class="passport-kpi"><strong id="p-ascent">+0 m</strong><span>累計總爬升</span></div>
           <div class="passport-kpi"><strong id="p-equiv">≈ 0.0 座 IFC</strong><span id="p-equiv-sub">相當於 0.0 座大帽山</span></div>
         </div>
+        <div class="four-trails-wrap" id="four-trails-bars" aria-label="香港四大遠足徑進度"></div>
         <p style="margin:0;font-size:0.84rem;color:#b2cfc0;">提示：點擊下方任何路段即可即時點亮右側香港版圖。</p>
       </div>
 
@@ -1215,6 +1248,23 @@ const passportHtml = layout({
           <input id="ql-asc" type="number" step="10" min="0" max="5000" placeholder="爬升 (m，平路填 0)" value="0"/>
           <button type="submit" class="btn btn-pine" style="grid-column:1/-1;padding:9px 14px;font-size:0.86rem;">✓ 存入運動紀錄並播放慶祝動畫</button>
         </form>
+      </div>
+    </div>
+
+    <div class="fitness-card" style="margin-bottom:24px;">
+      <div class="heatmap-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:4px;">12-WEEK ACTIVITY HEATMAP</div>
+          <h2 style="font-size:1.2rem;margin:0;">近 12 週運動日曆熱力圖</h2>
+        </div>
+        <span class="heatmap-summary" id="heatmap-summary">近 12 週活躍 0 日</span>
+      </div>
+      <div class="heatmap-scroll">
+        <div class="heatmap-grid" id="workout-heatmap" aria-label="近 12 週運動日曆熱力圖"></div>
+      </div>
+      <div class="heatmap-legend">
+        <span>每格代表一日（按消耗卡路里深淺著色）</span>
+        <span class="heatmap-scale">少 <i class="hm-lv0"></i><i class="hm-lv1"></i><i class="hm-lv2"></i><i class="hm-lv3"></i><i class="hm-lv4"></i> 多</span>
       </div>
     </div>
 

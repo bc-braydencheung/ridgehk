@@ -196,6 +196,27 @@
 
     const codeOut = document.getElementById('restore-code-out');
     if (codeOut) codeOut.value = window.RidgeStore.encode(doneSet);
+
+    // Render Four Great Hong Kong Trails Progress Bars
+    const fourEl = document.getElementById('four-trails-bars');
+    if (fourEl) {
+      const majors = ['麥理浩徑', '衞奕信徑', '港島徑', '鳳凰徑'];
+      fourEl.innerHTML = majors
+        .map((gName) => {
+          const items = catalog.filter((t) => t.group === gName);
+          const doneCnt = items.filter((t) => doneSet.has(t.id)).length;
+          const pct = items.length ? Math.round((doneCnt / items.length) * 100) : 0;
+          return `
+            <div class="four-trail-row">
+              <div class="four-trail-meta">
+                <span>${gName}</span>
+                <strong>${doneCnt}/${items.length} 段 · ${pct}%</strong>
+              </div>
+              <div class="four-trail-track"><div class="four-trail-fill ${pct >= 100 ? 'complete' : ''}" style="width:${pct}%;"></div></div>
+            </div>`;
+        })
+        .join('');
+    }
   }
 
   // Restore code buttons
@@ -417,6 +438,45 @@
     if (elStreak) elStreak.textContent = `${RF.computeStreakWeeks(totals.workouts)} 週`;
     if (elFood) elFood.textContent = `🍽 累計能量 ${RF.foodEquiv(totals.kcal)}`;
 
+    // Render 12-Week Activity Calendar Heatmap (84 days)
+    const hmEl = document.getElementById('workout-heatmap');
+    const hmSum = document.getElementById('heatmap-summary');
+    if (hmEl) {
+      const byDay = new Map();
+      for (const w of totals.workouts) {
+        const day = (w.date || '').slice(0, 10);
+        if (!day) continue;
+        const cur = byDay.get(day) || { kcal: 0, count: 0 };
+        cur.kcal += Number(w.kcal) || 0;
+        cur.count += 1;
+        byDay.set(day, cur);
+      }
+      const today = new Date();
+      today.setHours(12, 0, 0, 0);
+      const cells = [];
+      let activeDays = 0;
+      let total12wKcal = 0;
+      for (let i = 83; i >= 0; i--) {
+        const d = new Date(today.getTime() - i * 86400000);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const info = byDay.get(key) || { kcal: 0, count: 0 };
+        if (info.kcal > 0) {
+          activeDays++;
+          total12wKcal += info.kcal;
+        }
+        const lv = info.kcal === 0 ? 0 : info.kcal < 250 ? 1 : info.kcal < 500 ? 2 : info.kcal < 900 ? 3 : 4;
+        const tip = info.count ? `${key}：${Math.round(info.kcal).toLocaleString()} kcal（${info.count} 次運動）` : `${key}：無運動紀錄`;
+        cells.push(`<span class="hm-cell hm-lv${lv}" title="${tip}" aria-label="${tip}"></span>`);
+      }
+      hmEl.innerHTML = cells.join('');
+      if (hmSum) {
+        hmSum.textContent =
+          activeDays > 0
+            ? `近 12 週活躍 ${activeDays} 日 · 累計 ${Math.round(total12wKcal).toLocaleString()} kcal`
+            : '近 12 週活躍 0 日（完成或記錄運動即時亮燈）';
+      }
+    }
+
     const badges = RF.evaluateBadges(totals, [...doneSet], totals.workouts);
     if (elBadgeWall) {
       elBadgeWall.innerHTML = badges
@@ -617,6 +677,35 @@
         if (ioMsg) ioMsg.textContent = 'JSON 備份檔格式不正確，請確認檔案。';
       }
       jsonImportInput.value = '';
+    });
+  }
+
+  // Download Transparent Passport Sticker PNG (for IG Story / WhatsApp overlay)
+  const stickerBtn = document.getElementById('btn-make-sticker');
+  if (stickerBtn && RF && RF.downloadTransparentSticker) {
+    stickerBtn.addEventListener('click', () => {
+      const done = window.RidgeStore.getDone();
+      const doneTrails = catalog.filter((t) => done.has(t.id));
+      const km = doneTrails.reduce((s, t) => s + t.km, 0);
+      const asc = doneTrails.reduce((s, t) => s + t.ascentM, 0);
+      const totals = getCombinedTotals(done);
+      const polylines = catalog.map((t) => ({
+        coords: t.coords || [],
+        highlight: done.has(t.id),
+      }));
+      RF.downloadTransparentSticker({
+        eyebrow: `HONG KONG TRAIL PASSPORT · ${getRank(doneTrails.length)}`,
+        title: `已征服 ${doneTrails.length} / ${catalog.length} 條山徑`,
+        subtitle: `累計爬升相當於 ${(asc / IFC_M).toFixed(1)} 座 IFC`,
+        stats: [
+          ['累計里程', `${km.toFixed(1)} km`],
+          ['累計爬升', `+${asc.toLocaleString()} m`],
+          ['消耗能量', `${totals.kcal.toLocaleString()} kcal`],
+          ['估算步數', `${totals.steps.toLocaleString()} 步`],
+        ],
+        polylines,
+        filename: `ridgehk-passport-sticker-${new Date().toISOString().slice(0, 10)}.png`,
+      });
     });
   }
 

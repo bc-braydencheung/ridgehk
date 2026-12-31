@@ -48,6 +48,33 @@
     });
   }
 
+  // Dark / Light Theme Toggle (日間紙本雜誌 / 夜間山野深綠)
+  const themeBtn = document.getElementById('theme-toggle');
+  const themeIc = document.getElementById('theme-toggle-ic');
+  const themeLbl = document.getElementById('theme-toggle-lbl');
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  function syncThemeUI() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    if (themeBtn) themeBtn.setAttribute('aria-pressed', String(isDark));
+    if (themeIc) themeIc.textContent = isDark ? '☀' : '☾';
+    if (themeLbl) themeLbl.textContent = isDark ? '日間' : '夜間';
+    if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0c1713' : '#173b2d');
+  }
+  syncThemeUI();
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const nextDark = document.documentElement.getAttribute('data-theme') !== 'dark';
+      if (nextDark) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        try { localStorage.setItem('ridgehk_theme', 'dark'); } catch {}
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+        try { localStorage.setItem('ridgehk_theme', 'light'); } catch {}
+      }
+      syncThemeUI();
+    });
+  }
+
   // Live HKO weather + SRS sunset
   window.RidgeWeather = {
     tempC: 22,

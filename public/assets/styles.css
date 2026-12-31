@@ -2811,3 +2811,340 @@ input[type="range"] {
     content: none !important;
   }
 }
+
+/* ==========================================================================
+   4 Major Upgrades: Four Great Trails Bars, 12-Week Heatmap, Contour Covers, Dark Mode
+   ========================================================================== */
+
+/* Header controls & Dark Mode toggle */
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.theme-toggle-btn:hover {
+  border-color: var(--pine);
+  color: var(--pine);
+}
+
+.theme-ic {
+  font-size: 0.92rem;
+  line-height: 1;
+}
+
+@media (max-width: 400px) {
+  .theme-lbl { display: none; }
+  .theme-toggle-btn { padding: 6px 9px; }
+}
+
+/* Four Great Hong Kong Trails Progress Bars (Passport) */
+.four-trails-wrap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin: 14px 0 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+@media (max-width: 480px) {
+  .four-trails-wrap {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+
+.four-trail-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.four-trail-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  color: #cfe4d8;
+}
+
+.four-trail-meta strong {
+  font-family: var(--font-mono);
+  color: #ffffff;
+  font-size: 0.75rem;
+}
+
+.four-trail-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.four-trail-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff9966, #d95326);
+  transition: width 0.45s ease;
+}
+
+.four-trail-fill.complete {
+  background: linear-gradient(90deg, #52d18c, #24a862);
+}
+
+/* 12-Week Activity Calendar Heatmap */
+.heatmap-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.heatmap-summary {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--pine);
+  font-family: var(--font-mono);
+}
+
+.heatmap-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.heatmap-grid {
+  display: grid;
+  grid-template-rows: repeat(7, 14px);
+  grid-auto-flow: column;
+  grid-auto-columns: 14px;
+  gap: 5px;
+  width: max-content;
+}
+
+.hm-cell {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  display: block;
+  transition: transform 0.15s ease;
+}
+
+.hm-cell:hover {
+  transform: scale(1.22);
+}
+
+.hm-lv0 { background: var(--bg-alt); border: 1px solid var(--border); }
+.hm-lv1 { background: #b8dec8; }
+.hm-lv2 { background: #5eb886; }
+.hm-lv3 { background: #23754e; }
+.hm-lv4 { background: #d95326; }
+
+.heatmap-legend {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.heatmap-scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.heatmap-scale i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+/* Boutique Contour Book-Cover Trail Card Header */
+.trail-cover {
+  position: relative;
+  margin: -18px -18px 2px;
+  padding: 13px 16px 12px;
+  border-radius: 14px 14px 0 0;
+  color: #f6f5f0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.trail-cover.cover-pine {
+  background: linear-gradient(135deg, #173b2d 0%, #265945 100%);
+}
+.trail-cover.cover-sk {
+  background: linear-gradient(135deg, #123b47 0%, #1e5e68 100%);
+}
+.trail-cover.cover-lantau {
+  background: linear-gradient(135deg, #1b3648 0%, #37574c 100%);
+}
+.trail-cover.cover-hk {
+  background: linear-gradient(135deg, #1d3c34 0%, #35584a 100%);
+}
+.trail-cover.cover-peak {
+  background: linear-gradient(135deg, #2d241f 0%, #5e3121 100%);
+}
+
+.trail-cover-topo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.trail-cover-top,
+.trail-cover-bottom {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.badge-cover-region {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(4px);
+}
+
+.cover-elev-badge {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ffd7c4;
+  background: rgba(0, 0, 0, 0.28);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.cover-meta-pill {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: rgba(246, 245, 240, 0.88);
+}
+
+/* ==========================================================================
+   Dark Mode: 夜間山野深綠 (Forest Night Editorial Theme)
+   ========================================================================== */
+:root[data-theme="dark"] {
+  --bg: #0c1713;
+  --bg-alt: #13221c;
+  --surface: #152720;
+  --border: #253d33;
+  --border-strong: #355447;
+  --ink: #eef4f0;
+  --ink-soft: #bfd1c7;
+  --ink-muted: #8ea69a;
+  --pine: #6dd49e;
+  --pine-mid: #4eb983;
+  --pine-soft: rgba(109, 212, 158, 0.14);
+  --orange: #f06e41;
+  --orange-hover: #ff8257;
+  --orange-soft: rgba(240, 110, 65, 0.18);
+  --amber: #eab349;
+  --amber-soft: rgba(234, 179, 73, 0.16);
+  --danger: #f26c6c;
+  --danger-soft: rgba(242, 108, 108, 0.16);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+
+:root[data-theme="dark"] body {
+  background-image: url("data:image/svg+xml,%3Csvg width='320' height='320' viewBox='0 0 320 320' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%236dd49e' stroke-opacity='0.05' stroke-width='1'%3E%3Cpath d='M-20 80 C 60 20, 140 140, 220 70 S 320 120, 360 60'/%3E%3Cpath d='M-20 120 C 70 55, 150 175, 235 105 S 320 155, 360 95'/%3E%3Cpath d='M-20 165 C 80 100, 160 215, 245 145 S 325 195, 360 140'/%3E%3Cpath d='M-20 220 C 90 160, 175 265, 255 200 S 330 245, 360 195'/%3E%3Cpath d='M-20 280 C 100 230, 185 315, 265 255 S 335 295, 360 250'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+:root[data-theme="dark"] .site-header {
+  background: rgba(12, 23, 19, 0.9);
+}
+
+:root[data-theme="dark"] .brand-mark {
+  background: #1f4c3a;
+  color: #eef4f0;
+}
+
+:root[data-theme="dark"] .weather-bar {
+  background: #08110e;
+  border-bottom: 1px solid var(--border);
+}
+
+:root[data-theme="dark"] .btn-pine {
+  background: #1f5c43;
+  color: #ffffff;
+  border-color: #2b7a5a;
+}
+
+:root[data-theme="dark"] .btn-pine:hover {
+  background: #277355;
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .btn-outline,
+:root[data-theme="dark"] .btn-ghost {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+
+:root[data-theme="dark"] .btn-outline:hover,
+:root[data-theme="dark"] .btn-ghost:hover {
+  background: rgba(109, 212, 158, 0.14);
+  color: var(--pine);
+  border-color: var(--pine);
+}
+
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  background: #0f1d18;
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+
+:root[data-theme="dark"] .goal-ring-bg {
+  stroke: #243b31;
+}
+
+:root[data-theme="dark"] #goal-ring-pct,
+:root[data-theme="dark"] #home-goal-pct {
+  fill: #eef4f0;
+}
+
+:root[data-theme="dark"] .nav-links.open {
+  background: #12221b;
+}
+
+:root[data-theme="dark"] .hm-lv0 { background: #0f1d18; border-color: #243a30; }
+:root[data-theme="dark"] .hm-lv1 { background: #1d4a36; }
+:root[data-theme="dark"] .hm-lv2 { background: #2c7855; }
+:root[data-theme="dark"] .hm-lv3 { background: #46b27d; }
+:root[data-theme="dark"] .hm-lv4 { background: #f06e41; }

@@ -20,7 +20,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="../assets/styles.css?v=20261231g"/>
+  <link rel="stylesheet" href="../assets/styles.css?v=20261231h"/>
+  <script>(function(){try{var t=localStorage.getItem('ridgehk_theme');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
   
 </head>
 <body>
@@ -48,9 +49,15 @@
         </span>
       </a>
 
-      <button class="menu-btn" id="menu-btn" type="button" aria-label="開啟導覽選單" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-      </button>
+      <div class="header-controls">
+        <button class="theme-toggle-btn" id="theme-toggle" type="button" aria-label="切換深色／淺色模式" aria-pressed="false" title="切換日間／夜間深綠模式">
+          <span class="theme-ic" id="theme-toggle-ic" aria-hidden="true">☾</span>
+          <span class="theme-lbl" id="theme-toggle-lbl">夜間</span>
+        </button>
+        <button class="menu-btn" id="menu-btn" type="button" aria-label="開啟導覽選單" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
 
       <nav class="nav-links" id="nav-links" aria-label="主導覽">
         <a href="../" class="">首頁</a>
@@ -215,10 +222,22 @@
     <div class="trail-grid" id="trails-directory-grid" style="margin-bottom:36px;">
       
       <a class="trail-card" href="../trail/dragon-back-hk8/" data-region="hk" data-climb="moderate">
-        <div class="card-top">
-          <span class="badge badge-region">香港島</span>
-          <span class="badge badge-amber">費力</span>
-        </div>
+        
+          <div class="trail-cover cover-hk">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">香港島</span>
+              <span class="badge badge-amber">費力</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 266m</span>
+              <span class="cover-meta-pill">8.5 km · +273 m</span>
+            </div>
+          </div>
         <div>
           <h3>港島徑第八段（龍脊）</h3>
           <p class="trail-route-sub">土地灣 → 大浪灣</p>
@@ -236,10 +255,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/lion-rock-mc5/" data-region="kln" data-climb="hard">
-        <div class="card-top">
-          <span class="badge badge-region">新界中區</span>
-          <span class="badge badge-orange">難行</span>
-        </div>
+        
+          <div class="trail-cover cover-peak">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">新界中區</span>
+              <span class="badge badge-orange">難行</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 487m</span>
+              <span class="cover-meta-pill">10.6 km · +545 m</span>
+            </div>
+          </div>
         <div>
           <h3>麥理浩徑第五段（獅子山）</h3>
           <p class="trail-route-sub">大老山 → 大埔公路</p>
@@ -257,10 +288,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/sunset-peak-lt2/" data-region="lantau" data-climb="hard">
-        <div class="card-top">
-          <span class="badge badge-region">大嶼山</span>
-          <span class="badge badge-orange">難行</span>
-        </div>
+        
+          <div class="trail-cover cover-lantau">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">大嶼山</span>
+              <span class="badge badge-orange">難行</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 788m</span>
+              <span class="cover-meta-pill">6.5 km · +655 m</span>
+            </div>
+          </div>
         <div>
           <h3>鳳凰徑第二段（大東山）</h3>
           <p class="trail-route-sub">南山 → 伯公坳</p>
@@ -278,10 +321,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/high-junk-peak-cty13/" data-region="sk" data-climb="moderate">
-        <div class="card-top">
-          <span class="badge badge-region">西貢</span>
-          <span class="badge badge-amber">費力</span>
-        </div>
+        
+          <div class="trail-cover cover-sk">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">西貢</span>
+              <span class="badge badge-amber">費力</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 240m</span>
+              <span class="cover-meta-pill">6.5 km · +225 m</span>
+            </div>
+          </div>
         <div>
           <h3>釣魚翁郊遊徑</h3>
           <p class="trail-route-sub">五塊田 → 大廟坳</p>
@@ -299,10 +354,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/lau-shui-heung-cty5/" data-region="ntn" data-climb="easy">
-        <div class="card-top">
-          <span class="badge badge-region">新界北區</span>
-          <span class="badge badge-amber">費力</span>
-        </div>
+        
+          <div class="trail-cover cover-pine">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">新界北區</span>
+              <span class="badge badge-amber">費力</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 317m</span>
+              <span class="cover-meta-pill">4.4 km · +205 m</span>
+            </div>
+          </div>
         <div>
           <h3>流水響郊遊徑</h3>
           <p class="trail-route-sub">流水響水塘 → 流水響水塘</p>
@@ -320,10 +387,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/peak-pokfulam-hk1/" data-region="hk" data-climb="easy">
-        <div class="card-top">
-          <span class="badge badge-region">香港島</span>
-          <span class="badge badge-amber">普通</span>
-        </div>
+        
+          <div class="trail-cover cover-hk">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">香港島</span>
+              <span class="badge badge-amber">普通</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 437m</span>
+              <span class="cover-meta-pill">7 km · +287 m</span>
+            </div>
+          </div>
         <div>
           <h3>港島徑第一段（山頂至薄扶林）</h3>
           <p class="trail-route-sub">山頂 → 薄扶林水塘道</p>
@@ -341,10 +420,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/wanchai-gap-wong-nai-chung-hk4/" data-region="hk" data-climb="easy">
-        <div class="card-top">
-          <span class="badge badge-region">香港島</span>
-          <span class="badge badge-amber">費力</span>
-        </div>
+        
+          <div class="trail-cover cover-hk">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">香港島</span>
+              <span class="badge badge-amber">費力</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 301m</span>
+              <span class="cover-meta-pill">7.5 km · +178 m</span>
+            </div>
+          </div>
         <div>
           <h3>港島徑第四段（灣仔峽至黃泥涌峽）</h3>
           <p class="trail-route-sub">灣仔峽 → 黃泥涌峽</p>
@@ -362,10 +453,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/jardines-lookout-hk5/" data-region="hk" data-climb="moderate">
-        <div class="card-top">
-          <span class="badge badge-region">香港島</span>
-          <span class="badge badge-amber">費力</span>
-        </div>
+        
+          <div class="trail-cover cover-hk">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">香港島</span>
+              <span class="badge badge-amber">費力</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 420m</span>
+              <span class="cover-meta-pill">4 km · +208 m</span>
+            </div>
+          </div>
         <div>
           <h3>港島徑第五段（渣甸山・畢拿山）</h3>
           <p class="trail-route-sub">黃泥涌峽 → 柏架山道</p>
@@ -383,10 +486,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/tai-tam-country-trail-cty1/" data-region="hk" data-climb="moderate">
-        <div class="card-top">
-          <span class="badge badge-region">香港島</span>
-          <span class="badge badge-amber">費力</span>
-        </div>
+        
+          <div class="trail-cover cover-hk">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">香港島</span>
+              <span class="badge badge-amber">費力</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 422m</span>
+              <span class="cover-meta-pill">2.6 km · +162 m</span>
+            </div>
+          </div>
         <div>
           <h3>大潭郊遊徑</h3>
           <p class="trail-route-sub">黃泥涌水塘公園 → 黃泥涌水塘公園</p>
@@ -404,10 +519,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/twins-stanley-ws1/" data-region="hk" data-climb="hard">
-        <div class="card-top">
-          <span class="badge badge-region">香港島</span>
-          <span class="badge badge-orange">難行</span>
-        </div>
+        
+          <div class="trail-cover cover-hk">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">香港島</span>
+              <span class="badge badge-orange">難行</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 414m</span>
+              <span class="cover-meta-pill">4.8 km · +572 m</span>
+            </div>
+          </div>
         <div>
           <h3>衞奕信徑第一段（孖崗山）</h3>
           <p class="trail-route-sub">赤柱峽道 → 黃泥涌水塘</p>
@@ -425,10 +552,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/kam-shan-shing-mun-mc6/" data-region="kln" data-climb="easy">
-        <div class="card-top">
-          <span class="badge badge-region">新界中區</span>
-          <span class="badge badge-amber">普通</span>
-        </div>
+        
+          <div class="trail-cover cover-pine">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">新界中區</span>
+              <span class="badge badge-amber">普通</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 271m</span>
+              <span class="cover-meta-pill">4.6 km · +156 m</span>
+            </div>
+          </div>
         <div>
           <h3>麥理浩徑第六段（金山至城門）</h3>
           <p class="trail-route-sub">大埔公路 → 城門</p>
@@ -446,10 +585,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/needle-grassy-hill-mc7/" data-region="kln" data-climb="hard">
-        <div class="card-top">
-          <span class="badge badge-region">新界中區</span>
-          <span class="badge badge-orange">難行</span>
-        </div>
+        
+          <div class="trail-cover cover-peak">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">新界中區</span>
+              <span class="badge badge-orange">難行</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 605m</span>
+              <span class="cover-meta-pill">6.2 km · +327 m</span>
+            </div>
+          </div>
         <div>
           <h3>麥理浩徑第七段（針山・草山）</h3>
           <p class="trail-route-sub">城門 → 鉛鑛坳</p>
@@ -467,10 +618,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/tai-mo-shan-mc8/" data-region="kln" data-climb="hard">
-        <div class="card-top">
-          <span class="badge badge-region">新界中區</span>
-          <span class="badge badge-orange">難行</span>
-        </div>
+        
+          <div class="trail-cover cover-peak">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">新界中區</span>
+              <span class="badge badge-orange">難行</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 906m</span>
+              <span class="cover-meta-pill">9.7 km · +547 m</span>
+            </div>
+          </div>
         <div>
           <h3>麥理浩徑第八段（大帽山）</h3>
           <p class="trail-route-sub">鉛鑛坳 → 荃錦公路</p>
@@ -488,10 +651,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/ma-on-shan-ngong-ping-cty14/" data-region="kln" data-climb="moderate">
-        <div class="card-top">
-          <span class="badge badge-region">新界中區</span>
-          <span class="badge badge-amber">費力</span>
-        </div>
+        
+          <div class="trail-cover cover-pine">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">新界中區</span>
+              <span class="badge badge-amber">費力</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 396m</span>
+              <span class="cover-meta-pill">4.7 km · +197 m</span>
+            </div>
+          </div>
         <div>
           <h3>馬鞍山郊遊徑（昂平高原）</h3>
           <p class="trail-route-sub">馬鞍山燒烤場 → 大水井</p>
@@ -509,10 +684,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/devils-peak-ws3/" data-region="kln" data-climb="moderate">
-        <div class="card-top">
-          <span class="badge badge-region">西貢</span>
-          <span class="badge badge-amber">難行</span>
-        </div>
+        
+          <div class="trail-cover cover-pine">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">西貢</span>
+              <span class="badge badge-amber">難行</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 276m</span>
+              <span class="cover-meta-pill">9.3 km · +350 m</span>
+            </div>
+          </div>
         <div>
           <h3>衞奕信徑第三段（魔鬼山至井欄樹）</h3>
           <p class="trail-route-sub">藍田 → 井欄樹</p>
@@ -530,10 +717,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/tung-yeung-shan-ws4/" data-region="kln" data-climb="hard">
-        <div class="card-top">
-          <span class="badge badge-region">新界中區</span>
-          <span class="badge badge-orange">難行</span>
-        </div>
+        
+          <div class="trail-cover cover-peak">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">新界中區</span>
+              <span class="badge badge-orange">難行</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 543m</span>
+              <span class="cover-meta-pill">8 km · +487 m</span>
+            </div>
+          </div>
         <div>
           <h3>衞奕信徑第四段（東洋山至沙田坳）</h3>
           <p class="trail-route-sub">井欄樹 → 沙田坳</p>
@@ -551,10 +750,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/high-island-reservoir-mc1/" data-region="sk" data-climb="easy">
-        <div class="card-top">
-          <span class="badge badge-region">西貢</span>
-          <span class="badge badge-amber">費力</span>
-        </div>
+        
+          <div class="trail-cover cover-sk">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">西貢</span>
+              <span class="badge badge-amber">費力</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 124m</span>
+              <span class="cover-meta-pill">10.6 km · +196 m</span>
+            </div>
+          </div>
         <div>
           <h3>麥理浩徑第一段（萬宜水庫東壩）</h3>
           <p class="trail-route-sub">北潭湧 → 浪茄</p>
@@ -572,10 +783,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/tai-long-wan-mc2/" data-region="sk" data-climb="hard">
-        <div class="card-top">
-          <span class="badge badge-region">西貢</span>
-          <span class="badge badge-orange">非常難行</span>
-        </div>
+        
+          <div class="trail-cover cover-sk">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">西貢</span>
+              <span class="badge badge-orange">非常難行</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 288m</span>
+              <span class="cover-meta-pill">13.5 km · +488 m</span>
+            </div>
+          </div>
         <div>
           <h3>麥理浩徑第二段（浪茄・西灣・鹹田）</h3>
           <p class="trail-route-sub">浪茄 → 北潭凹</p>
@@ -593,10 +816,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/lobster-bay-cty8/" data-region="sk" data-climb="moderate">
-        <div class="card-top">
-          <span class="badge badge-region">西貢</span>
-          <span class="badge badge-amber">普通</span>
-        </div>
+        
+          <div class="trail-cover cover-sk">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">西貢</span>
+              <span class="badge badge-amber">普通</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 278m</span>
+              <span class="cover-meta-pill">2.5 km · +177 m</span>
+            </div>
+          </div>
         <div>
           <h3>龍蝦灣郊遊徑</h3>
           <p class="trail-route-sub">大坑墩 → 龍蝦灣</p>
@@ -614,10 +849,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/tai-tan-hoi-ha-cty7/" data-region="sk" data-climb="easy">
-        <div class="card-top">
-          <span class="badge badge-region">西貢</span>
-          <span class="badge badge-amber">普通</span>
-        </div>
+        
+          <div class="trail-cover cover-sk">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">西貢</span>
+              <span class="badge badge-amber">普通</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 104m</span>
+              <span class="cover-meta-pill">7.2 km · +125 m</span>
+            </div>
+          </div>
         <div>
           <h3>大灘郊遊徑（猴塘溪至海下）</h3>
           <p class="trail-route-sub">猴塘溪 → 海下村</p>
@@ -635,10 +882,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/sharp-island-cty34/" data-region="sk" data-climb="easy">
-        <div class="card-top">
-          <span class="badge badge-region">西貢</span>
-          <span class="badge badge-amber">易行</span>
-        </div>
+        
+          <div class="trail-cover cover-sk">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">西貢</span>
+              <span class="badge badge-amber">易行</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 76m</span>
+              <span class="cover-meta-pill">1.9 km · +115 m</span>
+            </div>
+          </div>
         <div>
           <h3>橋咀郊遊徑（橋咀洲至廈門灣）</h3>
           <p class="trail-route-sub">橋咀 → 廈門灣</p>
@@ -656,10 +915,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/lantau-peak-lt3/" data-region="lantau" data-climb="hard">
-        <div class="card-top">
-          <span class="badge badge-region">大嶼山</span>
-          <span class="badge badge-orange">難行</span>
-        </div>
+        
+          <div class="trail-cover cover-lantau">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">大嶼山</span>
+              <span class="badge badge-orange">難行</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 891m</span>
+              <span class="cover-meta-pill">4.5 km · +561 m</span>
+            </div>
+          </div>
         <div>
           <h3>鳳凰徑第三段（鳳凰山）</h3>
           <p class="trail-route-sub">伯公坳 → 昂坪</p>
@@ -677,10 +948,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/lo-fu-tau-cty30/" data-region="lantau" data-climb="moderate">
-        <div class="card-top">
-          <span class="badge badge-region">大嶼山</span>
-          <span class="badge badge-amber">普通</span>
-        </div>
+        
+          <div class="trail-cover cover-lantau">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">大嶼山</span>
+              <span class="badge badge-amber">普通</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 457m</span>
+              <span class="cover-meta-pill">3.4 km · +297 m</span>
+            </div>
+          </div>
         <div>
           <h3>老虎頭郊遊徑</h3>
           <p class="trail-route-sub">亞婆塱(奧運徑) → 老虎頭</p>
@@ -698,10 +981,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/nei-lak-shan-cty20/" data-region="lantau" data-climb="easy">
-        <div class="card-top">
-          <span class="badge badge-region">大嶼山</span>
-          <span class="badge badge-amber">普通</span>
-        </div>
+        
+          <div class="trail-cover cover-lantau">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">大嶼山</span>
+              <span class="badge badge-amber">普通</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 558m</span>
+              <span class="cover-meta-pill">5 km · +185 m</span>
+            </div>
+          </div>
         <div>
           <h3>彌勒山郊遊徑</h3>
           <p class="trail-route-sub">東山法門 → 東山法門</p>
@@ -719,10 +1014,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/mui-wo-nam-shan-lt1/" data-region="lantau" data-climb="easy">
-        <div class="card-top">
-          <span class="badge badge-region">大嶼山</span>
-          <span class="badge badge-amber">易行</span>
-        </div>
+        
+          <div class="trail-cover cover-lantau">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">大嶼山</span>
+              <span class="badge badge-amber">易行</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 131m</span>
+              <span class="cover-meta-pill">2.5 km · +23 m</span>
+            </div>
+          </div>
         <div>
           <h3>鳳凰徑第一段（梅窩至南山）</h3>
           <p class="trail-route-sub">梅窩 → 南山</p>
@@ -740,10 +1047,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/tai-to-yan-cty37/" data-region="ntn" data-climb="hard">
-        <div class="card-top">
-          <span class="badge badge-region">新界北區</span>
-          <span class="badge badge-orange">難行</span>
-        </div>
+        
+          <div class="trail-cover cover-peak">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">新界北區</span>
+              <span class="badge badge-orange">難行</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 542m</span>
+              <span class="cover-meta-pill">6.3 km · +377 m</span>
+            </div>
+          </div>
         <div>
           <h3>大刀屻郊遊徑</h3>
           <p class="trail-route-sub">嘉道理農場暨植物園 → 郊遊徑與往營盤及粉嶺的交接點</p>
@@ -761,10 +1080,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/tung-ping-chau-cty23/" data-region="ntn" data-climb="easy">
-        <div class="card-top">
-          <span class="badge badge-region">新界北區</span>
-          <span class="badge badge-amber">普通</span>
-        </div>
+        
+          <div class="trail-cover cover-pine">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">新界北區</span>
+              <span class="badge badge-amber">普通</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 30m</span>
+              <span class="cover-meta-pill">6 km · +55 m</span>
+            </div>
+          </div>
         <div>
           <h3>東平洲環島郊遊徑</h3>
           <p class="trail-route-sub">平洲碼頭 → 平洲碼頭</p>
@@ -782,10 +1113,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/pat-sin-leng-ws9/" data-region="ntn" data-climb="hard">
-        <div class="card-top">
-          <span class="badge badge-region">新界北區</span>
-          <span class="badge badge-orange">難行</span>
-        </div>
+        
+          <div class="trail-cover cover-peak">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">新界北區</span>
+              <span class="badge badge-orange">難行</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 600m</span>
+              <span class="cover-meta-pill">10.6 km · +463 m</span>
+            </div>
+          </div>
         <div>
           <h3>衞奕信徑第九段（九龍坑山・八仙嶺）</h3>
           <p class="trail-route-sub">九龍坑山 → 八仙嶺</p>
@@ -803,10 +1146,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/lung-mun-cty25/" data-region="ntw" data-climb="moderate">
-        <div class="card-top">
-          <span class="badge badge-region">新界西區</span>
-          <span class="badge badge-amber">費力</span>
-        </div>
+        
+          <div class="trail-cover cover-pine">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">新界西區</span>
+              <span class="badge badge-amber">費力</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 402m</span>
+              <span class="cover-meta-pill">5 km · +113 m</span>
+            </div>
+          </div>
         <div>
           <h3>龍門郊遊徑（川龍至城門菠蘿壩）</h3>
           <p class="trail-route-sub">川龍 → 菠蘿壩</p>
@@ -824,10 +1179,22 @@
         </div>
       </a>
       <a class="trail-card" href="../trail/yuen-tsuen-ancient-trail-cty28/" data-region="ntw" data-climb="moderate">
-        <div class="card-top">
-          <span class="badge badge-region">新界西區</span>
-          <span class="badge badge-amber">難行</span>
-        </div>
+        
+          <div class="trail-cover cover-pine">
+            <svg class="trail-cover-topo" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-10 72 C 55 34, 125 84, 200 44 S 290 66, 330 28" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+              <path d="M-10 54 C 60 18, 130 68, 208 26 S 292 48, 330 12" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.1"/>
+              <path d="M-10 86 C 65 54, 138 96, 215 62 S 298 80, 330 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            </svg>
+            <div class="trail-cover-top">
+              <span class="badge badge-cover-region">新界西區</span>
+              <span class="badge badge-amber">難行</span>
+            </div>
+            <div class="trail-cover-bottom">
+              <span class="cover-elev-badge">▲ 397m</span>
+              <span class="cover-meta-pill">12.5 km · +221 m</span>
+            </div>
+          </div>
         <div>
           <h3>元荃古道郊遊徑（荃灣至大棠）</h3>
           <p class="trail-route-sub">荃灣下花山  → 大棠燒烤場</p>
@@ -881,7 +1248,7 @@
   </footer>
 
   
-  <script src="../assets/app.js?v=20261231g"></script>
+  <script src="../assets/app.js?v=20261231h"></script>
   <script>
   (function(){
     var root = document.getElementById('trails-filter');

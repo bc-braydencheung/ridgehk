@@ -282,6 +282,7 @@
         }
         <div class="celebrate-actions">
           <button type="button" class="btn btn-primary" id="cel-replay">▶ 再播一次激勵動畫</button>
+          <button type="button" class="btn btn-ghost" id="cel-sticker">✨ 下載透明貼紙 PNG</button>
           <button type="button" class="btn btn-wa" id="cel-wa">分享至 WhatsApp</button>
           <button type="button" class="btn btn-ghost" id="cel-close">收起</button>
         </div>
@@ -374,6 +375,19 @@
       animateNumbers();
       runParticles();
     });
+    modal.querySelector('#cel-sticker').addEventListener('click', () => {
+      downloadTransparentSticker({
+        eyebrow: `RIDGEHK · ${m.en.toUpperCase()} ACHIEVEMENT`,
+        title,
+        stats: [
+          ['距離', `${Number(distKm).toFixed(2)} km`],
+          ['總爬升', `+${Math.round(ascentM)} m`],
+          ['消耗能量', `${Math.round(kcal).toLocaleString()} kcal`],
+          ['估算步數', `${Math.round(steps).toLocaleString()} 步`],
+        ],
+        filename: `ridgehk-sticker-${new Date().toISOString().slice(0, 10)}.png`,
+      });
+    });
     modal.querySelector('#cel-wa').addEventListener('click', () => {
       const txt = [
         `【山脊誌 RidgeHK · ${m.label}戰績達成】`,
@@ -392,6 +406,153 @@
     modal.addEventListener('click', (e) => {
       if (e.target === modal || e.target === canvas) close();
     });
+  }
+
+  function downloadTransparentSticker({
+    eyebrow = '山脊誌 RIDGEHK.ORG',
+    title = '香港山野戰績',
+    subtitle = '',
+    stats = [],
+    polylines = [],
+    filename = 'ridgehk-sticker.png',
+  }) {
+    const W = 1200;
+    const H = 1200;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 4;
+
+    // Optional real GPS polylines (array of { coords: [[lon, lat], ...], highlight: bool })
+    let yCursor = 160;
+    if (polylines.length) {
+      let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+      for (const pl of polylines) {
+        for (const pt of pl.coords || []) {
+          if (pt[0] < minLon) minLon = pt[0];
+          if (pt[0] > maxLon) maxLon = pt[0];
+          if (pt[1] < minLat) minLat = pt[1];
+          if (pt[1] > maxLat) maxLat = pt[1];
+        }
+      }
+      if (Number.isFinite(minLon)) {
+        const boxX = 120;
+        const boxY = 120;
+        const boxW = W - 240;
+        const boxH = 470;
+        const spanLon = Math.max(0.002, maxLon - minLon);
+        const spanLat = Math.max(0.002, maxLat - minLat);
+        const scale = Math.min(boxW / spanLon, boxH / spanLat);
+        const offX = boxX + (boxW - spanLon * scale) / 2;
+        const offY = boxY + (boxH - spanLat * scale) / 2;
+        const proj = ([lon, lat]) => [offX + (lon - minLon) * scale, offY + (maxLat - lat) * scale];
+
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (const pl of polylines) {
+          const pts = pl.coords || [];
+          if (pts.length < 2) continue;
+          ctx.beginPath();
+          pts.forEach((p, idx) => {
+            const [x, y] = proj(p);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          if (pl.highlight) {
+            ctx.strokeStyle = '#ff7b47';
+            ctx.lineWidth = polylines.length === 1 ? 10 : 6.5;
+            ctx.shadowColor = 'rgba(255, 106, 48, 0.72)';
+            ctx.shadowBlur = 18;
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = polylines.length === 1 ? 4.5 : 2.8;
+            ctx.shadowBlur = 6;
+            ctx.stroke();
+            if (polylines.length === 1) {
+              const [sx, sy] = proj(pts[0]);
+              const [ex, ey] = proj(pts[pts.length - 1]);
+              ctx.fillStyle = '#52d18c';
+              ctx.beginPath();
+              ctx.arc(sx, sy, 12, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#ff6b35';
+              ctx.beginPath();
+              ctx.arc(ex, ey, 12, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else {
+            ctx.shadowColor = 'rgba(0,0,0,0.35)';
+            ctx.shadowBlur = 4;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+          }
+        }
+        yCursor = 665;
+      }
+    } else {
+      yCursor = 340;
+    }
+
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 3;
+
+    // Eyebrow
+    ctx.fillStyle = '#ffb596';
+    ctx.font = '700 28px "JetBrains Mono", "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(eyebrow, W / 2, yCursor);
+
+    // Title
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 62px "Noto Serif TC", "Noto Sans TC", sans-serif';
+    ctx.fillText(title, W / 2, yCursor + 78);
+
+    if (subtitle) {
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.font = '600 30px "Noto Sans TC", sans-serif';
+      ctx.fillText(subtitle, W / 2, yCursor + 128);
+    }
+
+    // Stats row (2x2 or 1xN)
+    const rowY = yCursor + (subtitle ? 215 : 175);
+    const cols = stats.length <= 3 ? stats.length : 2;
+    const colW = (W - 180) / Math.max(1, cols);
+    stats.forEach(([lbl, val], idx) => {
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const cx = 90 + col * colW + colW / 2;
+      const cy = rowY + row * 145;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.font = '600 26px "Noto Sans TC", sans-serif';
+      ctx.fillText(lbl, cx, cy);
+      ctx.fillStyle = idx === 1 ? '#ff9b70' : '#ffffff';
+      ctx.font = '700 56px "JetBrains Mono", "Noto Sans TC", sans-serif';
+      ctx.fillText(val, cx, cy + 62);
+    });
+
+    // Subtle editorial watermark
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.font = '700 24px "JetBrains Mono", "Noto Sans TC", sans-serif';
+    ctx.fillText('▲ 山脊誌 RIDGEHK.ORG', W / 2, H - 56);
+
+    c.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2500);
+    }, 'image/png');
   }
 
   window.RidgeFitness = {
@@ -413,5 +574,6 @@
     exportBackupJson,
     importBackupJson,
     playCelebration,
+    downloadTransparentSticker,
   };
 })();

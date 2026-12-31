@@ -592,6 +592,24 @@
     printBtn.addEventListener('click', () => window.print());
   }
 
+  const trailStickerBtn = document.getElementById('btn-trail-sticker');
+  if (trailStickerBtn && window.RidgeFitness && window.RidgeFitness.downloadTransparentSticker) {
+    trailStickerBtn.addEventListener('click', () => {
+      window.RidgeFitness.downloadTransparentSticker({
+        eyebrow: 'HONG KONG OFFICIAL TRAIL · RIDGEHK',
+        title: trail.displayTitle,
+        subtitle: `最高點 ▲ ${trail.maxElevM} m · 預計 ${trail.baseHours} 小時`,
+        stats: [
+          ['官方長度', `${trail.officialLenKm} km`],
+          ['累計爬升', `+${trail.ascentM} m`],
+          ['最高海拔', `${trail.maxElevM} m`],
+        ],
+        polylines: [{ coords: trail.coords || [], highlight: true }],
+        filename: `ridgehk-${trail.slug}-sticker.png`,
+      });
+    });
+  }
+
   // Sticky Editorial TOC Active Highlight
   const tocLinks = [...document.querySelectorAll('#editorial-toc a[href^="#sec-"]')];
   if (tocLinks.length && 'IntersectionObserver' in window) {
