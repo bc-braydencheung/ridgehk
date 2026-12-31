@@ -296,11 +296,16 @@
     ctx.strokeRect(170, 620, 2660, 1750);
 
     // Stats Grid (4 cards)
+    const RF = window.RidgeFitness;
+    const wkList = RF ? RF.getWorkouts() : [];
+    const baseCalc = RF ? RF.calcMetrics({ distKm: totalKm, ascentM: totalAscent, mode: 'hike' }) : { kcal: 0, steps: 0 };
+    const extraKcal = wkList.reduce((s, w) => s + (w.kcal || 0), 0);
+    const totalKcalPoster = Math.max(baseCalc.kcal, extraKcal);
     const stats = [
       ['已征服路線', `${doneSet.size} / ${catalog.length}`],
       ['累計總里程', `${totalKm.toFixed(1)} km`],
       ['累計總爬升', `+${totalAscent.toLocaleString()} m`],
-      ['高度換算', `${(totalAscent / IFC_M).toFixed(1)} 座 IFC`],
+      ['累計燃燒能量', `${totalKcalPoster.toLocaleString()} kcal`],
     ];
     stats.forEach(([label, val], idx) => {
       const col = idx % 2;
@@ -345,5 +350,276 @@
     });
   }
 
+  // Fitness Dashboard, Weekly Calorie Goal Ring, Badges, Quick Log & GPX/JSON Import-Export
+  const RF = window.RidgeFitness;
+  const goalInput = document.getElementById('goal-kcal-input');
+  const weightInput = document.getElementById('pass-weight-input');
+  const goalRingFg = document.getElementById('goal-ring-fg');
+  const goalPctEl = document.getElementById('goal-ring-pct');
+  const goalSubEl = document.getElementById('goal-ring-sub');
+  const elTotKcal = document.getElementById('fit-tot-kcal');
+  const elTotSteps = document.getElementById('fit-tot-steps');
+  const elStreak = document.getElementById('fit-streak');
+  const elFood = document.getElementById('fit-food-equiv');
+  const elBadgeWall = document.getElementById('badge-wall');
+  const elWorkoutList = document.getElementById('workout-log-list');
+  const ioMsg = document.getElementById('io-status-msg');
+
+  function getCombinedTotals(doneSet) {
+    const workouts = RF ? RF.getWorkouts() : [];
+    const loggedSlugs = new Set(workouts.map((w) => w.slug).filter(Boolean));
+    let km = 0;
+    let asc = 0;
+    let kcal = 0;
+    let steps = 0;
+    for (const w of workouts) {
+      km += Number(w.distKm) || 0;
+      asc += Number(w.ascentM) || 0;
+      kcal += Number(w.kcal) || 0;
+      steps += Number(w.steps) || 0;
+    }
+    for (const t of catalog) {
+      if (doneSet.has(t.id) && !loggedSlugs.has(t.slug)) {
+        km += Number(t.lenKm) || 0;
+        asc += Number(t.ascentM) || 0;
+        if (RF) {
+          const m = RF.calcMetrics({ distKm: t.lenKm, ascentM: t.ascentM, mode: 'hike' });
+          kcal += m.kcal;
+          steps += m.steps;
+        }
+      }
+    }
+    return { km, ascentM: Math.round(asc), kcal: Math.round(kcal), steps: Math.round(steps), workouts };
+  }
+
+  function renderFitnessDash() {
+    if (!RF) return;
+    const doneSet = window.RidgeStore.getDone();
+    const totals = getCombinedTotals(doneSet);
+    const goal = RF.getKcalGoal();
+    const wkKcal = RF.getWeeklyKcal(totals.workouts);
+    const pct = Math.min(100, Math.round((wkKcal / Math.max(1, goal)) * 100));
+    const C = 2 * Math.PI * 54;
+    if (goalRingFg) {
+      goalRingFg.setAttribute('stroke-dasharray', String(C.toFixed(1)));
+      goalRingFg.setAttribute('stroke-dashoffset', String((C * (1 - pct / 100)).toFixed(1)));
+      goalRingFg.classList.toggle('done', pct >= 100);
+    }
+    if (goalPctEl) goalPctEl.textContent = `${pct}%`;
+    if (goalSubEl) {
+      goalSubEl.textContent =
+        pct >= 100
+          ? `🎉 本週已燃燒 ${wkKcal.toLocaleString()} / ${goal.toLocaleString()} kcal（已達標！）`
+          : `本週已燃燒 ${wkKcal.toLocaleString()} / ${goal.toLocaleString()} kcal（尚差 ${(goal - wkKcal).toLocaleString()} kcal）`;
+    }
+    if (elTotKcal) elTotKcal.textContent = `${totals.kcal.toLocaleString()} kcal`;
+    if (elTotSteps) elTotSteps.textContent = `${totals.steps.toLocaleString()} 步`;
+    if (elStreak) elStreak.textContent = `${RF.computeStreakWeeks(totals.workouts)} 週`;
+    if (elFood) elFood.textContent = `🍽 累計能量 ${RF.foodEquiv(totals.kcal)}`;
+
+    const badges = RF.evaluateBadges(totals, [...doneSet], totals.workouts);
+    if (elBadgeWall) {
+      elBadgeWall.innerHTML = badges
+        .map(
+          (b) => `
+          <div class="badge-item ${b.unlocked ? 'unlocked' : ''}">
+            <div class="badge-icon">${b.icon}</div>
+            <div class="badge-name">${b.name}</div>
+            <div class="badge-desc">${b.desc}</div>
+          </div>`
+        )
+        .join('');
+    }
+
+    if (elWorkoutList) {
+      if (!totals.workouts.length) {
+        elWorkoutList.innerHTML = '<div style="font-size:0.84rem;color:var(--ink-muted);">暫未有詳細運動紀錄——你可以喺下方新增步行／跑步／行山紀錄，或直接匯入 GPX 檔！</div>';
+      } else {
+        elWorkoutList.innerHTML = totals.workouts
+          .slice(0, 25)
+          .map((w) => {
+            const m = RF.MODES[w.mode] || RF.MODES.hike;
+            return `
+            <div class="workout-row">
+              <div>
+                <strong>${m.icon} ${w.title}</strong>
+                <div style="font-size:0.74rem;color:var(--ink-muted);">${w.date} · ${m.label} · ${w.distKm} km · +${w.ascentM} m · ${w.steps.toLocaleString()} 步 · <strong style="color:var(--orange);">${w.kcal} kcal</strong></div>
+              </div>
+              <button type="button" class="btn btn-ghost" data-del-workout="${w.id}" style="padding:4px 9px;font-size:0.74rem;">刪除</button>
+            </div>`;
+          })
+          .join('');
+        elWorkoutList.querySelectorAll('[data-del-workout]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            RF.deleteWorkout(btn.dataset.delWorkout);
+            renderFitnessDash();
+          });
+        });
+      }
+    }
+  }
+
+  if (goalInput && RF) {
+    goalInput.value = String(RF.getKcalGoal());
+    goalInput.addEventListener('change', () => {
+      RF.setKcalGoal(goalInput.value);
+      renderFitnessDash();
+    });
+  }
+  if (weightInput && RF) {
+    weightInput.value = String(RF.getWeight());
+    weightInput.addEventListener('change', () => {
+      RF.setWeight(weightInput.value);
+      renderFitnessDash();
+    });
+  }
+
+  // Play Motivational Celebration Animation on demand
+  const playCelBtn = document.getElementById('btn-play-celebrate');
+  if (playCelBtn && RF) {
+    playCelBtn.addEventListener('click', () => {
+      const doneSet = window.RidgeStore.getDone();
+      const totals = getCombinedTotals(doneSet);
+      const unlocked = RF.evaluateBadges(totals, [...doneSet], totals.workouts).filter((b) => b.unlocked);
+      RF.playCelebration({
+        title: '你的香港山野運動總戰績',
+        mode: totals.workouts[0]?.mode || 'hike',
+        distKm: totals.km,
+        ascentM: totals.ascentM,
+        kcal: totals.kcal,
+        steps: totals.steps,
+        badges: unlocked.slice(0, 5),
+        cheer: unlocked.length
+          ? `已解鎖 ${unlocked.length} / 10 款香港成就勳章，繼續燃燒每一公里！`
+          : '踏出第一步就已經贏咗，今日就去行山、步行或慢跑打卡！',
+      });
+    });
+  }
+
+  // Quick Manual Logger (Hike / Walk / Run)
+  const quickForm = document.getElementById('quick-log-form');
+  if (quickForm && RF) {
+    quickForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const mode = document.getElementById('ql-mode').value;
+      const title = document.getElementById('ql-title').value.trim() || `${RF.MODES[mode]?.label || '運動'}紀錄`;
+      const distKm = Number(document.getElementById('ql-km').value) || 0;
+      const ascentM = Number(document.getElementById('ql-asc').value) || 0;
+      if (distKm <= 0) return;
+      const calc = RF.calcMetrics({ distKm, ascentM, mode });
+      const item = RF.addWorkout({ mode, title, distKm, ascentM, kcal: calc.kcal, steps: calc.steps, source: 'manual' });
+      document.getElementById('ql-title').value = '';
+      renderFitnessDash();
+      const wkKcal = RF.getWeeklyKcal(RF.getWorkouts());
+      const goal = RF.getKcalGoal();
+      RF.playCelebration({
+        title: `已紀錄：${item.title}`,
+        mode,
+        distKm: item.distKm,
+        ascentM: item.ascentM,
+        kcal: item.kcal,
+        steps: item.steps,
+        cheer:
+          wkKcal >= goal
+            ? `🎉 本週已達標 ${wkKcal.toLocaleString()} / ${goal.toLocaleString()} kcal！太強啦！`
+            : `本週進度：${wkKcal.toLocaleString()} / ${goal.toLocaleString()} kcal，保持呢股節奏！`,
+      });
+    });
+  }
+
+  // GPX File Import with Auto Trail Matching
+  const gpxInput = document.getElementById('gpx-import-input');
+  if (gpxInput && RF) {
+    gpxInput.addEventListener('change', async () => {
+      const file = gpxInput.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      const parsed = RF.parseGpx(text);
+      if (!parsed) {
+        if (ioMsg) ioMsg.textContent = '未能解析此 GPX 檔（請確認包含 <trkpt> 座標）。';
+        return;
+      }
+      const mode = document.getElementById('gpx-import-mode')?.value || 'hike';
+      const calc = RF.calcMetrics({ distKm: parsed.distKm, ascentM: parsed.ascentM, mode });
+      const item = RF.addWorkout({
+        title: parsed.title,
+        date: parsed.date,
+        mode,
+        distKm: parsed.distKm,
+        ascentM: parsed.ascentM,
+        durationMin: parsed.durationMin,
+        kcal: calc.kcal,
+        steps: calc.steps,
+        source: 'gpx',
+      });
+
+      // Auto-match official trails within ~800m of trackpoints
+      const doneSet = window.RidgeStore.getDone();
+      const matchedNames = [];
+      const samplePts = parsed.points.filter((_, i) => i % Math.max(1, Math.floor(parsed.points.length / 40)) === 0);
+      for (const t of catalog) {
+        if (doneSet.has(t.id) || !t.coords?.length) continue;
+        const mid = t.coords[Math.floor(t.coords.length / 2)];
+        const hit = samplePts.some((p) => RF.haversineM(p.lon, p.lat, mid[0], mid[1]) < 850);
+        if (hit) {
+          doneSet.add(t.id);
+          matchedNames.push(t.name);
+        }
+      }
+      if (matchedNames.length) window.RidgeStore.saveDone(doneSet);
+      renderAll();
+      renderFitnessDash();
+      gpxInput.value = '';
+
+      if (ioMsg) {
+        ioMsg.textContent = `✓ 已匯入「${item.title}」（${item.distKm} km · ${item.kcal} kcal）` + (matchedNames.length ? `，並自動亮燈配對：${matchedNames.join('、')}` : '');
+      }
+      RF.playCelebration({
+        title: `GPX 匯入成功：${item.title}`,
+        mode,
+        distKm: item.distKm,
+        ascentM: item.ascentM,
+        kcal: item.kcal,
+        steps: item.steps,
+        cheer: matchedNames.length ? `自動幫你點亮官方山徑：${matchedNames.join('、')}！` : '軌跡已加入你的運動總戰績！',
+      });
+    });
+  }
+
+  // Full JSON Backup Export & Import
+  const exportJsonBtn = document.getElementById('btn-export-json');
+  const jsonImportInput = document.getElementById('json-import-input');
+  if (exportJsonBtn && RF) {
+    exportJsonBtn.addEventListener('click', () => {
+      const data = RF.exportBackupJson();
+      const blob = new Blob([data], { type: 'application/json' });
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = u;
+      a.download = `ridgehk-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 2000);
+      if (ioMsg) ioMsg.textContent = '✓ 已匯出完整山脊誌 JSON 備份檔。';
+    });
+  }
+  if (jsonImportInput && RF) {
+    jsonImportInput.addEventListener('change', async () => {
+      const file = jsonImportInput.files?.[0];
+      if (!file) return;
+      try {
+        const res = RF.importBackupJson(await file.text());
+        renderAll();
+        renderFitnessDash();
+        if (ioMsg) ioMsg.textContent = `✓ 已還原備份：${res.passportCount} 條山徑打卡、${res.workoutCount} 筆運動紀錄。`;
+      } catch {
+        if (ioMsg) ioMsg.textContent = 'JSON 備份檔格式不正確，請確認檔案。';
+      }
+      jsonImportInput.value = '';
+    });
+  }
+
   renderAll();
+  renderFitnessDash();
 })();

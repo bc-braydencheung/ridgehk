@@ -6,13 +6,13 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20261231b';
+const ASSET_V = '20261231c';
 
 fs.rmSync(PUB, { recursive: true, force: true });
 fs.mkdirSync(ASSETS, { recursive: true });
 
 // Copy CSS, JS & PWA assets
-for (const f of ['styles.css', 'app.js', 'trail.js', 'passport.js', 'icon.svg']) {
+for (const f of ['styles.css', 'app.js', 'fitness.js', 'trail.js', 'passport.js', 'icon.svg']) {
   fs.copyFileSync(path.join(ROOT, 'src', f), path.join(ASSETS, f));
 }
 fs.copyFileSync(path.join(ROOT, 'src', 'sw.js'), path.join(PUB, 'sw.js'));
@@ -605,6 +605,7 @@ for (const t of trails) {
     id: t.id,
     slug: t.slug,
     displayTitle: t.displayTitle,
+    officialLenKm: t.officialLenKm,
     baseHours: t.baseHours,
     ascentM: t.ascentM,
     descentM: t.descentM,
@@ -703,18 +704,20 @@ for (const t of trails) {
           <div class="nav-pro-bar" aria-label="專業級離線 GPS 導航工具列">
             <div class="nav-pro-actions">
               <button type="button" class="nav-pro-btn primary" id="btn-gps-nav">▶ 啟動離線 GPS 導航</button>
+              <button type="button" class="nav-pro-btn ready" id="btn-finish-workout">🏁 完成並播放激勵結算</button>
               <button type="button" class="nav-pro-btn" id="btn-offline-pack">⬇ 預載離線地形圖磚</button>
               <button type="button" class="nav-pro-btn" id="btn-wakelock">☀ 螢幕常亮</button>
-              <button type="button" class="nav-pro-btn" id="btn-gpx-dl">⬇ 下載 GPX</button>
+              <button type="button" class="nav-pro-btn" id="btn-gpx-dl">⬇ 官方 GPX</button>
+              <button type="button" class="nav-pro-btn" id="btn-export-rec-gpx">⬇ 匯出個人軌跡</button>
             </div>
             <div class="off-route-alert" id="off-route-alert" role="alert"></div>
             <div class="nav-telemetry">
               <div class="nav-tel-cell"><span>距離官方路線</span><strong id="tel-offtrail">-- m</strong></div>
               <div class="nav-tel-cell"><span>剩餘距離</span><strong id="tel-remaining">${t.officialLenKm} km</strong></div>
-              <div class="nav-tel-cell"><span>GPS 海拔</span><strong id="tel-alt">-- m</strong></div>
-              <div class="nav-tel-cell"><span>衛星精準度</span><strong id="tel-acc">-- m</strong></div>
+              <div class="nav-tel-cell"><span>已消耗卡路里</span><strong id="tel-kcal">0 kcal</strong></div>
+              <div class="nav-tel-cell"><span>實時步數</span><strong id="tel-steps">0 步</strong></div>
             </div>
-            <div class="offline-progress" id="offline-progress">出發前按「預載離線地形圖磚」即可將地政總署地圖及攻略存入裝置，山區無訊號仍可配合 GPS 定位及偏離路線警示（&gt;60m）。</div>
+            <div class="offline-progress" id="offline-progress">出發前按「預載離線地形圖磚」即可將地政總署地圖及攻略存入裝置，山區無訊號仍可配合 GPS 定位、運動錄製及偏離路線警示（&gt;60m）。</div>
           </div>
         </div>
 
@@ -767,6 +770,24 @@ for (const t of trails) {
 
           <strong style="font-size:0.86rem;color:var(--pine);">動態裝備核對清單（紅底為重點建議）</strong>
           <ul class="gear-list" id="sim-gear"></ul>
+
+          <div class="fitness-preview">
+            <div class="mode-pills" role="group" aria-label="運動模式切換">
+              <button type="button" class="mode-pill trail-mode-btn active" data-mode="hike">⛰ 行山</button>
+              <button type="button" class="mode-pill trail-mode-btn" data-mode="walk">🚶 步行</button>
+              <button type="button" class="mode-pill trail-mode-btn" data-mode="run">🏃 跑步</button>
+            </div>
+            <div class="fitness-preview-row">
+              <div class="fitness-metric"><span>預計消耗卡路里</span><strong id="prev-kcal">-- kcal</strong></div>
+              <div class="fitness-metric"><span>預計步數</span><strong id="prev-steps">-- 步</strong></div>
+            </div>
+            <div class="fitness-food-line" id="prev-food">🍽 正在計算港式美食換算…</div>
+            <div class="weight-row">
+              <label for="sim-weight">參考體重 (kg)</label>
+              <input id="sim-weight" type="number" min="35" max="160" value="65"/>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-preview-celebrate" style="width:100%;padding:9px 14px;font-size:0.84rem;">▶ 預覽完賽激勵動畫</button>
+          </div>
 
           <div class="checkin-box">
             <button type="button" class="btn btn-pine" id="btn-copy-checkin" style="width:100%;">複製 WhatsApp 報平安行程卡</button>
@@ -823,7 +844,7 @@ for (const t of trails) {
       </section>
     </div>
     `,
-    extraScripts: `<script>window.RIDGE_TRAIL = ${JSON.stringify(trailPayload)};</script><script src="../../assets/trail.js"></script>`,
+    extraScripts: `<script>window.RIDGE_TRAIL = ${JSON.stringify(trailPayload)};</script><script src="../../assets/fitness.js?v=${ASSET_V}"></script><script src="../../assets/trail.js?v=${ASSET_V}"></script>`,
   });
 
   writePage(`trail/${t.slug}/index.html`, html);
@@ -913,6 +934,92 @@ const passportHtml = layout({
 
     <div class="passport-groups" id="passport-groups"></div>
 
+    <div class="fitness-dash-grid" style="margin-top:26px;">
+      <div class="fitness-card">
+        <div class="eyebrow" style="margin-bottom:6px;">WEEKLY CALORIE GOAL</div>
+        <h2 style="font-size:1.25rem;margin-bottom:12px;">每週目標消耗卡路里與運動總戰績</h2>
+        <div class="goal-ring-wrap">
+          <svg class="goal-ring-svg" viewBox="0 0 132 132" aria-label="每週卡路里達標環">
+            <circle class="goal-ring-bg" cx="66" cy="66" r="54"/>
+            <circle class="goal-ring-fg" id="goal-ring-fg" cx="66" cy="66" r="54" stroke-dasharray="339.3" stroke-dashoffset="339.3"/>
+            <text x="66" y="72" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="24" fill="#173b2d" id="goal-ring-pct">0%</text>
+          </svg>
+          <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:8px;">
+            <div id="goal-ring-sub" style="font-size:0.9rem;font-weight:700;color:var(--pine);">本週尚未開始燃燒卡路里</div>
+            <div class="fitness-food-line" id="fit-food-equiv">🍽 累計能量</div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:0.82rem;color:var(--ink-muted);">
+              <label>每週目標 (kcal)：<input id="goal-kcal-input" type="number" min="300" max="20000" step="100" value="2000" style="width:76px;padding:4px 6px;border-radius:8px;border:1px solid var(--border-strong);font-family:var(--font-mono);"/></label>
+              <label>體重 (kg)：<input id="pass-weight-input" type="number" min="35" max="160" value="65" style="width:58px;padding:4px 6px;border-radius:8px;border:1px solid var(--border-strong);font-family:var(--font-mono);"/></label>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
+              <button type="button" class="btn btn-primary" id="btn-play-celebrate" style="padding:8px 14px;font-size:0.84rem;">▶ 播放激勵戰績動畫</button>
+            </div>
+          </div>
+        </div>
+        <div class="passport-stats" style="margin-top:16px;">
+          <div class="pstat"><span>累計消耗卡路里</span><strong id="fit-tot-kcal">0 kcal</strong></div>
+          <div class="pstat"><span>累計估算步數</span><strong id="fit-tot-steps">0 步</strong></div>
+          <div class="pstat"><span>連續運動週數</span><strong id="fit-streak">0 週</strong></div>
+        </div>
+      </div>
+
+      <div class="fitness-card">
+        <div class="eyebrow" style="margin-bottom:6px;">QUICK LOG · HIKE / WALK / RUN</div>
+        <h2 style="font-size:1.18rem;margin-bottom:6px;">快速記錄行山、步行或跑步</h2>
+        <p style="font-size:0.82rem;color:var(--ink-muted);margin:0;">唔止行山——日常海濱步行、晨跑或郊野越野跑都可一鍵計步數與卡路里並觸發慶祝動畫。</p>
+        <form id="quick-log-form" class="quick-log-form">
+          <select id="ql-mode" aria-label="運動類型">
+            <option value="hike">⛰ 行山（Hiking）</option>
+            <option value="walk">🚶 步行（Walking）</option>
+            <option value="run">🏃 跑步（Running）</option>
+          </select>
+          <input id="ql-title" type="text" placeholder="活動名稱（例：海濱晨跑）"/>
+          <input id="ql-km" type="number" step="0.1" min="0.1" max="200" placeholder="距離 (km)" required/>
+          <input id="ql-asc" type="number" step="10" min="0" max="5000" placeholder="爬升 (m，平路填 0)" value="0"/>
+          <button type="submit" class="btn btn-pine" style="grid-column:1/-1;padding:9px 14px;font-size:0.86rem;">✓ 存入運動紀錄並播放慶祝動畫</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="fitness-card" style="margin-bottom:24px;">
+      <div class="eyebrow" style="margin-bottom:4px;">HONG KONG ACHIEVEMENTS</div>
+      <h2 style="font-size:1.2rem;">香港山野成就勳章牆（10 款）</h2>
+      <div class="badge-wall" id="badge-wall"></div>
+    </div>
+
+    <div class="io-grid" style="margin-bottom:26px;">
+      <div class="fitness-card">
+        <div class="eyebrow" style="margin-bottom:4px;">GPX &amp; BACKUP IMPORT / EXPORT</div>
+        <h2 style="font-size:1.15rem;margin-bottom:8px;">專業匯入 / 匯出中心</h2>
+        <p style="font-size:0.82rem;color:var(--ink-muted);margin-bottom:10px;">支援匯入 Garmin、Apple Watch、Strava 或 Hikingbook 嘅 <code>.gpx</code> 檔（自動分析步數／卡路里並比對官方山徑亮燈），亦可一鍵 JSON 備份換機。</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
+          <select id="gpx-import-mode" style="padding:7px 10px;border-radius:10px;border:1px solid var(--border-strong);font-size:0.82rem;">
+            <option value="hike">GPX 類型：⛰ 行山</option>
+            <option value="walk">GPX 類型：🚶 步行</option>
+            <option value="run">GPX 類型：🏃 跑步</option>
+          </select>
+          <label class="btn btn-primary" style="padding:8px 13px;font-size:0.82rem;cursor:pointer;">
+            ⬆ 匯入 GPX 軌跡檔
+            <input id="gpx-import-input" type="file" accept=".gpx,application/gpx+xml,text/xml" hidden/>
+          </label>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" class="btn btn-ghost" id="btn-export-json" style="padding:8px 13px;font-size:0.82rem;">⬇ 匯出完整 JSON 備份</button>
+          <label class="btn btn-ghost" style="padding:8px 13px;font-size:0.82rem;cursor:pointer;">
+            ⬆ 匯入 JSON 備份
+            <input id="json-import-input" type="file" accept=".json,application/json" hidden/>
+          </label>
+        </div>
+        <div id="io-status-msg" style="font-size:0.8rem;color:var(--pine);margin-top:8px;"></div>
+      </div>
+
+      <div class="fitness-card">
+        <div class="eyebrow" style="margin-bottom:4px;">RECENT WORKOUTS</div>
+        <h2 style="font-size:1.15rem;">最近運動紀錄（行山 / 步行 / 跑步）</h2>
+        <div class="workout-log-list" id="workout-log-list"></div>
+      </div>
+    </div>
+
     <div class="restore-box">
       <div style="flex:1;min-width:240px;">
         <h3 style="font-size:1.05rem;margin-bottom:4px;">換機免登入還原碼</h3>
@@ -942,7 +1049,7 @@ const passportHtml = layout({
     </div>
   </div>
   `,
-  extraScripts: `<script>window.RIDGE_PASSPORT = ${JSON.stringify(passportCatalog)};</script><script src="../assets/passport.js"></script>`,
+  extraScripts: `<script>window.RIDGE_PASSPORT = ${JSON.stringify(passportCatalog)};</script><script src="../assets/fitness.js?v=${ASSET_V}"></script><script src="../assets/passport.js?v=${ASSET_V}"></script>`,
 });
 writePage('passport/index.html', passportHtml);
 

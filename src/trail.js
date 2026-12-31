@@ -708,16 +708,80 @@ ${trkpts}
     });
   }
 
-  // Live GPS Tracking + Off-Route Alert (>60m)
+  // Live GPS Tracking + Off-Route Alert (>60m) + Live Workout Recording (Kcal/Steps/Track GPX)
   const gpsBtn = document.getElementById('btn-gps-nav');
+  const finishWorkoutBtn = document.getElementById('btn-finish-workout');
+  const exportRecGpxBtn = document.getElementById('btn-export-rec-gpx');
   const telOff = document.getElementById('tel-offtrail');
   const telRem = document.getElementById('tel-remaining');
   const telAlt = document.getElementById('tel-alt');
   const telAcc = document.getElementById('tel-acc');
+  const telKcal = document.getElementById('tel-kcal');
+  const telSteps = document.getElementById('tel-steps');
   const offAlert = document.getElementById('off-route-alert');
   let gpsWatchId = null;
   let gpsMarker = null;
   let lastVibTs = 0;
+
+  let activeMode = 'hike';
+  let recStartTs = 0;
+  let recPoints = [];
+  let recDistM = 0;
+  let recAscentM = 0;
+
+  // Activity mode switcher (Hike / Walk / Run) + Weight + Calorie/Step Preview
+  const modeBtns = document.querySelectorAll('.trail-mode-btn');
+  const weightInput = document.getElementById('sim-weight');
+  const prevKcal = document.getElementById('prev-kcal');
+  const prevSteps = document.getElementById('prev-steps');
+  const prevFood = document.getElementById('prev-food');
+  const previewCelBtn = document.getElementById('btn-preview-celebrate');
+
+  function refreshFitnessPreview() {
+    if (!window.RidgeFitness) return;
+    const w = weightInput ? window.RidgeFitness.setWeight(weightInput.value) : window.RidgeFitness.getWeight();
+    const res = window.RidgeFitness.calcMetrics({
+      distKm: trail.officialLenKm,
+      ascentM: trail.ascentM,
+      mode: activeMode,
+      weightKg: w,
+    });
+    if (prevKcal) prevKcal.textContent = `${res.kcal.toLocaleString()} kcal`;
+    if (prevSteps) prevSteps.textContent = `${res.steps.toLocaleString()} 步`;
+    if (prevFood) prevFood.textContent = `🍽 ${window.RidgeFitness.foodEquiv(res.kcal)}`;
+  }
+
+  if (weightInput && window.RidgeFitness) {
+    weightInput.value = String(window.RidgeFitness.getWeight());
+    weightInput.addEventListener('input', refreshFitnessPreview);
+  }
+  modeBtns.forEach((b) => {
+    b.addEventListener('click', () => {
+      activeMode = b.dataset.mode || 'hike';
+      modeBtns.forEach((x) => x.classList.toggle('active', x === b));
+      refreshFitnessPreview();
+    });
+  });
+  refreshFitnessPreview();
+
+  if (previewCelBtn && window.RidgeFitness) {
+    previewCelBtn.addEventListener('click', () => {
+      const res = window.RidgeFitness.calcMetrics({
+        distKm: trail.officialLenKm,
+        ascentM: trail.ascentM,
+        mode: activeMode,
+      });
+      window.RidgeFitness.playCelebration({
+        title: trail.displayTitle,
+        mode: activeMode,
+        distKm: Number(trail.officialLenKm),
+        ascentM: trail.ascentM,
+        kcal: res.kcal,
+        steps: res.steps,
+        cheer: '完成呢條路線就係你嘅戰績！出發前先感受登頂嗰刻嘅爽感！',
+      });
+    });
+  }
 
   function stopGps() {
     if (gpsWatchId != null) {
@@ -743,11 +807,37 @@ ${trkpts}
       }
       gpsBtn.classList.add('active');
       gpsBtn.textContent = '■ 停止 GPS 導航';
-      if (offlineProg) offlineProg.textContent = '正在鎖定衛星 GPS 訊號（戶外開揚處約 5–10 秒）…';
+      if (!recStartTs) recStartTs = Date.now();
+      if (offlineProg) offlineProg.textContent = '正在鎖定衛星 GPS 訊號並紀錄運動步數與卡路里…';
 
       gpsWatchId = navigator.geolocation.watchPosition(
         (pos) => {
           const { longitude: lon, latitude: lat, altitude, accuracy } = pos.coords;
+          // Track recorded GPS path for live kcal/steps & personal GPX export
+          if (recPoints.length) {
+            const prev = recPoints[recPoints.length - 1];
+            const stepM = haversineM(prev.lon, prev.lat, lon, lat);
+            if (stepM >= 3 && stepM < 500) {
+              recDistM += stepM;
+              if (altitude != null && prev.ele != null && altitude - prev.ele > 2) {
+                recAscentM += altitude - prev.ele;
+              }
+              recPoints.push({ lon, lat, ele: altitude ?? prev.ele ?? 0, t: new Date().toISOString() });
+            }
+          } else {
+            recPoints.push({ lon, lat, ele: altitude ?? 0, t: new Date().toISOString() });
+          }
+
+          if (window.RidgeFitness) {
+            const live = window.RidgeFitness.calcMetrics({
+              distKm: recDistM / 1000,
+              ascentM: recAscentM,
+              mode: activeMode,
+            });
+            if (telKcal) telKcal.textContent = `${live.kcal} kcal`;
+            if (telSteps) telSteps.textContent = `${live.steps.toLocaleString()} 步`;
+          }
+
           // Find nearest profile point
           let bestIdx = 0;
           let bestDistM = Infinity;
@@ -792,7 +882,7 @@ ${trkpts}
             }
             if (!flying) map.easeTo({ center: [lon, lat], duration: 400 });
           }
-          if (offlineProg) offlineProg.textContent = 'GPS 衛星定位運作中（無流動數據亦可運作）。';
+          if (offlineProg) offlineProg.textContent = `GPS 衛星定位及運動錄製中（已錄 ${recPoints.length} 點，無流動數據亦可運作）。`;
         },
         (err) => {
           if (offlineProg) offlineProg.textContent = `GPS 定位未能啟動（${err.message || '請允許位置權限'}）。`;
@@ -800,6 +890,77 @@ ${trkpts}
         },
         { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
       );
+    });
+  }
+
+  // Finish Workout -> Save to Passport + Play Motivational Celebration Animation!
+  if (finishWorkoutBtn && window.RidgeFitness) {
+    finishWorkoutBtn.addEventListener('click', () => {
+      stopGps();
+      const usedGps = recDistM >= 150;
+      const distKm = usedGps ? recDistM / 1000 : Number(trail.officialLenKm);
+      const ascentM = usedGps ? Math.round(recAscentM) : trail.ascentM;
+      const durMin = recStartTs ? Math.max(1, Math.round((Date.now() - recStartTs) / 60000)) : Math.round(distKm * 22);
+      const calc = window.RidgeFitness.calcMetrics({ distKm, ascentM, mode: activeMode });
+      window.RidgeFitness.addWorkout({
+        title: trail.displayTitle,
+        slug: trail.slug,
+        mode: activeMode,
+        distKm,
+        ascentM,
+        durationMin: durMin,
+        kcal: calc.kcal,
+        steps: calc.steps,
+        source: usedGps ? 'gps' : 'manual',
+      });
+      // Also check into passport
+      try {
+        const cur = new Set(JSON.parse(localStorage.getItem('ridgehk_passport_v1') || '[]'));
+        cur.add(trail.id);
+        localStorage.setItem('ridgehk_passport_v1', JSON.stringify([...cur]));
+        if (checkinBtn) {
+          checkinBtn.textContent = '✓ 已存入護照戰績';
+          checkinBtn.classList.add('done');
+        }
+      } catch {}
+      const wkKcal = window.RidgeFitness.getWeeklyKcal(window.RidgeFitness.getWorkouts());
+      const goalKcal = window.RidgeFitness.getKcalGoal();
+      const goalMsg =
+        wkKcal >= goalKcal
+          ? `🎉 恭喜！本週已燃燒 ${wkKcal.toLocaleString()} kcal，超越你嘅 ${goalKcal.toLocaleString()} kcal 目標！`
+          : `本週累計 ${wkKcal.toLocaleString()} / ${goalKcal.toLocaleString()} kcal（距離每週目標尚差 ${(goalKcal - wkKcal).toLocaleString()} kcal）`;
+      window.RidgeFitness.playCelebration({
+        title: `完成「${trail.displayTitle}」！`,
+        mode: activeMode,
+        distKm,
+        ascentM,
+        kcal: calc.kcal,
+        steps: calc.steps,
+        cheer: goalMsg,
+      });
+    });
+  }
+
+  // Export Personal Recorded GPS Track as GPX
+  if (exportRecGpxBtn) {
+    exportRecGpxBtn.addEventListener('click', () => {
+      const pts = recPoints.length >= 2 ? recPoints : profile.map((p) => ({ lat: p.lat, lon: p.lon, ele: p.e, t: new Date().toISOString() }));
+      const trkpts = pts
+        .map((p) => `      <trkpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}"><ele>${Math.round(p.ele || 0)}</ele><time>${p.t}</time></trkpt>`)
+        .join('\n');
+      const gpx = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="山脊誌 RidgeHK 運動紀錄" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk><name>${trail.displayTitle} (${activeMode})</name><trkseg>\n${trkpts}\n    </trkseg></trk>
+</gpx>`;
+      const blob = new Blob([gpx], { type: 'application/gpx+xml' });
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = u;
+      a.download = `ridgehk-record-${trail.slug}.gpx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 2000);
     });
   }
 
