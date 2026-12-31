@@ -73,6 +73,8 @@ function layout({ title, description, canonicalPath = '/', activeNav = '', depth
   <meta property="og:title" content="${esc(title)} | 山脊誌 RidgeHK"/>
   <meta property="og:description" content="${esc(description)}"/>
   <meta property="og:url" content="${canonicalUrl}"/>
+  <meta name="google-adsense-account" content="ca-pub-5743994017161500"/>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5743994017161500" crossorigin="anonymous"></script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23173b2d'/%3E%3Cpath d='M5 24l8-14 5 8 4-5 5 11H5z' fill='none' stroke='%23f6f5f0' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -975,8 +977,9 @@ for (const sp of staticPages) {
   writePage(`${sp.dir}/index.html`, html);
 }
 
-// 6. robots.txt, _headers (Cloudflare Pages) & sitemap.xml
+// 6. robots.txt, ads.txt, _headers (Cloudflare Pages) & sitemap.xml
 fs.writeFileSync(path.join(PUB, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`, 'utf8');
+fs.writeFileSync(path.join(PUB, 'ads.txt'), 'google.com, pub-5743994017161500, DIRECT, f08c47fec0942fa0\n', 'utf8');
 fs.writeFileSync(
   path.join(PUB, '_headers'),
   `/*
