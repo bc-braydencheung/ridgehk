@@ -451,7 +451,7 @@
             <span class="mon-eta-pill" style="border-color:#f87171;color:#fecaca;background:rgba(248,113,113,0.14);">現時 ${hhmm} · 暫無班次／不宜摸黑上山</span>
           </div>
           <div class="mon-note" style="margin-bottom:12px;">${escapeHtml(restReason)}</div>
-          <button type="button" class="btn btn-outline" id="btn-buddy-sim-day" style="padding:7px 13px;font-size:0.8rem;color:#fde68a;border-color:rgba(251,191,36,0.5);">☀ 模擬日間頭班車試玩（預覽行山動畫）</button>
+          <button type="button" class="btn btn-outline" id="btn-buddy-sim-day" style="padding:7px 13px;font-size:0.8rem;background:rgba(251,191,36,0.18);color:#fef3c7;border:1px solid rgba(251,191,36,0.65);">☀ 模擬日間頭班車試玩（預覽行山動畫）</button>
         `,
       });
       const simBtn = document.getElementById('btn-buddy-sim-day');
@@ -1793,7 +1793,7 @@
       badge: '深宵在家睡覺中 · 等天光頭班車',
       html: `
         <div class="mon-note" style="margin-bottom:10px;">現時已係深宵 <strong>${bootHhmm}</strong>，旅人已安全返到香港小屋熄燈上床睡覺，等 05:30 後天光頭班車再出發！</div>
-        <button type="button" class="btn btn-outline" id="btn-buddy-sim-day" style="padding:7px 13px;font-size:0.8rem;color:#fde68a;border-color:rgba(251,191,36,0.5);">☀ 模擬日間頭班車試玩（預覽等車→坐車→行山）</button>
+        <button type="button" class="btn btn-outline" id="btn-buddy-sim-day" style="padding:7px 13px;font-size:0.8rem;background:rgba(251,191,36,0.18);color:#fef3c7;border:1px solid rgba(251,191,36,0.65);">☀ 模擬日間頭班車試玩（預覽等車→坐車→行山）</button>
       `,
     });
     const simBootBtn = document.getElementById('btn-buddy-sim-day');
