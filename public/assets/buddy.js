@@ -87,18 +87,226 @@
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
+  // ---- REAL HONG KONG MULTI-LEG TRANSIT & TRANSFER PLANNER ----
+  // Maps every trail's last-mile feeder route to its authentic HK boarding hub,
+  // then builds real KMB/CTB/LWB/NLB/GMB/MTR legs from all 10 home hubs.
+  const FEEDER_HUBS = {
+    'CTB/9': { hub: 'shau-kei-wan', name: '筲箕灣巴士總站', rideMin: 18 },
+    'CTB/15': { hub: 'central', name: '中環交易廣場／金鐘', rideMin: 28 },
+    'CTB/6': { hub: 'central', name: '中環交易廣場／金鐘', rideMin: 22 },
+    'KMB/3B': { hub: 'diamond-hill', name: '鑽石山站', rideMin: 16 },
+    'KMB/72': { hub: 'sha-tin', name: '沙田市中心', rideMin: 18 },
+    'GMB/82': { hub: 'tsuen-wan', name: '荃灣兆和街', rideMin: 15 },
+    'GMB/23K': { hub: 'tai-po', name: '大埔墟站', rideMin: 18 },
+    'KMB/92': { hub: 'diamond-hill', name: '鑽石山站', rideMin: 30 },
+    'KMB/91': { hub: 'diamond-hill', name: '鑽石山站', rideMin: 26 },
+    'KMB/94': { hub: 'sai-kung', name: '西貢碼頭', rideMin: 22 },
+    'GMB/7': { hub: 'sai-kung', name: '西貢碼頭', rideMin: 20 },
+    'GMB/9A': { hub: 'sai-kung', name: '西貢碼頭／北潭涌', rideMin: 26 },
+    'NLB/3M': { hub: 'tung-chung', name: '東涌站巴士總站', rideMin: 22 },
+    'NLB/23': { hub: 'tung-chung', name: '東涌站巴士總站', rideMin: 40 },
+    'GMB/52B': { hub: 'fanling', name: '粉嶺站', rideMin: 20 },
+    'KMB/64K': { hub: 'tai-po', name: '大埔墟站', rideMin: 22 },
+    'KMB/87K': { hub: 'university', name: '大學站', rideMin: 12 },
+    'KMB/51': { hub: 'tsuen-wan', name: '荃灣西站／荃灣站', rideMin: 24 },
+    'MTRB/K66': { hub: 'yuen-long', name: '朗屏站／元朗', rideMin: 18 },
+  };
+
+  function mkLeg(label, op, rNo, from, to, rideMin, waitMin = 6, path = '') {
+    return { label, op, rNo, from, to, rideMin, waitMin, path };
+  }
+
+  function getTrunkLegs(homeId, targetHub) {
+    const H = HOME_HUBS.find((x) => x.id === homeId) || HOME_HUBS[0];
+    const from = H.name;
+    if (homeId === targetHub) return [];
+    const M = {
+      'tuen-mun': {
+        central: [mkLeg('九巴 960', 'KMB', '960', from, '中環／金鐘', 46, 6, 'KMB/960/O/1/0')],
+        'shau-kei-wan': [mkLeg('九巴 960', 'KMB', '960', from, '中環站', 46, 6, 'KMB/960/O/1/0'), mkLeg('港鐵港島綫', 'MTR', 'ISL', '中環站', '筲箕灣站', 18, 4)],
+        'diamond-hill': [mkLeg('九巴 62X', 'KMB', '62X', from, '鑽石山站', 42, 6, 'KMB/62X/O/1/0')],
+        'sai-kung': [mkLeg('九巴 62X', 'KMB', '62X', from, '鑽石山站', 42, 6, 'KMB/62X/O/1/0'), mkLeg('九巴 92 號', 'KMB', '92', '鑽石山站', '西貢碼頭', 30, 7, 'KMB/92/I/1/0')],
+        'tung-chung': [mkLeg('龍運 E33', 'LWB', 'E33', from, '東涌站', 28, 7)],
+        'tsuen-wan': [mkLeg('九巴 60M', 'KMB', '60M', from, '荃灣站', 24, 5, 'KMB/60M/O/1/0')],
+        'sha-tin': [mkLeg('九巴 263', 'KMB', '263', from, '沙田市中心', 38, 6, 'KMB/263/O/1/0')],
+        'tai-po': [mkLeg('九巴 263', 'KMB', '263', from, '沙田站', 38, 6, 'KMB/263/O/1/0'), mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '沙田站', '大埔墟站', 14, 4)],
+        fanling: [mkLeg('九巴 261', 'KMB', '261', from, '粉嶺／上水', 38, 7, 'KMB/261/O/1/0')],
+        university: [mkLeg('九巴 263', 'KMB', '263', from, '沙田站', 38, 6, 'KMB/263/O/1/0'), mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '沙田站', '大學站', 8, 4)],
+        'yuen-long': [mkLeg('港鐵屯馬綫', 'MTR', 'TML', '屯門站', '朗屏／元朗站', 14, 4)],
+      },
+      'yuen-long': {
+        central: [mkLeg('九巴 968', 'KMB', '968', from, '中環／金鐘', 44, 6, 'KMB/968/O/1/0')],
+        'shau-kei-wan': [mkLeg('九巴 968', 'KMB', '968', from, '中環站', 44, 6, 'KMB/968/O/1/0'), mkLeg('港鐵港島綫', 'MTR', 'ISL', '中環站', '筲箕灣站', 18, 4)],
+        'diamond-hill': [mkLeg('九巴 268C', 'KMB', '268C', from, '鑽石山站', 40, 6, 'KMB/268C/O/1/0')],
+        'sai-kung': [mkLeg('九巴 268C', 'KMB', '268C', from, '鑽石山站', 40, 6, 'KMB/268C/O/1/0'), mkLeg('九巴 92 號', 'KMB', '92', '鑽石山站', '西貢碼頭', 30, 7, 'KMB/92/I/1/0')],
+        'tung-chung': [mkLeg('龍運 E36', 'LWB', 'E36', from, '東涌站', 32, 7)],
+        'tsuen-wan': [mkLeg('九巴 68M', 'KMB', '68M', from, '荃灣站', 24, 5, 'KMB/68M/O/1/0')],
+        'sha-tin': [mkLeg('九巴 269D', 'KMB', '269D', from, '沙田市中心', 38, 6, 'KMB/269D/O/1/0')],
+        'tai-po': [mkLeg('九巴 64K', 'KMB', '64K', from, '大埔墟站', 38, 7, 'KMB/64K/O/1/0')],
+        fanling: [mkLeg('九巴 276', 'KMB', '276', from, '上水／粉嶺', 26, 6, 'KMB/276/O/1/0')],
+        university: [mkLeg('港鐵屯馬綫', 'MTR', 'TML', '元朗站', '大圍站', 34, 4), mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '大圍站', '大學站', 12, 4)],
+      },
+      'tsuen-wan': {
+        central: [mkLeg('港鐵荃灣綫', 'MTR', 'TWL', '荃灣站', '中環／金鐘', 28, 3)],
+        'shau-kei-wan': [mkLeg('港鐵荃灣綫', 'MTR', 'TWL', '荃灣站', '金鐘站', 26, 3), mkLeg('港鐵港島綫', 'MTR', 'ISL', '金鐘站', '筲箕灣站', 16, 4)],
+        'diamond-hill': [mkLeg('港鐵屯馬綫', 'MTR', 'TML', '荃灣西站', '鑽石山站', 24, 4)],
+        'sai-kung': [mkLeg('港鐵屯馬綫', 'MTR', 'TML', '荃灣西站', '鑽石山站', 24, 4), mkLeg('九巴 92 號', 'KMB', '92', '鑽石山站', '西貢碼頭', 30, 7, 'KMB/92/I/1/0')],
+        'tung-chung': [mkLeg('龍運 E31', 'LWB', 'E31', from, '東涌站', 30, 7)],
+        'sha-tin': [mkLeg('九巴 49X', 'KMB', '49X', from, '沙田市中心', 24, 5, 'KMB/49X/O/1/0')],
+        'tai-po': [mkLeg('九巴 73X', 'KMB', '73X', from, '大埔墟站', 34, 6, 'KMB/73X/O/1/0')],
+        fanling: [mkLeg('九巴 278X', 'KMB', '278X', from, '粉嶺站', 36, 6, 'KMB/278X/O/1/0')],
+        university: [mkLeg('九巴 49X', 'KMB', '49X', from, '沙田站', 24, 5, 'KMB/49X/O/1/0'), mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '沙田站', '大學站', 8, 4)],
+        'yuen-long': [mkLeg('港鐵屯馬綫', 'MTR', 'TML', '荃灣西站', '朗屏／元朗站', 18, 4)],
+      },
+      'sha-tin': {
+        central: [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '沙田站', '金鐘站', 24, 4)],
+        'shau-kei-wan': [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '沙田站', '金鐘站', 24, 4), mkLeg('港鐵港島綫', 'MTR', 'ISL', '金鐘站', '筲箕灣站', 16, 4)],
+        'diamond-hill': [mkLeg('九巴 89', 'KMB', '89', from, '鑽石山站', 18, 6, 'KMB/89/O/1/0')],
+        'sai-kung': [mkLeg('九巴 299X', 'KMB', '299X', from, '西貢碼頭', 32, 7, 'KMB/299X/O/1/0')],
+        'tung-chung': [mkLeg('龍運 E42', 'LWB', 'E42', from, '東涌站', 45, 7)],
+        'tsuen-wan': [mkLeg('九巴 49X', 'KMB', '49X', from, '荃灣站', 24, 5, 'KMB/49X/I/1/0')],
+        'tai-po': [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '沙田站', '大埔墟站', 14, 4)],
+        fanling: [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '沙田站', '粉嶺站', 22, 4)],
+        university: [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '沙田站', '大學站', 8, 4)],
+        'yuen-long': [mkLeg('九巴 269D', 'KMB', '269D', from, '元朗站', 38, 6, 'KMB/269D/I/1/0')],
+      },
+      'tai-po': {
+        central: [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '大埔墟站', '金鐘站', 36, 4)],
+        'shau-kei-wan': [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '大埔墟站', '金鐘站', 36, 4), mkLeg('港鐵港島綫', 'MTR', 'ISL', '金鐘站', '筲箕灣站', 16, 4)],
+        'diamond-hill': [mkLeg('九巴 74X', 'KMB', '74X', from, '鑽石山站', 30, 5, 'KMB/74X/O/1/0')],
+        'sai-kung': [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '大埔墟站', '沙田站', 14, 4), mkLeg('九巴 299X', 'KMB', '299X', '沙田市中心', '西貢碼頭', 32, 7, 'KMB/299X/O/1/0')],
+        'tung-chung': [mkLeg('龍運 E41', 'LWB', 'E41', from, '東涌站', 55, 8)],
+        'tsuen-wan': [mkLeg('九巴 73X', 'KMB', '73X', from, '荃灣站', 34, 6, 'KMB/73X/I/1/0')],
+        'sha-tin': [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '大埔墟站', '沙田站', 14, 4)],
+        fanling: [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '大埔墟站', '粉嶺站', 10, 4)],
+        university: [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '大埔墟站', '大學站', 7, 4)],
+        'yuen-long': [mkLeg('九巴 64K', 'KMB', '64K', from, '元朗站', 38, 7, 'KMB/64K/I/1/0')],
+      },
+      tko: {
+        central: [mkLeg('港鐵將軍澳綫', 'MTR', 'TKL', '將軍澳站', '北角站', 14, 4), mkLeg('港鐵港島綫', 'MTR', 'ISL', '北角站', '中環站', 12, 3)],
+        'shau-kei-wan': [mkLeg('港鐵將軍澳綫', 'MTR', 'TKL', '將軍澳站', '鰂魚涌站', 11, 4), mkLeg('港鐵港島綫', 'MTR', 'ISL', '鰂魚涌站', '筲箕灣站', 8, 3)],
+        'diamond-hill': [mkLeg('港鐵觀塘綫', 'MTR', 'KTL', '調景嶺站', '鑽石山站', 18, 4)],
+        'sai-kung': [mkLeg('城巴 792M', 'CTB', '792M', from, '西貢碼頭', 26, 7)],
+        'tung-chung': [mkLeg('城巴 E22A', 'CTB', 'E22A', from, '東涌站', 60, 8)],
+        'tsuen-wan': [mkLeg('九巴 290A', 'KMB', '290A', from, '荃灣西站', 50, 7, 'KMB/290A/O/1/0')],
+        'sha-tin': [mkLeg('港鐵觀塘綫', 'MTR', 'KTL', '調景嶺站', '九龍塘站', 26, 4), mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '九龍塘站', '沙田站', 10, 4)],
+        'tai-po': [mkLeg('港鐵觀塘綫', 'MTR', 'KTL', '調景嶺站', '九龍塘站', 26, 4), mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '九龍塘站', '大埔墟站', 22, 4)],
+        fanling: [mkLeg('港鐵觀塘綫', 'MTR', 'KTL', '調景嶺站', '九龍塘站', 26, 4), mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '九龍塘站', '粉嶺站', 30, 4)],
+        university: [mkLeg('港鐵觀塘綫', 'MTR', 'KTL', '調景嶺站', '九龍塘站', 26, 4), mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '九龍塘站', '大學站', 16, 4)],
+        'yuen-long': [mkLeg('港鐵觀塘綫', 'MTR', 'KTL', '調景嶺站', '鑽石山站', 18, 4), mkLeg('港鐵屯馬綫', 'MTR', 'TML', '鑽石山站', '元朗站', 38, 4)],
+      },
+      'mong-kok': {
+        central: [mkLeg('港鐵荃灣綫', 'MTR', 'TWL', '旺角站', '中環／金鐘', 12, 3)],
+        'shau-kei-wan': [mkLeg('港鐵荃灣綫', 'MTR', 'TWL', '旺角站', '金鐘站', 10, 3), mkLeg('港鐵港島綫', 'MTR', 'ISL', '金鐘站', '筲箕灣站', 16, 3)],
+        'diamond-hill': [mkLeg('港鐵觀塘綫', 'MTR', 'KTL', '旺角站', '鑽石山站', 12, 3)],
+        'sai-kung': [mkLeg('港鐵觀塘綫', 'MTR', 'KTL', '旺角站', '鑽石山站', 12, 3), mkLeg('九巴 92 號', 'KMB', '92', '鑽石山站', '西貢碼頭', 30, 7, 'KMB/92/I/1/0')],
+        'tung-chung': [mkLeg('港鐵東涌綫', 'MTR', 'TCL', '奧運／南昌站', '東涌站', 32, 5)],
+        'tsuen-wan': [mkLeg('港鐵荃灣綫', 'MTR', 'TWL', '旺角站', '荃灣站', 22, 3)],
+        'sha-tin': [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '旺角東站', '沙田站', 12, 4)],
+        'tai-po': [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '旺角東站', '大埔墟站', 24, 4)],
+        fanling: [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '旺角東站', '粉嶺站', 33, 4)],
+        university: [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '旺角東站', '大學站', 18, 4)],
+        'yuen-long': [mkLeg('九巴 68X', 'KMB', '68X', from, '元朗站', 36, 6, 'KMB/68X/O/1/0')],
+      },
+      'kwun-tong': {
+        central: [mkLeg('港鐵觀塘綫', 'MTR', 'KTL', '觀塘站', '油塘／北角', 16, 3), mkLeg('港鐵港島綫', 'MTR', 'ISL', '北角站', '中環站', 12, 3)],
+        'shau-kei-wan': [mkLeg('港鐵將軍澳綫', 'MTR', 'TKL', '油塘站', '鰂魚涌站', 8, 4), mkLeg('港鐵港島綫', 'MTR', 'ISL', '鰂魚涌站', '筲箕灣站', 8, 3)],
+        'diamond-hill': [mkLeg('港鐵觀塘綫', 'MTR', 'KTL', '觀塘站', '鑽石山站', 12, 3)],
+        'sai-kung': [mkLeg('港鐵觀塘綫', 'MTR', 'KTL', '觀塘站', '鑽石山站', 12, 3), mkLeg('九巴 92 號', 'KMB', '92', '鑽石山站', '西貢碼頭', 30, 7, 'KMB/92/I/1/0')],
+        'tung-chung': [mkLeg('城巴 E22', 'CTB', 'E22', from, '東涌站', 55, 7)],
+        'tsuen-wan': [mkLeg('九巴 40', 'KMB', '40', from, '荃灣站', 38, 6, 'KMB/40/O/1/0')],
+        'sha-tin': [mkLeg('九巴 89', 'KMB', '89', from, '沙田市中心', 28, 6, 'KMB/89/I/1/0')],
+        'tai-po': [mkLeg('九巴 74X', 'KMB', '74X', from, '大埔墟站', 34, 5, 'KMB/74X/I/1/0')],
+        fanling: [mkLeg('九巴 277X', 'KMB', '277X', from, '粉嶺站', 40, 6, 'KMB/277X/O/1/0')],
+        university: [mkLeg('港鐵觀塘綫', 'MTR', 'KTL', '觀塘站', '九龍塘站', 18, 3), mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '九龍塘站', '大學站', 16, 4)],
+        'yuen-long': [mkLeg('九巴 268C', 'KMB', '268C', from, '元朗站', 48, 6, 'KMB/268C/I/1/0')],
+      },
+      cwb: {
+        central: [mkLeg('港鐵港島綫', 'MTR', 'ISL', '銅鑼灣站', '中環／金鐘', 6, 3)],
+        'shau-kei-wan': [mkLeg('港鐵港島綫', 'MTR', 'ISL', '銅鑼灣站', '筲箕灣站', 14, 3)],
+        'diamond-hill': [mkLeg('港鐵港島綫', 'MTR', 'ISL', '銅鑼灣站', '金鐘站', 4, 3), mkLeg('港鐵觀塘綫', 'MTR', 'KTL', '油麻地／旺角', '鑽石山站', 22, 4)],
+        'sai-kung': [mkLeg('港鐵港島綫', 'MTR', 'ISL', '銅鑼灣站', '北角／鑽石山', 26, 4), mkLeg('九巴 92 號', 'KMB', '92', '鑽石山站', '西貢碼頭', 30, 7, 'KMB/92/I/1/0')],
+        'tung-chung': [mkLeg('城巴 E11', 'CTB', 'E11', from, '東涌站', 44, 7)],
+        'tsuen-wan': [mkLeg('港鐵港島綫', 'MTR', 'ISL', '銅鑼灣站', '金鐘站', 4, 3), mkLeg('港鐵荃灣綫', 'MTR', 'TWL', '金鐘站', '荃灣站', 28, 3)],
+        'sha-tin': [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '會展／金鐘站', '沙田站', 24, 4)],
+        'tai-po': [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '會展／金鐘站', '大埔墟站', 38, 4)],
+        fanling: [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '會展／金鐘站', '粉嶺站', 46, 4)],
+        university: [mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '會展／金鐘站', '大學站', 30, 4)],
+        'yuen-long': [mkLeg('九巴 968', 'KMB', '968', from, '元朗站', 48, 6, 'KMB/968/I/1/0')],
+      },
+      'tung-chung': {
+        central: [mkLeg('港鐵東涌綫', 'MTR', 'TCL', '東涌站', '香港／中環站', 30, 5)],
+        'shau-kei-wan': [mkLeg('港鐵東涌綫', 'MTR', 'TCL', '東涌站', '香港站', 30, 5), mkLeg('港鐵港島綫', 'MTR', 'ISL', '中環站', '筲箕灣站', 18, 3)],
+        'diamond-hill': [mkLeg('城巴 E22', 'CTB', 'E22', from, '鑽石山站', 48, 7)],
+        'sai-kung': [mkLeg('城巴 E22', 'CTB', 'E22', from, '鑽石山站', 48, 7), mkLeg('九巴 92 號', 'KMB', '92', '鑽石山站', '西貢碼頭', 30, 7, 'KMB/92/I/1/0')],
+        'tsuen-wan': [mkLeg('龍運 E31', 'LWB', 'E31', from, '荃灣站', 30, 7)],
+        'sha-tin': [mkLeg('龍運 E42', 'LWB', 'E42', from, '沙田市中心', 45, 7)],
+        'tai-po': [mkLeg('龍運 E41', 'LWB', 'E41', from, '大埔墟站', 55, 8)],
+        fanling: [mkLeg('龍運 E43', 'LWB', 'E43', from, '粉嶺站', 56, 8)],
+        university: [mkLeg('龍運 E42', 'LWB', 'E42', from, '沙田站', 45, 7), mkLeg('港鐵東鐵綫', 'MTR', 'EAL', '沙田站', '大學站', 8, 4)],
+        'yuen-long': [mkLeg('龍運 E36', 'LWB', 'E36', from, '元朗站', 32, 7)],
+      },
+    };
+    return (M[homeId] && M[homeId][targetHub]) ? M[homeId][targetHub].map((l) => ({ ...l })) : [];
+  }
+
+  function buildTransitPlan(home, trail, liveFirstEtaMin = null) {
+    const tr = trail.transit || { label: '郊野巴士', path: 'KMB/92/I/1/0' };
+    const parts = (tr.path || '').split('/');
+    const op = parts[0] || 'KMB';
+    const rNo = parts[1] || '';
+    const key = `${op}/${rNo}`;
+    let hubInfo = FEEDER_HUBS[key] || { hub: 'diamond-hill', name: '市區轉車站', rideMin: 24 };
+    // KMB 64K runs between Yuen Long and Tai Po — NT West homes board at Yuen Long!
+    if (key === 'KMB/64K' && (home.id === 'tuen-mun' || home.id === 'yuen-long' || home.id === 'tsuen-wan')) {
+      hubInfo = { hub: 'yuen-long', name: '元朗站', rideMin: 22 };
+    }
+    const trunk = getTrunkLegs(home.id, hubInfo.hub);
+    const feeder = mkLeg(tr.label, op, rNo, hubInfo.name, trail.startTc, hubInfo.rideMin, 6, tr.path || '');
+    // Avoid duplicate route if trunk already uses the exact same route (e.g., YL->Tai Po 64K or Shatin->SK 299X)
+    const outbound = trunk.filter((l) => !(l.op === feeder.op && l.rNo === feeder.rNo));
+    outbound.push(feeder);
+    if (liveFirstEtaMin !== null && Number.isFinite(liveFirstEtaMin)) {
+      outbound[0].waitMin = Math.max(1, Math.round(liveFirstEtaMin));
+    }
+    const returnLegs = outbound
+      .slice()
+      .reverse()
+      .map((l, idx) => ({
+        ...l,
+        from: idx === 0 ? (trail.finishTc || l.to) : l.to,
+        to: idx === outbound.length - 1 ? home.name : l.from,
+      }));
+    const totalRideMin = outbound.reduce((s, l) => s + (l.rideMin || 20), 0);
+    const summary = outbound.map((l) => l.label).join(' → ');
+    return { outbound, returnLegs, totalRideMin, summary };
+  }
+
+  function ensureTripPlan(trip, trail) {
+    if (Array.isArray(trip.legs) && trip.legs.length && Array.isArray(trip.returnLegs) && trip.returnLegs.length) return;
+    const homeHub = HOME_HUBS.find((h) => h.id === trip.homeId) || getHomeHub();
+    const plan = buildTransitPlan(homeHub, trail);
+    trip.legs = plan.outbound;
+    trip.returnLegs = plan.returnLegs;
+    trip.legIdx = 0;
+    trip.retLegIdx = 0;
+    trip.routeSummary = plan.summary;
+    trip.rideDurSec = plan.totalRideMin * 60;
+    trip.waitDurSec = (plan.outbound[0].waitMin || 6) * 60;
+  }
+
+  function getActiveLeg(trip) {
+    if (!trip) return null;
+    if (trip.phase === 'returning_bus') {
+      const arr = Array.isArray(trip.returnLegs) ? trip.returnLegs : [];
+      return arr[Math.min(arr.length - 1, trip.retLegIdx || 0)] || null;
+    }
+    const arr = Array.isArray(trip.legs) ? trip.legs : [];
+    return arr[Math.min(arr.length - 1, trip.legIdx || 0)] || null;
+  }
+
   function estimateRideSec(home, trail) {
-    const distKm = haversineKm(home.lat, home.lon, trail.lat || 22.32, trail.lon || 114.17);
-    const homeOnHki = home.id === 'cwb' || (home.lat < 22.295 && home.lon > 114.11);
-    const trailOnHki = trail.region === '香港島';
-    const homeOnLantau = home.id === 'tung-chung';
-    const trailOnLantau = trail.region === '大嶼山' || trail.region === '離島';
-    let extraMin = 0;
-    if (homeOnHki !== trailOnHki) extraMin += 16; // Cross-harbour tunnel + transfer
-    if (homeOnLantau !== trailOnLantau) extraMin += 18; // Lantau Link / Tung Chung / NLB transfer
-    if (trail.region === '西貢' && home.id !== 'tko') extraMin += 15; // Sai Kung town transfer
-    const mins = Math.max(18, Math.min(125, Math.round(12 + distKm * 3.1 + extraMin)));
-    return mins * 60;
+    return buildTransitPlan(home, trail).totalRideMin * 60;
   }
 
   let state = loadState();
@@ -592,32 +800,35 @@
     addLog('揀山', `核對漁護署封路後鎖定「${trail.title}」（${trail.km.toFixed(1)} km，+${trail.ascentM} m）— ${reason}`);
     await sleep(1100);
 
-    // Step 3: LIVE HK Bus/GMB ETA + EnRoute Monitor + Real-World Schedule Gate
-    const transit = trail.transit || null;
-    say(transit ? `上在途查 ${transit.label} 有冇車出發！` : '檢查起步交通資訊！', 5000);
-    const enrouteUrl = transit ? `https://enroutehk.com/#/r/${transit.path}` : 'https://enroutehk.com/';
+    // Step 3: LIVE HK Bus/GMB ETA + Real Multi-Leg Hong Kong Transfer Plan!
+    const initPlan = buildTransitPlan(home, trail);
+    const firstLeg = initPlan.outbound[0];
+    const queryTransit = (firstLeg && firstLeg.path) ? { label: firstLeg.label, path: firstLeg.path } : (trail.transit || null);
+    const transit = trail.transit || queryTransit;
+    say(`上在途查由${home.name}出發嘅真實轉乘路線：${initPlan.summary}！`, 5500);
+    const enrouteUrl = queryTransit && queryTransit.path ? `https://enroutehk.com/#/r/${queryTransit.path}` : 'https://enroutehk.com/';
     setPcScreen({
       mode: 'enroute',
-      url: transit ? `enroutehk.com/#/r/${transit.path}` : 'enroutehk.com',
-      title: `在途 · ${transit ? transit.label : '出發交通'}`,
-      lines: [`查詢 → ${trail.startTc}`, '連線政府實時到站預報 API…'],
+      url: queryTransit && queryTransit.path ? `enroutehk.com/#/r/${queryTransit.path}` : 'enroutehk.com',
+      title: `在途 · ${initPlan.outbound.length > 1 ? `轉乘 ${initPlan.outbound.length} 程` : (firstLeg ? firstLeg.label : '出發交通')}`,
+      lines: [initPlan.summary, `連線政府實時到站預報 API…`],
       accent: '#60a5fa',
     });
     renderMonitorStep({
       url: enrouteUrl,
-      badge: '步驟 3/3 · 查詢實時到站班次',
+      badge: '步驟 3/3 · 查詢實時路線與轉乘班次',
       html: `
         <div class="mon-enroute-head">
           <img src="../assets/enroute-icon.png" alt="在途 EnRoute" width="28" height="28"/>
           <div>
-            <strong>在途 EnRoute · ${escapeHtml(transit ? transit.label : '出發交通')}</strong>
-            <span>正在連線香港政府實時到站預報 API…</span>
+            <strong>在途 EnRoute · ${escapeHtml(initPlan.summary)}</strong>
+            <span>正在由「${escapeHtml(home.name)}」核對實時到站預報 API…</span>
           </div>
         </div>
-        <div class="mon-scan-row"><span class="mon-pulse"></span><span>正在核對現時有冇班次前往「${escapeHtml(trail.startTc)}」…</span></div>
+        <div class="mon-scan-row"><span class="mon-pulse"></span><span>正在核對現時有冇班次前往「${escapeHtml(trail.startTc)}」（共 ${initPlan.outbound.length} 程，預計車程約 ${initPlan.totalRideMin} 分鐘）…</span></div>
       `,
     });
-    const etaRes = await fetchLiveTransitEta(transit);
+    const etaRes = await fetchLiveTransitEta(queryTransit);
     await sleep(800);
 
     const nowDt = new Date();
@@ -698,52 +909,50 @@
     state.spentEnergy = (state.spentEnergy || 0) + tripCost;
     saveState();
 
-    const etaHtml = etaRes.etas.length
-      ? etaRes.etas.map((m, i) => `<span class="mon-eta-pill ${i === 0 ? 'next' : ''}">${m <= 0 ? '即將開出' : `${m} 分鐘`}</span>`).join('')
-      : simulateDay
-        ? `<span class="mon-eta-pill next">模擬日間頭班車 · 5 分鐘</span>`
-        : `<span class="mon-eta-pill">班次視乎時段 · 可直連在途核對</span>`;
+    const liveFirstEta = etaRes.etas.length ? etaRes.etas[0] : (simulateDay ? 2 : null);
+    const finalPlan = buildTransitPlan(home, trail, liveFirstEta);
+    const legChainHtml = finalPlan.outbound
+      .map((l, i) => `<span class="mon-eta-pill ${i === 0 ? 'next' : ''}">${i + 1}. ${escapeHtml(l.label)}（${escapeHtml(l.from)}→${escapeHtml(l.to)} 約${l.rideMin}分）</span>`)
+      .join('');
     setPcScreen({
       mode: 'enroute',
-      url: transit ? `enroutehk.com/#/r/${transit.path}` : 'enroutehk.com',
-      title: `${transit ? transit.label : '出發交通'} · 有車出發 ✓`,
+      url: queryTransit && queryTransit.path ? `enroutehk.com/#/r/${queryTransit.path}` : 'enroutehk.com',
+      title: `${firstLeg ? firstLeg.label : '出發交通'} · 有車出發 ✓`,
       lines: [
-        etaRes.etas.length ? `實時 ETA：${etaRes.etas.map((m) => (m <= 0 ? '即將開出' : `${m}分`)).join(' / ')}` : '模擬日間頭班車就緒',
-        `準備出門前往「${trail.startTc}」！`,
+        finalPlan.summary,
+        `預計總車程 ${finalPlan.totalRideMin} 分鐘 · 準備出門！`,
       ],
       accent: '#34d399',
     });
 
     renderMonitorStep({
       url: enrouteUrl,
-      badge: simulateDay ? '模擬日間試玩 ✓' : etaRes.live ? '實時班次已回傳 ✓' : '在途直連就緒 ✓',
+      badge: simulateDay ? '模擬日間試玩 ✓' : etaRes.live ? '實時班次＋轉乘規劃 ✓' : '真實轉乘路線就緒 ✓',
       html: `
         <div class="mon-enroute-head">
           <img src="../assets/enroute-icon.png" alt="在途 EnRoute" width="28" height="28"/>
           <div style="flex:1;min-width:0;">
-            <strong>${escapeHtml(transit ? transit.label : '郊野起步交通')} → ${escapeHtml(trail.startTc)}</strong>
-            <span>${escapeHtml(simulateDay ? '模擬日間頭班車試玩模式' : etaRes.note)}</span>
+            <strong>${escapeHtml(home.name)} → ${escapeHtml(trail.startTc)}（${finalPlan.outbound.length > 1 ? `轉乘 ${finalPlan.outbound.length} 程` : '直達'}）</strong>
+            <span>${escapeHtml(simulateDay ? '模擬日間頭班車試玩模式' : etaRes.note)} · 預計總車程約 ${finalPlan.totalRideMin} 分鐘</span>
           </div>
           <a class="btn btn-pine" href="${enrouteUrl}" target="_blank" rel="noopener" style="padding:5px 10px;font-size:0.73rem;white-space:nowrap;">開在途 ↗</a>
         </div>
-        <div class="mon-eta-row">${etaHtml}</div>
+        <div class="mon-eta-row">${legChainHtml}</div>
       `,
     });
     const etaSummary = etaRes.etas.length
-      ? `下一班 ${etaRes.etas[0]} 分鐘後開出`
+      ? `首程「${finalPlan.outbound[0].label}」下一班 ${etaRes.etas[0]} 分鐘後開出`
       : simulateDay
-        ? '［模擬日間頭班車］預備出發'
-        : '已開啟在途路線預備出發';
-    addLog('交通', `查詢 ${transit ? transit.label : '出發交通'}（在途 EnRoute）：${etaSummary}，前往起點「${trail.startTc}」（消耗 ${tripCost} 能量）。`);
+        ? `［模擬日間頭班車］首程「${finalPlan.outbound[0].label}」就緒`
+        : `首程「${finalPlan.outbound[0].label}」就緒`;
+    addLog('交通', `規劃由「${home.name}」往「${trail.startTc}」真實路線：${finalPlan.summary}（${etaSummary}，總車程約 ${finalPlan.totalRideMin} 分鐘，消耗 ${tripCost} 能量）。`);
     await sleep(950);
 
-    // Start the 6-phase REAL-TIME SYNCED human day journey:
-    // walking_to_stop -> waiting_bus -> riding_bus -> hiking -> returning_bus -> walking_home!
-    const walkDurSec = Math.max(180, Math.round((home.walkMin || 6) * 60)); // Real walk from home to station!
-    const rawEtaMin = etaRes.etas.length ? etaRes.etas[0] : (simulateDay ? 1 : 3);
-    const waitDurSec = Math.max(20, Math.round(rawEtaMin * 60)); // Real ETA minutes in seconds!
-    const rideDurSec = estimateRideSec(home, trail); // Real distance-based Hong Kong bus ride time!
-    const hikeDurSec = Math.max(1800, Math.round(((trail.km / 3.5) + (trail.ascentM / 600)) * 3600)); // Real Naismith hiking time!
+    // Start the REAL-TIME SYNCED multi-leg Hong Kong human day journey!
+    const walkDurSec = Math.max(180, Math.round((home.walkMin || 6) * 60));
+    const waitDurSec = Math.max(20, Math.round((finalPlan.outbound[0].waitMin || 5) * 60));
+    const rideDurSec = Math.max(300, Math.round((finalPlan.outbound[0].rideMin || 20) * 60));
+    const hikeDurSec = Math.max(1800, Math.round(((trail.km / 3.5) + (trail.ascentM / 600)) * 3600));
 
     state.trip = {
       slug: trail.slug,
@@ -758,16 +967,21 @@
       waitDurSec,
       rideDurSec,
       hikeDurSec,
-      progress: 0, // 0..1 within hiking phase
+      legs: finalPlan.outbound,
+      returnLegs: finalPlan.returnLegs,
+      legIdx: 0,
+      retLegIdx: 0,
+      routeSummary: finalPlan.summary,
+      progress: 0,
       simulateDay,
       weather,
-      transit: transit ? { label: transit.label, path: transit.path, etas: etaRes.etas } : null,
+      transit: queryTransit ? { label: queryTransit.label, path: queryTransit.path, etas: etaRes.etas } : null,
       lastMilestoneIdx: -1,
     };
     saveState();
     isResearching = false;
-    say(`執好背囊由${home.name}屋企出發，行 ${home.walkMin} 分鐘去${home.stop}！`, 6000);
-    addLog('出門', `${simulateDay ? '［模擬日間］' : ''}由「${home.name}」屋企出門，步行約 ${home.walkMin} 分鐘前往「${home.stop}」坐車（預計車程 ${Math.round(rideDurSec / 60)} 分鐘）。`);
+    say(`執好背囊由${home.name}屋企出發，行 ${home.walkMin} 分鐘去搭「${finalPlan.outbound[0].label}」！`, 6000);
+    addLog('出門', `${simulateDay ? '［模擬日間］' : ''}由「${home.name}」屋企出門，步行約 ${home.walkMin} 分鐘前往「${home.stop}」乘搭「${finalPlan.outbound[0].label}」（全程：${finalPlan.summary}）。`);
     renderAllUI();
   }
 
@@ -851,21 +1065,27 @@
     return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
   }
 
-  function getTransitBrand(transit) {
-    const path = (transit && transit.path) || '';
-    const op = path.split('/')[0] || 'BUS';
-    const rNo = path.split('/')[1] || '';
+  function getTransitBrand(legOrTransit) {
+    const op = (legOrTransit && legOrTransit.op) || (((legOrTransit && legOrTransit.path) || '').split('/')[0]) || 'BUS';
+    const rNo = (legOrTransit && legOrTransit.rNo) || (((legOrTransit && legOrTransit.path) || '').split('/')[1]) || '';
     if (op === 'KMB') return { op, rNo, body: '#c8202f', roof: '#f4e6c8', stripe: '#f59e0b', type: 'double' };
+    if (op === 'LWB') return { op, rNo, body: '#ea580c', roof: '#f8fafc', stripe: '#fb923c', type: 'double' };
     if (op === 'CTB') return { op, rNo, body: '#f5b800', roof: '#1e3a8a', stripe: '#dc2626', type: 'double' };
     if (op === 'NLB') return { op, rNo, body: '#0284c7', roof: '#f8fafc', stripe: '#38bdf8', type: 'single' };
     if (op === 'GMB') return { op, rNo, body: '#fef3c7', roof: '#15803d', stripe: '#16a34a', type: 'minibus' };
+    if (op === 'MTR') return { op, rNo, body: '#e2e8f0', roof: '#be123c', stripe: '#be123c', type: 'mtr' };
     return { op, rNo, body: '#173b2d', roof: '#e2e8f0', stripe: '#ff6b35', type: 'double' };
   }
 
   function drawTransitScene(ctx, W, H, sec, sky, activeTrail, trip) {
-    const brand = getTransitBrand(trip.transit);
+    ensureTripPlan(trip, activeTrail);
+    const curLeg = getActiveLeg(trip);
+    const brand = getTransitBrand(curLeg || trip.transit);
     const isRiding = trip.phase === 'riding_bus' || trip.phase === 'returning_bus';
     const isReturning = trip.phase === 'returning_bus';
+    const legList = isReturning ? (trip.returnLegs || []) : (trip.legs || []);
+    const legPos = isReturning ? (trip.retLegIdx || 0) : (trip.legIdx || 0);
+    const legTag = legList.length > 1 ? `第 ${legPos + 1}/${legList.length} 程 · ` : '';
     const roadY = H - 86;
 
     // Road + shoulder
@@ -929,18 +1149,19 @@
         drawHkVehicle(ctx, approachX, roadY + 12, brand, sec, true);
       }
 
-      // Countdown banner
+      // Countdown banner (shows CURRENT real leg & boarding station!)
       const rem = Math.max(0, trip.waitDurSec - trip.phaseElapsedSec);
-      drawStageBanner(ctx, W, `${trip.transit ? trip.transit.label : '出發巴士'} · 預計 ${fmtMmSs(rem)} 後到站（與真實時間同步）`, '#fde68a');
+      const waitLabel = curLeg ? `${legTag}於「${curLeg.from}」等 ${curLeg.label} → ${curLeg.to} · ${fmtMmSs(rem)}` : `${trip.transit ? trip.transit.label : '出發巴士'} · 預計 ${fmtMmSs(rem)} 後到站`;
+      drawStageBanner(ctx, W, waitLabel, '#fde68a');
     } else {
-      // Phase 2: Riding the Hong Kong bus / green minibus to trailhead!
+      // Phase 2: Riding the Hong Kong bus / MTR / green minibus!
       const rideRatio = Math.min(1, trip.phaseElapsedSec / Math.max(1, trip.rideDurSec));
       const busX = W * 0.25 + rideRatio * (W * 0.42);
-      const bounce = Math.sin(sec * 18) * 1.6;
+      const bounce = brand.type === 'mtr' ? Math.sin(sec * 10) * 0.6 : Math.sin(sec * 18) * 1.6;
       drawHkVehicle(ctx, busX, roadY + 18 + bounce, brand, sec, true);
 
       // Destination sign ahead on right (auto-sized so text NEVER overflows!)
-      const destTxt = isReturning ? `返屋企：${trip.homeName || '屯門市中心'}` : `前往：${activeTrail.startTc}`;
+      const destTxt = curLeg ? `前往：${curLeg.to}` : (isReturning ? `返屋企：${trip.homeName || '屯門市中心'}` : `前往：${activeTrail.startTc}`);
       ctx.font = '700 13px "Noto Sans TC", sans-serif';
       const signW = Math.min(280, Math.max(146, ctx.measureText(destTxt).width + 28));
       const signX = W - signW - 18;
@@ -959,9 +1180,11 @@
       ctx.fillRect(poleX - 2.5, roadY - 44, 5, 44);
 
       const rem = Math.max(0, trip.rideDurSec - trip.phaseElapsedSec);
-      const rideBanner = isReturning
-        ? `行完山坐回程車返「${trip.homeName || '屯門市中心'}」 · 預計 ${fmtMmSs(rem)} 落車`
-        : `乘搭 ${trip.transit ? trip.transit.label : '郊野巴士'} 前往「${activeTrail.startTc}」 · 預計 ${fmtMmSs(rem)} 落車`;
+      const rideBanner = curLeg
+        ? `${isReturning ? '回程' : ''}${legTag}乘搭 ${curLeg.label}（${curLeg.from} → ${curLeg.to}）· 尚餘 ${fmtMmSs(rem)}`
+        : (isReturning
+            ? `行完山坐回程車返「${trip.homeName || '屯門市中心'}」 · 預計 ${fmtMmSs(rem)} 落車`
+            : `乘搭 ${trip.transit ? trip.transit.label : '郊野巴士'} 前往「${activeTrail.startTc}」 · 預計 ${fmtMmSs(rem)} 落車`);
       drawStageBanner(ctx, W, rideBanner, isReturning ? '#fde68a' : '#a7f3d0');
     }
   }
@@ -970,8 +1193,9 @@
     ctx.save();
     ctx.translate(x, y);
     const isMini = brand.type === 'minibus';
-    const bw = isMini ? 132 : 178;
-    const bh = isMini ? 56 : 92;
+    const isMtr = brand.type === 'mtr';
+    const bw = isMtr ? 228 : isMini ? 132 : 178;
+    const bh = isMtr ? 64 : isMini ? 56 : 92;
 
     // Ground shadow
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
@@ -1006,7 +1230,13 @@
 
     // Windows
     ctx.fillStyle = '#0f172a';
-    if (isMini) {
+    if (isMtr) {
+      for (let i = 0; i < 6; i++) {
+        ctx.fillRect(-bw / 2 + 12 + i * 33, -bh + 22, 24, 22);
+      }
+      ctx.fillStyle = '#be123c';
+      ctx.fillRect(-bw / 2 + 4, -12, bw - 8, 5);
+    } else if (isMini) {
       for (let i = 0; i < 4; i++) {
         ctx.fillRect(-bw / 2 + 12 + i * 28, -bh + 20, 22, 16);
       }
@@ -1877,11 +2107,7 @@
     const trail = TRAILS.find((t) => t.slug === state.trip.slug) || TRAILS[0];
     const trip = state.trip;
     if (!trip.phase) trip.phase = 'hiking';
-    const homeHub = HOME_HUBS.find((h) => h.id === trip.homeId) || getHomeHub();
-    const realRideSec = estimateRideSec(homeHub, trail);
-    if (!trip.rideDurSec || (trip.rideDurSec <= 900 && realRideSec > 1200)) {
-      trip.rideDurSec = realRideSec;
-    }
+    ensureTripPlan(trip, trail);
     let rem = deltaSec;
     let cursorMs = startMs ? Number(startMs) : null;
 
@@ -1891,11 +2117,15 @@
         if (rem >= left) {
           rem -= left;
           if (cursorMs !== null) cursorMs += left * 1000;
-          trip.phase = trip.transit ? 'waiting_bus' : 'riding_bus';
+          trip.legIdx = 0;
+          const leg0 = trip.legs[0];
+          trip.waitDurSec = Math.max(20, Math.round(((leg0 && leg0.waitMin) || 5) * 60));
+          trip.rideDurSec = Math.max(300, Math.round(((leg0 && leg0.rideMin) || 20) * 60));
+          trip.phase = 'waiting_bus';
           trip.phaseElapsedSec = 0;
-          const tLabel = trip.transit ? trip.transit.label : '郊野巴士';
-          say(`行到${trip.homeStop || '車站'}啦！等緊 ${tLabel}！`, 5000);
-          addLog('到站', `步行抵達「${trip.homeStop || '車站'}」，等候「${tLabel}」（實時同步倒數）。`, cursorMs);
+          const tLabel = leg0 ? leg0.label : '出發巴士';
+          say(`行到${trip.homeStop || '車站'}啦！等緊 ${tLabel}（往${leg0 ? leg0.to : trail.startTc}）！`, 5000);
+          addLog('到站', `步行抵達「${trip.homeStop || '車站'}」，等候「${tLabel}」（前往${leg0 ? leg0.to : trail.startTc}）。`, cursorMs);
           saveState();
           renderAllUI();
         } else {
@@ -1904,15 +2134,19 @@
           rem = 0;
         }
       } else if (trip.phase === 'waiting_bus') {
+        const curLeg = trip.legs[Math.min(trip.legs.length - 1, trip.legIdx || 0)];
         const left = Math.max(0, (trip.waitDurSec || 60) - (trip.phaseElapsedSec || 0));
         if (rem >= left) {
           rem -= left;
           if (cursorMs !== null) cursorMs += left * 1000;
           trip.phase = 'riding_bus';
           trip.phaseElapsedSec = 0;
-          const tLabel = trip.transit ? trip.transit.label : '郊野巴士';
-          say(`上咗 ${tLabel}！由${trip.homeName || '屯門市中心'}坐車去「${trail.startTc}」！`, 5500);
-          addLog('上車', `登上「${tLabel}」，前往起點「${trail.startTc}」（預計車程約 ${Math.round(trip.rideDurSec / 60)} 分鐘）。`, cursorMs);
+          trip.rideDurSec = Math.max(300, Math.round(((curLeg && curLeg.rideMin) || 20) * 60));
+          const tLabel = curLeg ? curLeg.label : '郊野巴士';
+          const destStr = curLeg ? curLeg.to : trail.startTc;
+          const legNumTxt = trip.legs.length > 1 ? `（第 ${(trip.legIdx || 0) + 1}/${trip.legs.length} 程）` : '';
+          say(`上咗 ${tLabel}！由「${curLeg ? curLeg.from : trip.homeName}」坐去「${destStr}」！`, 5500);
+          addLog('上車', `登上「${tLabel}」${legNumTxt}，由「${curLeg ? curLeg.from : trip.homeName}」前往「${destStr}」（車程約 ${Math.round(trip.rideDurSec / 60)} 分鐘）。`, cursorMs);
           saveState();
           renderAllUI();
         } else {
@@ -1925,11 +2159,24 @@
         if (rem >= left) {
           rem -= left;
           if (cursorMs !== null) cursorMs += left * 1000;
-          trip.phase = 'hiking';
-          trip.phaseElapsedSec = 0;
-          trip.progress = 0;
-          say(`落車起步！由「${trail.startTc}」踏上「${trail.title}」！`, 5500);
-          addLog('起步', `落車抵達起點「${trail.startTc}」，正式按真實步速踏上「${trail.title}」！`, cursorMs);
+          const nextIdx = (trip.legIdx || 0) + 1;
+          if (nextIdx < trip.legs.length) {
+            // Transfer at REAL Hong Kong interchange hub!
+            trip.legIdx = nextIdx;
+            const nextLeg = trip.legs[nextIdx];
+            trip.phase = 'waiting_bus';
+            trip.phaseElapsedSec = 0;
+            trip.waitDurSec = Math.max(20, Math.round((nextLeg.waitMin || 6) * 60));
+            trip.rideDurSec = Math.max(300, Math.round((nextLeg.rideMin || 20) * 60));
+            say(`落車轉乘！喺「${nextLeg.from}」等 ${nextLeg.label} 去「${nextLeg.to}」！`, 5500);
+            addLog('轉乘', `抵達「${nextLeg.from}」轉車站，轉乘第 ${nextIdx + 1}/${trip.legs.length} 程「${nextLeg.label}」前往「${nextLeg.to}」。`, cursorMs);
+          } else {
+            trip.phase = 'hiking';
+            trip.phaseElapsedSec = 0;
+            trip.progress = 0;
+            say(`落車起步！由「${trail.startTc}」踏上「${trail.title}」！`, 5500);
+            addLog('起步', `落車抵達起點「${trail.startTc}」，正式按真實步速踏上「${trail.title}」！`, cursorMs);
+          }
           saveState();
           renderAllUI();
         } else {
@@ -1976,9 +2223,13 @@
           if (cursorMs !== null) cursorMs += usedWallSec * 1000;
           trip.phaseElapsedSec = 0;
           trip.progress = 1;
+          trip.retLegIdx = 0;
+          const rLeg0 = trip.returnLegs[0];
+          trip.rideDurSec = Math.max(300, Math.round(((rLeg0 && rLeg0.rideMin) || 20) * 60));
           trip.phase = 'returning_bus';
-          say(`完成「${trail.title}」！喺終點坐回程車返${trip.homeName || '屯門市中心'}！`, 6000);
-          addLog('完賽回程', `安全抵達終點「${trail.finishTc}」，完成「${trail.title}」（${trail.km.toFixed(1)} km，+${trail.ascentM} m），登上回程車返回「${trip.homeName || '屯門市中心'}」（車程約 ${Math.round(trip.rideDurSec / 60)} 分鐘）。`, cursorMs);
+          const retSummary = trip.returnLegs.map((l) => l.label).join(' → ');
+          say(`完成「${trail.title}」！先搭「${rLeg0 ? rLeg0.label : '回程車'}」返${trip.homeName || '屯門市中心'}！`, 6000);
+          addLog('完賽回程', `安全抵達終點「${trail.finishTc}」，完成「${trail.title}」（${trail.km.toFixed(1)} km，+${trail.ascentM} m），回程路線：${retSummary}（先搭${rLeg0 ? rLeg0.label : '回程車'}往${rLeg0 ? rLeg0.to : trip.homeName}）。`, cursorMs);
           saveState();
           renderAllUI();
         } else {
@@ -1992,10 +2243,20 @@
         if (rem >= left) {
           rem -= left;
           if (cursorMs !== null) cursorMs += left * 1000;
-          trip.phase = 'walking_home';
-          trip.phaseElapsedSec = 0;
-          say(`返到${trip.homeName || '屯門市中心'}落車啦！行路返屋企沖涼休息！`, 5500);
-          addLog('返抵社區', `回程車抵達「${trip.homeName || '屯門市中心'}」，落車步行返屋企。`, cursorMs);
+          const nextRet = (trip.retLegIdx || 0) + 1;
+          if (nextRet < trip.returnLegs.length) {
+            trip.retLegIdx = nextRet;
+            const nLeg = trip.returnLegs[nextRet];
+            trip.phaseElapsedSec = 0;
+            trip.rideDurSec = Math.max(300, Math.round((nLeg.rideMin || 20) * 60));
+            say(`回程轉乘！喺「${nLeg.from}」轉搭 ${nLeg.label} 往「${nLeg.to}」！`, 5000);
+            addLog('回程轉乘', `於「${nLeg.from}」轉乘回程第 ${nextRet + 1}/${trip.returnLegs.length} 程「${nLeg.label}」前往「${nLeg.to}」（約 ${nLeg.rideMin} 分鐘）。`, cursorMs);
+          } else {
+            trip.phase = 'walking_home';
+            trip.phaseElapsedSec = 0;
+            say(`返到${trip.homeName || '屯門市中心'}落車啦！行路返屋企沖涼休息！`, 5500);
+            addLog('返抵社區', `回程車抵達「${trip.homeName || '屯門市中心'}」，落車步行返屋企。`, cursorMs);
+          }
           saveState();
           renderAllUI();
         } else {
@@ -2071,24 +2332,28 @@
           if (elHudPct) elHudPct.textContent = `${pct}%`;
           if (elProgressBar) elProgressBar.style.width = `${pct}%`;
         } else if (trip.phase === 'waiting_bus') {
+          const curLeg = getActiveLeg(trip);
           const rem = Math.max(0, (trip.waitDurSec || 60) - (trip.phaseElapsedSec || 0));
           const pct = Math.min(100, Math.round(((trip.phaseElapsedSec || 0) / Math.max(1, trip.waitDurSec || 60)) * 100));
-          if (elBuddyState) elBuddyState.textContent = `等車中 · ${trip.transit ? trip.transit.label : '出發巴士'}`;
-          if (elHudTrail) elHudTrail.textContent = `等車 → ${trail.startTc}`;
+          if (elBuddyState) elBuddyState.textContent = curLeg ? `等車 · ${curLeg.label}（${curLeg.from}）` : `等車中 · ${trip.transit ? trip.transit.label : '出發巴士'}`;
+          if (elHudTrail) elHudTrail.textContent = curLeg ? `等 ${curLeg.label} → ${curLeg.to}` : `等車 → ${trail.startTc}`;
           if (elHudDist) elHudDist.textContent = `預計 ${fmtMmSs(rem)} 到站`;
-          if (elHudElev) elHudElev.textContent = '車站候車';
-          if (elHudSlope) elHudSlope.textContent = '實時同步';
+          if (elHudElev) elHudElev.textContent = curLeg ? curLeg.from : '車站候車';
+          if (elHudSlope) elHudSlope.textContent = trip.legs && trip.legs.length > 1 ? `第 ${(trip.legIdx || 0) + 1}/${trip.legs.length} 程` : '實時同步';
           if (elHudPct) elHudPct.textContent = `${pct}%`;
           if (elProgressBar) elProgressBar.style.width = `${pct}%`;
         } else if (trip.phase === 'riding_bus' || trip.phase === 'returning_bus') {
+          const curLeg = getActiveLeg(trip);
           const rem = Math.max(0, (trip.rideDurSec || 900) - (trip.phaseElapsedSec || 0));
           const pct = Math.min(100, Math.round(((trip.phaseElapsedSec || 0) / Math.max(1, trip.rideDurSec || 900)) * 100));
           const isRet = trip.phase === 'returning_bus';
-          if (elBuddyState) elBuddyState.textContent = isRet ? `坐回程車返「${trip.homeName || '屯門市中心'}」` : `坐車中 · ${trip.transit ? trip.transit.label : '前往起點'}`;
-          if (elHudTrail) elHudTrail.textContent = isRet ? `回程車 → ${trip.homeName || '屯門市中心'}` : `乘車 → ${trail.startTc}`;
+          const arr = isRet ? (trip.returnLegs || []) : (trip.legs || []);
+          const idx = isRet ? (trip.retLegIdx || 0) : (trip.legIdx || 0);
+          if (elBuddyState) elBuddyState.textContent = curLeg ? `${isRet ? '回程' : '坐車'} · ${curLeg.label} → ${curLeg.to}` : (isRet ? `坐回程車返「${trip.homeName || '屯門市中心'}」` : `坐車中`);
+          if (elHudTrail) elHudTrail.textContent = curLeg ? `${curLeg.label} → ${curLeg.to}` : (isRet ? `回程車 → ${trip.homeName || '屯門市中心'}` : `乘車 → ${trail.startTc}`);
           if (elHudDist) elHudDist.textContent = `尚餘 ${fmtMmSs(rem)}`;
-          if (elHudElev) elHudElev.textContent = '車廂行駛';
-          if (elHudSlope) elHudSlope.textContent = '實時同步';
+          if (elHudElev) elHudElev.textContent = curLeg && curLeg.op === 'MTR' ? '港鐵車廂' : '巴士車廂';
+          if (elHudSlope) elHudSlope.textContent = arr.length > 1 ? `第 ${idx + 1}/${arr.length} 程` : '實時同步';
           if (elHudPct) elHudPct.textContent = `${pct}%`;
           if (elProgressBar) elProgressBar.style.width = `${pct}%`;
         } else {
@@ -2342,15 +2607,17 @@
       const awaySec = Math.max(0, (Date.now() - syncBaseMs) / 1000);
       if (awaySec > 1) advanceTripBySeconds(awaySec, syncBaseMs);
       if (state.trip) {
+        ensureTripPlan(state.trip, trail);
         state.trip.lastSyncMs = Date.now();
         saveState();
         const tr = state.trip.transit;
+        const routeLine = state.trip.routeSummary || (tr ? tr.label : '出發交通');
         const phaseMap = {
           walking_to_stop: `由${state.trip.homeName || '屯門市中心'}步行去車站`,
           waiting_bus: '車站實時等車中',
-          riding_bus: '乘車前往起點中',
+          riding_bus: '乘車轉乘前往起點',
           hiking: '實時行山中',
-          returning_bus: `坐回程車返${state.trip.homeName || '屯門市中心'}`,
+          returning_bus: `分程坐車返${state.trip.homeName || '屯門市中心'}`,
           walking_home: `步行返${state.trip.homeName || '屯門市中心'}屋企`,
         };
         const phaseTxt = phaseMap[state.trip.phase] || '實時行山中';
@@ -2362,7 +2629,7 @@
               <div>
                 <span class="mon-chip">${escapeHtml(trail.region)}</span>
                 <strong>${escapeHtml(trail.title)}</strong>
-                <div class="mon-sub">氣溫 ${state.trip.weather ? state.trip.weather.temp : 22}°C · ${tr ? `乘搭 ${escapeHtml(tr.label)} → ${escapeHtml(trail.startTc)}` : '已抵達起點'}</div>
+                <div class="mon-sub">氣溫 ${state.trip.weather ? state.trip.weather.temp : 22}°C · ${escapeHtml(routeLine)} → ${escapeHtml(trail.startTc)}</div>
               </div>
               <a class="btn btn-outline" href="../trail/${trail.slug}/" style="padding:6px 10px;font-size:0.74rem;white-space:nowrap;">睇真實攻略 ↗</a>
             </div>
