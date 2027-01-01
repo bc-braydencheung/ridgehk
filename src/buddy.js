@@ -29,11 +29,20 @@
     { id: 'tung-chung', name: '東涌市中心', stop: '東涌站巴士總站', lat: 22.2892, lon: 113.9413, walkMin: 6 },
   ];
 
+  const MIN_TRIP_ENERGY = 20;
+  const DEFAULT_WEIGHT_KG = 65.0;
+  const MIN_WEIGHT_KG = 56.0;
+  const MAX_WEIGHT_KG = 120.0;
+  const SLEEP_GAIN_KG_PER_HR = 0.18;
+
   const DEFAULT_STATE = () => ({
     name: '阿動',
     homeId: 'tuen-mun',
-    initEnergy: 100, // Starter energy for the very first hike; thereafter ONLY user-burned kcal restores energy!
+    initEnergy: 100, // Starter energy for the very first hike; thereafter ONLY user-burned kcal converted via button restores energy!
+    claimedKcal: 0,
     spentEnergy: 0,
+    weightKg: DEFAULT_WEIGHT_KG,
+    lastWeightSyncMs: Date.now(),
     restUntilMs: 0,
     lastFinishedTitle: '',
     gear: { poles: false, jacket: false, headlamp: false, shoes: false },
@@ -55,6 +64,9 @@
       };
       if (merged.name === '山脊旅人 · 阿嶺') merged.name = '阿動';
       if (!HOME_HUBS.some((h) => h.id === merged.homeId)) merged.homeId = 'tuen-mun';
+      if (typeof merged.weightKg !== 'number' || Number.isNaN(merged.weightKg)) merged.weightKg = DEFAULT_WEIGHT_KG;
+      if (typeof merged.claimedKcal !== 'number' || Number.isNaN(merged.claimedKcal)) merged.claimedKcal = 0;
+      if (!merged.lastWeightSyncMs) merged.lastWeightSyncMs = Date.now();
       return merged;
     } catch {
       return DEFAULT_STATE();
@@ -114,10 +126,46 @@
     return Math.max(20, Math.min(80, raw));
   }
 
+  function getUnclaimedKcal() {
+    return Math.max(0, Math.round(getUserBurnedKcal() - (state.claimedKcal || 0)));
+  }
+
   function getAvailableEnergy() {
-    // ONLY user's real burned calories (1 kcal = 1 energy) + 100 starter energy can replenish the buddy!
-    const totalPool = (state.initEnergy ?? 100) + getUserBurnedKcal();
+    // ONLY user's real burned calories converted via the button (1 kcal = 1 energy) + 100 starter energy!
+    const totalPool = (state.initEnergy ?? 100) + (state.claimedKcal || 0);
     return Math.max(0, Math.round(totalPool - (state.spentEnergy || 0)));
+  }
+
+  function isOutOfEnergy() {
+    return getAvailableEnergy() < MIN_TRIP_ENERGY;
+  }
+
+  function getWeightStatus(kg) {
+    if (kg <= 67) return { label: '精實山野體格', heavy: false };
+    if (kg <= 73) return { label: '微微發福', heavy: false };
+    if (kg <= 82) return { label: '肚腩漸現', heavy: true };
+    return { label: '急需行山減磅', heavy: true };
+  }
+
+  function getChubbyFactor() {
+    return Math.max(0, Math.min(1, ((state.weightKg || DEFAULT_WEIGHT_KG) - DEFAULT_WEIGHT_KG) / 25));
+  }
+
+  function syncWeightByTime(nowMs = Date.now()) {
+    const prevMs = state.lastWeightSyncMs || nowMs;
+    const elapsedHr = Math.max(0, (nowMs - prevMs) / 3600000);
+    state.lastWeightSyncMs = nowMs;
+    if (!state.trip && isOutOfEnergy() && elapsedHr > 0.001) {
+      const oldKg = state.weightKg || DEFAULT_WEIGHT_KG;
+      const nextKg = Math.min(MAX_WEIGHT_KG, Number((oldKg + elapsedHr * SLEEP_GAIN_KG_PER_HR).toFixed(2)));
+      if (nextKg > oldKg) {
+        state.weightKg = nextKg;
+        if (Math.floor(nextKg) > Math.floor(oldKg)) {
+          addLog('體重', `冇能量只可以繼續瞓覺，${state.name}體重升至 ${nextKg.toFixed(1)} kg！快做運動以卡路里換能量喚醒佢去行山！`);
+        }
+        saveState();
+      }
+    }
   }
 
   function getBuddyLevel() {
@@ -135,6 +183,9 @@
   const elBuddyLv = document.getElementById('buddy-level-badge');
   const elBuddyState = document.getElementById('buddy-state-pill');
   const elEnergy = document.getElementById('buddy-energy-val');
+  const elConvertBtn = document.getElementById('btn-buddy-convert-kcal');
+  const elWeightVal = document.getElementById('buddy-weight-val');
+  const elWeightTag = document.getElementById('buddy-weight-tag');
   const elDoneCount = document.getElementById('buddy-done-count');
   const elTotalKm = document.getElementById('buddy-total-km');
   const elHudTrail = document.getElementById('buddy-hud-trail');
@@ -153,6 +204,8 @@
 
   let speedMult = 1; // 1 = real-time synced
   let isResearching = false;
+  let chargeFx = null; // { startMs, durMs, amount }
+  let lastWeightCheckMs = Date.now();
   let speechText = '準備好出發探索香港山野！';
   let speechUntil = 0;
   let pcScreen = {
@@ -333,11 +386,97 @@
   }
 
   // ---- ANIMATED LIVE RESEARCH SEQUENCE (Weather -> AFCD Closures -> EnRoute Transit -> Depart or Camp Rest!) ----
+  function triggerConvertKcal() {
+    syncWeightByTime(Date.now());
+    const unclaimed = getUnclaimedKcal();
+    if (unclaimed <= 0) {
+      say('你暫時未有未兌換嘅運動卡路里！去做運動燃燒卡路里再幫我充能啦！', 6000);
+      renderMonitorStep({
+        url: 'https://ridgehk.org/#fitness-start',
+        badge: '尚無未兌換卡路里',
+        html: `
+          <div class="mon-note" style="margin-bottom:10px;">
+            目前未有可兌換嘅新運動卡路里（1 kcal＝1 能量）。去紀錄一次行山、步行或跑步後，即可一鍵按「<strong>⚡ 以卡路里換能量</strong>」幫${escapeHtml(state.name)}充能喚醒！
+          </div>
+          <a class="btn btn-primary" href="../#fitness-start" style="padding:8px 14px;font-size:0.82rem;">▶ 去行山／步行／跑步賺取卡路里</a>
+        `,
+      });
+      return;
+    }
+
+    const wasExhausted = isOutOfEnergy();
+    state.claimedKcal = (state.claimedKcal || 0) + unclaimed;
+    saveState();
+    chargeFx = { startMs: performance.now(), durMs: 2800, amount: unclaimed };
+
+    if (elConvertBtn) {
+      elConvertBtn.classList.add('charging');
+      setTimeout(() => elConvertBtn.classList.remove('charging'), 900);
+    }
+
+    setPcScreen({
+      mode: 'energy',
+      url: 'ridgehk.org/energy',
+      title: `⚡ 成功注入 +${unclaimed} 能量！`,
+      lines: [
+        `可用能量：${getAvailableEnergy()} 能量`,
+        wasExhausted ? `${state.name}醒返晒！準備可以再上山減磅！` : '體力充沛，隨時可以出發！',
+      ],
+      accent: '#34d399',
+    });
+    say(
+      wasExhausted
+        ? `哇！收到你 +${unclaimed} 能量醒返晒！終於唔使再瞓覺發福啦！`
+        : `收到你 +${unclaimed} 能量！多謝你嘅運動卡路里補給！`,
+      6500
+    );
+    addLog('補能', `以你真實燃燒嘅 ${unclaimed} kcal 兌換成 +${unclaimed} 能量（現有 ${getAvailableEnergy()} 能量）。`);
+    renderMonitorStep({
+      url: 'https://ridgehk.org/buddy/',
+      badge: `⚡ 充能成功 +${unclaimed} 能量`,
+      html: `<div class="mon-note">已將你真實消耗嘅 <strong>${unclaimed} kcal</strong> 轉化為 <strong>+${unclaimed} 能量</strong> 注入${escapeHtml(state.name)}體內（現有 <strong>${getAvailableEnergy()} 能量</strong>，體重 ${state.weightKg.toFixed(1)} kg）！</div>`,
+    });
+    renderAllUI();
+  }
+
   async function startExpedition(forcedSlug = null, opts = {}) {
     if (isResearching) return;
+    syncWeightByTime(Date.now());
     const simulateDay = Boolean(opts && opts.simulateDay);
     const ignoreRest = Boolean(opts && opts.ignoreRest);
     const home = getHomeHub();
+
+    // No energy -> ONLY sleeps at home and gains weight!
+    if (isOutOfEnergy()) {
+      const avail = getAvailableEnergy();
+      const unclaimed = getUnclaimedKcal();
+      if (elBuddyState) elBuddyState.textContent = `無能量昏睡中（體重 ${state.weightKg.toFixed(1)} kg）`;
+      say(`我得返 ${avail} 能量起唔到床，唯有繼續瞓覺…（體重已經 ${state.weightKg.toFixed(1)} kg 啦！）`, 6500);
+      setPcScreen({
+        mode: 'energy',
+        url: 'ridgehk.org/energy',
+        title: `能量耗盡（僅餘 ${avail}）· 昏睡增重中`,
+        lines: [`現時體重：${state.weightKg.toFixed(1)} kg`, unclaimed > 0 ? `有 ${unclaimed} kcal 可立即按掣換能量！` : '去運動燃燒卡路里即可換能量喚醒'],
+        accent: '#f87171',
+      });
+      renderMonitorStep({
+        url: 'https://ridgehk.org/#fitness-start',
+        badge: `無能量昏睡中 · 體重 ${state.weightKg.toFixed(1)} kg`,
+        html: `
+          <div class="mon-note" style="margin-bottom:10px;">
+            ${escapeHtml(state.name)}現時僅餘 <strong>${avail} 能量</strong>（至少需要 ${MIN_TRIP_ENERGY} 能量先可出門），<strong>無能量只會留喺屋企瞓覺，而且體重會隨時間愈來愈重</strong>（現已 <strong>${state.weightKg.toFixed(1)} kg</strong>）！
+          </div>
+          ${unclaimed > 0
+            ? `<button type="button" class="btn btn-primary" id="btn-mon-convert" style="padding:8px 14px;font-size:0.82rem;">⚡ 立即以 ${unclaimed} kcal 換取 +${unclaimed} 能量</button>`
+            : `<a class="btn btn-primary" href="../#fitness-start" style="padding:8px 14px;font-size:0.82rem;">▶ 去行山／步行／跑步燃燒卡路里換能量</a>`}
+        `,
+      });
+      const monConv = document.getElementById('btn-mon-convert');
+      if (monConv) monConv.addEventListener('click', triggerConvertKcal);
+      addLog('昏睡', `${state.name}僅餘 ${avail} 能量無法起床出發，只能繼續喺「${home.name}」屋企睡覺（現時體重 ${state.weightKg.toFixed(1)} kg）。`);
+      renderAllUI();
+      return;
+    }
 
     // Realistic human post-hike recovery check! Don't immediately hike another mountain right after finishing one.
     if (!ignoreRest && state.restUntilMs && Date.now() < state.restUntilMs) {
@@ -906,7 +1045,9 @@
   }
 
   function drawHomeScene(ctx, W, H, sec, sky) {
-    const isSleeping = !isResearching && !state.trip && sky.night;
+    const isExhausted = !state.trip && isOutOfEnergy();
+    const isSleeping = !isResearching && !state.trip && (sky.night || isExhausted);
+    const chubby = getChubbyFactor();
     const nowDt = new Date();
     const hhmm = `${String(nowDt.getHours()).padStart(2, '0')}:${String(nowDt.getMinutes()).padStart(2, '0')}`;
 
@@ -1023,24 +1164,35 @@
       ctx.beginPath();
       ctx.arc(bedX + 57, bedY + 8, 3.5, 0.1 * Math.PI, 0.9 * Math.PI);
       ctx.stroke();
-      // Pine-green duvet rising/falling with breath
-      ctx.fillStyle = '#1f5a41';
+      // Pine-green duvet rising/falling with breath (mound gets visibly rounder as weight increases!)
+      const bellyLift = chubby * 32;
+      ctx.fillStyle = isExhausted ? '#3f4e4f' : '#1f5a41';
       ctx.beginPath();
       ctx.moveTo(bedX + 68, bedY + 22);
-      ctx.quadraticCurveTo(bedX + 145, bedY - 12 - breath, bedX + bedW - 14, bedY + 12);
+      ctx.quadraticCurveTo(bedX + 148, bedY - 14 - breath - bellyLift, bedX + bedW - 14, bedY + 12);
       ctx.lineTo(bedX + bedW - 14, bedY + 36);
       ctx.lineTo(bedX + 68, bedY + 36);
       ctx.closePath();
       ctx.fill();
-      // Floating animated zZz
+      // Floating animated zZz (+ weight badge when exhausted!)
       for (let z = 0; z < 3; z++) {
         const phase = (sec * 0.55 + z * 0.33) % 1;
         const zx = bedX + 66 + z * 16 + Math.sin(sec * 2 + z) * 4;
-        const zy = bedY - 12 - phase * 58;
-        ctx.fillStyle = `rgba(253, 230, 138, ${(1 - phase).toFixed(2)})`;
+        const zy = bedY - 12 - bellyLift * 0.5 - phase * 58;
+        ctx.fillStyle = isExhausted ? `rgba(252, 165, 165, ${(1 - phase).toFixed(2)})` : `rgba(253, 230, 138, ${(1 - phase).toFixed(2)})`;
         ctx.font = `700 ${12 + z * 3}px "JetBrains Mono", sans-serif`;
         ctx.textAlign = 'center';
         ctx.fillText(z === 1 ? 'Z' : 'z', zx, zy);
+      }
+      if (isExhausted) {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.9)';
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(bedX + 98, bedY - 38 - bellyLift, 118, 22, 11) : ctx.rect(bedX + 98, bedY - 38 - bellyLift, 118, 22);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = '700 11px "JetBrains Mono", "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`無能量 · ${state.weightKg.toFixed(1)} kg ↑`, bedX + 157, bedY - 23 - bellyLift);
       }
     } else {
       // Neatly folded duvet when awake
@@ -1123,12 +1275,20 @@
       ctx.font = '700 32px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.fillText(hhmm, scrX + scrW / 2, scrY + 68);
-      ctx.fillStyle = '#fbbf24';
+      ctx.fillStyle = isExhausted ? '#fca5a5' : '#fbbf24';
       ctx.font = '600 13px "Noto Sans TC", sans-serif';
-      ctx.fillText(pcScreen.title || '深宵休眠 · 等天光頭班車', scrX + scrW / 2, scrY + 98);
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.6)';
+      ctx.fillText(
+        isExhausted ? `能量耗盡 · 昏睡增重中（${state.weightKg.toFixed(1)} kg）` : (pcScreen.title || '深宵休眠 · 等天光頭班車'),
+        scrX + scrW / 2,
+        scrY + 98
+      );
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
       ctx.font = '500 11px "Noto Sans TC", sans-serif';
-      ctx.fillText(pcScreen.lines[0] || '尾班車已過 · 明日 05:30 後出發', scrX + scrW / 2, scrY + 120);
+      ctx.fillText(
+        isExhausted ? '按上方「以卡路里換能量」喚醒阿動！' : (pcScreen.lines[0] || '尾班車已過 · 明日 05:30 後出發'),
+        scrX + scrW / 2,
+        scrY + 120
+      );
     } else {
       // LIVE REAL-TIME BROWSER OUTPUT ON THE COMPUTER SCREEN!
       // Browser topbar
@@ -1232,10 +1392,71 @@
     // Top-left live status banner
     const bannerTxt = isResearching
       ? `在家電腦實時查詢中 · ${pcScreen.url}`
-      : isSleeping
-        ? `香港小屋 · 深宵睡覺休息中（${hhmm}）`
-        : `香港小屋 · 整理裝備待命中（${hhmm}）`;
-    drawStageBanner(ctx, W, bannerTxt, isResearching ? '#38bdf8' : isSleeping ? '#fde68a' : '#a7f3d0');
+      : isExhausted
+        ? `香港小屋 · 無能量昏睡中（體重 ${state.weightKg.toFixed(1)} kg 持續上升 ↑）`
+        : isSleeping
+          ? `香港小屋 · 深宵睡覺休息中（${hhmm}）`
+          : `香港小屋 · 整理裝備待命中（${hhmm}）`;
+    drawStageBanner(ctx, W, bannerTxt, isResearching ? '#38bdf8' : isExhausted ? '#fca5a5' : isSleeping ? '#fde68a' : '#a7f3d0');
+  }
+
+  function drawChargeFx(ctx, W, H, nowMs) {
+    if (!chargeFx) return;
+    const t = (nowMs - chargeFx.startMs) / chargeFx.durMs;
+    if (t >= 1) {
+      chargeFx = null;
+      return;
+    }
+    const cx = !state.trip ? (isOutOfEnergy() ? 200 : 620) : W * 0.5;
+    const cy = !state.trip ? H - 150 : H * 0.55;
+
+    ctx.save();
+    // Soft luminous radial flash
+    const glowAlpha = Math.sin(t * Math.PI) * 0.42;
+    const rg = ctx.createRadialGradient(cx, cy, 10, cx, cy, 240);
+    rg.addColorStop(0, `rgba(52, 211, 153, ${glowAlpha.toFixed(3)})`);
+    rg.addColorStop(0.5, `rgba(251, 191, 36, ${(glowAlpha * 0.65).toFixed(3)})`);
+    rg.addColorStop(1, 'rgba(52, 211, 153, 0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Expanding concentric shockwave rings
+    for (let r = 0; r < 3; r++) {
+      const rt = Math.max(0, Math.min(1, t * 1.4 - r * 0.18));
+      if (rt > 0 && rt < 1) {
+        ctx.strokeStyle = r % 2 === 0
+          ? `rgba(251, 191, 36, ${(1 - rt).toFixed(2)})`
+          : `rgba(52, 211, 153, ${(1 - rt).toFixed(2)})`;
+        ctx.lineWidth = 3.5 * (1 - rt) + 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 18 + rt * 170, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // 28 golden-emerald calorie orbs spiralling inward into 阿動!
+    for (let i = 0; i < 28; i++) {
+      const ang = (i / 28) * Math.PI * 2 + t * 5.2;
+      const dist = (1 - Math.min(1, t * 1.25)) * (130 + (i % 5) * 42);
+      const px = cx + Math.cos(ang) * dist;
+      const py = cy + Math.sin(ang) * dist * 0.72;
+      const a = Math.sin(Math.min(1, t * 1.25) * Math.PI);
+      ctx.fillStyle = i % 2 === 0 ? `rgba(251, 191, 36, ${a.toFixed(2)})` : `rgba(52, 211, 153, ${a.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(px, py, 3 + (i % 3) * 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Rising bold "+XXX 能量 ⚡" typography
+    const floatY = cy - 42 - t * 68;
+    const txtAlpha = t < 0.15 ? t / 0.15 : t > 0.75 ? (1 - t) / 0.25 : 1;
+    ctx.font = '800 28px "JetBrains Mono", "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = `rgba(9, 28, 21, ${(txtAlpha * 0.75).toFixed(2)})`;
+    ctx.fillText(`⚡ +${chargeFx.amount} 能量`, cx + 2, floatY + 2);
+    ctx.fillStyle = `rgba(254, 240, 138, ${txtAlpha.toFixed(2)})`;
+    ctx.fillText(`⚡ +${chargeFx.amount} 能量`, cx, floatY);
+    ctx.restore();
   }
   function drawStageBanner(ctx, W, text, color) {
     ctx.save();
@@ -1347,10 +1568,12 @@
     ctx.fillStyle = '#f2a65a';
     ctx.fillRect(-13, -18, 9, 3);
 
-    // Jacket / body
+    // Jacket / body (subtly reflects current weight!)
+    const chubby = getChubbyFactor();
+    const bellyExtra = chubby * 8.5;
     ctx.fillStyle = state.gear.jacket ? '#e05a2b' : '#1f5440';
     ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(-5, -23, 12, 22, 5) : ctx.rect(-5, -23, 12, 22);
+    ctx.roundRect ? ctx.roundRect(-5, -23, 12 + bellyExtra, 22, 5 + bellyExtra * 0.4) : ctx.rect(-5, -23, 12 + bellyExtra, 22);
     ctx.fill();
 
     // Trekking pole if unlocked
@@ -1427,6 +1650,7 @@
     // 0. If researching on PC OR resting/sleeping at home -> render Home Interior Scene!
     if (isResearching || !state.trip) {
       drawHomeScene(ctx, W, H, sec, sky);
+      drawChargeFx(ctx, W, H, nowMs);
       return;
     }
 
@@ -1476,10 +1700,12 @@
     const activeTrail = state.trip ? TRAILS.find((t) => t.slug === state.trip.slug) || TRAILS[0] : TRAILS[0];
     if (state.trip && (state.trip.phase === 'walking_to_stop' || state.trip.phase === 'walking_home')) {
       drawStreetWalkScene(ctx, W, H, sec, sky, state.trip);
+      drawChargeFx(ctx, W, H, nowMs);
       return;
     }
     if (state.trip && (state.trip.phase === 'waiting_bus' || state.trip.phase === 'riding_bus' || state.trip.phase === 'returning_bus')) {
       drawTransitScene(ctx, W, H, sec, sky, activeTrail, state.trip);
+      drawChargeFx(ctx, W, H, nowMs);
       return;
     }
 
@@ -1626,6 +1852,7 @@
     ctx.textAlign = 'left';
     ctx.fillText(tagTxt, 29, 37);
     ctx.restore();
+    drawChargeFx(ctx, W, H, nowMs);
   }
 
   // ---- REAL-TIME SYNCED 3-PHASE SIMULATION (waiting_bus -> riding_bus -> hiking) ----
@@ -1753,13 +1980,16 @@
           const restHours = Math.max(4, Math.min(8, Math.round(3 + trail.km * 0.45)));
           state.restUntilMs = Date.now() + restHours * 3600 * 1000;
           state.lastFinishedTitle = trail.title;
+          const lostKg = Math.max(0.25, Math.min(1.2, Number((trail.km * 0.06 + trail.ascentM * 0.0008).toFixed(2))));
+          state.weightKg = Math.max(MIN_WEIGHT_KG, Number(((state.weightKg || DEFAULT_WEIGHT_KG) - lostKg).toFixed(2)));
+          state.lastWeightSyncMs = Date.now();
           const homeName = trip.homeName || getHomeHub().name;
           state.trip = null;
           saveState();
           const wakeDt = new Date(state.restUntilMs);
           const wakeStr = `${String(wakeDt.getHours()).padStart(2, '0')}:${String(wakeDt.getMinutes()).padStart(2, '0')}`;
-          say(`安全返到${homeName}屋企！沖涼拉筋休養 ${restHours} 小時，唔會即刻連踩！`, 7000);
-          addLog('返家休養', `安全返抵「${homeName}」屋企，帶返「${trail.title}」山野明信片！沖涼食飯拉筋休養約 ${restHours} 小時（預計 ${wakeStr} 恢復體力）。`);
+          say(`安全返到${homeName}屋企！今次行山輕咗 ${lostKg.toFixed(2)} kg（現 ${state.weightKg.toFixed(1)} kg），沖涼休養 ${restHours} 小時！`, 7000);
+          addLog('返家休養', `安全返抵「${homeName}」屋企，帶返「${trail.title}」明信片！今次行山減重 ${lostKg.toFixed(2)} kg（現 ${state.weightKg.toFixed(1)} kg），沖涼拉筋休養約 ${restHours} 小時（預計 ${wakeStr} 恢復）。`);
           if (elBuddyState) elBuddyState.textContent = `返家休養中 · 預計 ${wakeStr} 恢復`;
           renderAllUI();
         } else {
@@ -1829,6 +2059,13 @@
           if (elProgressBar) elProgressBar.style.width = `${pct}%`;
         }
       }
+    }
+
+    if (Date.now() - lastWeightCheckMs > 10000) {
+      lastWeightCheckMs = Date.now();
+      const beforeKg = state.weightKg;
+      syncWeightByTime(lastWeightCheckMs);
+      if (state.weightKg !== beforeKg) renderAllUI();
     }
 
     renderStage(now);
@@ -1924,6 +2161,8 @@
     if (elBuddyState && !isResearching) {
       if (state.trip) {
         elBuddyState.textContent = '正在實時行程中';
+      } else if (isOutOfEnergy()) {
+        elBuddyState.textContent = `無能量昏睡中（體重 ${state.weightKg.toFixed(1)} kg ↑）`;
       } else if (state.restUntilMs && Date.now() < state.restUntilMs) {
         const wakeDt = new Date(state.restUntilMs);
         const wakeStr = `${String(wakeDt.getHours()).padStart(2, '0')}:${String(wakeDt.getMinutes()).padStart(2, '0')}`;
@@ -1933,6 +2172,17 @@
       }
     }
     if (elEnergy) elEnergy.textContent = `${getAvailableEnergy().toLocaleString()} 能量`;
+    if (elConvertBtn) {
+      const unclaimed = getUnclaimedKcal();
+      elConvertBtn.classList.toggle('ready', unclaimed > 0);
+      elConvertBtn.textContent = unclaimed > 0 ? `⚡ 換取 +${unclaimed.toLocaleString()} 能量` : '⚡ 以卡路里換能量';
+    }
+    if (elWeightVal) elWeightVal.textContent = `${(state.weightKg || DEFAULT_WEIGHT_KG).toFixed(1)} kg`;
+    if (elWeightTag) {
+      const ws = getWeightStatus(state.weightKg || DEFAULT_WEIGHT_KG);
+      elWeightTag.textContent = ws.label;
+      elWeightTag.classList.toggle('heavy', ws.heavy);
+    }
     if (elDoneCount) elDoneCount.textContent = `${state.completed.length} 次`;
     const totKm = state.completed.reduce((s, c) => s + (Number(c.km) || 0), 0);
     if (elTotalKm) elTotalKm.textContent = `${totKm.toFixed(1)} km`;
@@ -1967,6 +2217,9 @@
   }
 
   // Buttons
+  if (elConvertBtn) {
+    elConvertBtn.addEventListener('click', triggerConvertKcal);
+  }
   const btnDepart = document.getElementById('btn-buddy-depart');
   if (btnDepart) {
     btnDepart.addEventListener('click', () => {
@@ -2005,6 +2258,9 @@
       renderAllUI();
     });
   }
+
+  // Sync real-time sleeping weight gain on boot before deciding state
+  syncWeightByTime(Date.now());
 
   // Boot: enforce late-night curfew on any non-simulated saved trip (22:00–05:30 HKT)
   const bootNow = new Date();
@@ -2069,7 +2325,7 @@
         });
       }
     }
-  } else if (!state.logs.length) {
+  } else if (!state.logs.length && !isOutOfEnergy()) {
     // First-time visitor: auto-launch the live research & departure check immediately!
     setTimeout(() => startExpedition(null), 500);
   }

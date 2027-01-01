@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20270101b';
+const ASSET_V = '20270101c';
 
 const ENROUTE_MAP = {
   '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
@@ -1531,7 +1531,16 @@ const buddyHtml = layout({
         <span class="buddy-state-pill" id="buddy-state-pill">準備中…</span>
       </div>
       <div class="buddy-stats-row">
-        <div class="buddy-stat"><span>可用能量（由你的卡路里補充）</span><strong id="buddy-energy-val">100 能量</strong></div>
+        <div class="buddy-stat buddy-stat-energy">
+          <span>可用能量（1 kcal＝1 能量）</span>
+          <strong id="buddy-energy-val">100 能量</strong>
+          <button type="button" class="buddy-kcal-btn" id="btn-buddy-convert-kcal">⚡ 以卡路里換能量</button>
+        </div>
+        <div class="buddy-stat">
+          <span>阿動體重</span>
+          <strong id="buddy-weight-val">65.0 kg</strong>
+          <small id="buddy-weight-tag" class="buddy-weight-tag">精實山野體格</small>
+        </div>
         <div class="buddy-stat"><span>旅人已完成</span><strong id="buddy-done-count">0 次</strong></div>
         <div class="buddy-stat"><span>旅人累計里程</span><strong id="buddy-total-km">0.0 km</strong></div>
       </div>
