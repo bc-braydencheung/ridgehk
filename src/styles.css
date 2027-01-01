@@ -4164,6 +4164,30 @@ select,
   color: #fecaca;
 }
 
+.buddy-home-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.buddy-home-select {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(183, 211, 196, 0.35);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.buddy-home-select option {
+  background: #173b2d;
+  color: #ffffff;
+}
+
 .buddy-state-pill {
   font-size: 0.8rem;
   color: #a7f3d0;

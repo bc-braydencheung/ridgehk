@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const ASSETS = path.join(PUB, 'assets');
 const SITE_ORIGIN = 'https://ridgehk.org';
-const ASSET_V = '20270101a';
+const ASSET_V = '20270101b';
 
 const ENROUTE_MAP = {
   '9': { label: '城巴 9 號', path: 'CTB/9/O/1/0' },
@@ -1484,6 +1484,8 @@ const buddyTrailsData = trails.map((t) => {
   }
   const firstRouteKey = (t.transport?.enrouteRoutes || [])[0];
   const transit = firstRouteKey && ENROUTE_MAP[firstRouteKey] ? ENROUTE_MAP[firstRouteKey] : null;
+  const lat = Number((t.center ? t.center[1] : (prof[0]?.lat ?? 22.32)).toFixed(4));
+  const lon = Number((t.center ? t.center[0] : (prof[0]?.lon ?? 114.17)).toFixed(4));
   return {
     slug: t.slug,
     title: t.displayTitle,
@@ -1493,6 +1495,8 @@ const buddyTrailsData = trails.map((t) => {
     km: Number((t.officialLenKm || t.computedLenKm || 0).toFixed(1)),
     ascentM: Math.round(t.ascentM || 0),
     maxElevM: Math.round(t.maxElevM || 0),
+    lat,
+    lon,
     profile: compactProf,
     transit,
   };
@@ -1516,9 +1520,13 @@ const buddyHtml = layout({
       <div class="buddy-id-wrap">
         <span class="buddy-lv" id="buddy-level-badge">Lv.1 · 山野見習旅人</span>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <h2 id="buddy-name-display" style="margin:0;font-size:1.35rem;color:#fff;">山脊旅人 · 阿嶺</h2>
+          <h2 id="buddy-name-display" style="margin:0;font-size:1.35rem;color:#fff;">阿動</h2>
           <button type="button" class="buddy-mini-btn" id="btn-buddy-rename">改名</button>
           <button type="button" class="buddy-mini-btn danger" id="btn-buddy-reset">重置旅人</button>
+        </div>
+        <div class="buddy-home-row">
+          <label for="buddy-home-select" style="font-size:0.75rem;color:#b7d3c4;">家的位置：</label>
+          <select id="buddy-home-select" class="buddy-home-select" aria-label="選擇阿動家的位置"></select>
         </div>
         <span class="buddy-state-pill" id="buddy-state-pill">準備中…</span>
       </div>
