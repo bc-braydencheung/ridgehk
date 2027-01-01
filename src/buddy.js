@@ -89,7 +89,15 @@
 
   function estimateRideSec(home, trail) {
     const distKm = haversineKm(home.lat, home.lon, trail.lat || 22.32, trail.lon || 114.17);
-    const mins = Math.max(15, Math.min(75, Math.round(12 + distKm * 2.1)));
+    const homeOnHki = home.id === 'cwb' || (home.lat < 22.295 && home.lon > 114.11);
+    const trailOnHki = trail.region === '香港島';
+    const homeOnLantau = home.id === 'tung-chung';
+    const trailOnLantau = trail.region === '大嶼山' || trail.region === '離島';
+    let extraMin = 0;
+    if (homeOnHki !== trailOnHki) extraMin += 16; // Cross-harbour tunnel + transfer
+    if (homeOnLantau !== trailOnLantau) extraMin += 18; // Lantau Link / Tung Chung / NLB transfer
+    if (trail.region === '西貢' && home.id !== 'tko') extraMin += 15; // Sai Kung town transfer
+    const mins = Math.max(18, Math.min(125, Math.round(12 + distKm * 3.1 + extraMin)));
     return mins * 60;
   }
 
@@ -101,8 +109,8 @@
     } catch {}
   }
 
-  function addLog(tag, text) {
-    const now = new Date();
+  function addLog(tag, text, atMs = null) {
+    const now = atMs ? new Date(atMs) : new Date();
     const ymd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
     state.logs.unshift({ date: ymd, ts: hm, tag, text });
@@ -1858,108 +1866,135 @@
   // ---- REAL-TIME SYNCED 3-PHASE SIMULATION (waiting_bus -> riding_bus -> hiking) ----
   let lastTick = performance.now();
   let lastPersistMs = Date.now();
-  function advanceTripBySeconds(deltaSec) {
+  function advanceTripBySeconds(deltaSec, startMs = null) {
     if (!state.trip) return;
     const trail = TRAILS.find((t) => t.slug === state.trip.slug) || TRAILS[0];
     const trip = state.trip;
     if (!trip.phase) trip.phase = 'hiking';
+    const homeHub = HOME_HUBS.find((h) => h.id === trip.homeId) || getHomeHub();
+    const realRideSec = estimateRideSec(homeHub, trail);
+    if (!trip.rideDurSec || (trip.rideDurSec <= 900 && realRideSec > 1200)) {
+      trip.rideDurSec = realRideSec;
+    }
     let rem = deltaSec;
+    let cursorMs = startMs ? Number(startMs) : null;
 
     while (rem > 0 && state.trip) {
       if (trip.phase === 'walking_to_stop') {
         const left = Math.max(0, (trip.walkDurSec || 360) - (trip.phaseElapsedSec || 0));
         if (rem >= left) {
           rem -= left;
+          if (cursorMs !== null) cursorMs += left * 1000;
           trip.phase = trip.transit ? 'waiting_bus' : 'riding_bus';
           trip.phaseElapsedSec = 0;
           const tLabel = trip.transit ? trip.transit.label : '郊野巴士';
           say(`行到${trip.homeStop || '車站'}啦！等緊 ${tLabel}！`, 5000);
-          addLog('到站', `步行抵達「${trip.homeStop || '車站'}」，等候「${tLabel}」（實時同步倒數）。`);
+          addLog('到站', `步行抵達「${trip.homeStop || '車站'}」，等候「${tLabel}」（實時同步倒數）。`, cursorMs);
           saveState();
           renderAllUI();
         } else {
           trip.phaseElapsedSec = (trip.phaseElapsedSec || 0) + rem;
+          if (cursorMs !== null) cursorMs += rem * 1000;
           rem = 0;
         }
       } else if (trip.phase === 'waiting_bus') {
         const left = Math.max(0, (trip.waitDurSec || 60) - (trip.phaseElapsedSec || 0));
         if (rem >= left) {
           rem -= left;
+          if (cursorMs !== null) cursorMs += left * 1000;
           trip.phase = 'riding_bus';
           trip.phaseElapsedSec = 0;
           const tLabel = trip.transit ? trip.transit.label : '郊野巴士';
           say(`上咗 ${tLabel}！由${trip.homeName || '屯門市中心'}坐車去「${trail.startTc}」！`, 5500);
-          addLog('上車', `登上「${tLabel}」，前往起點「${trail.startTc}」（實時車程約 ${Math.round((trip.rideDurSec || 900) / 60)} 分鐘）。`);
+          addLog('上車', `登上「${tLabel}」，前往起點「${trail.startTc}」（預計車程約 ${Math.round(trip.rideDurSec / 60)} 分鐘）。`, cursorMs);
           saveState();
           renderAllUI();
         } else {
           trip.phaseElapsedSec = (trip.phaseElapsedSec || 0) + rem;
+          if (cursorMs !== null) cursorMs += rem * 1000;
           rem = 0;
         }
       } else if (trip.phase === 'riding_bus') {
-        const left = Math.max(0, (trip.rideDurSec || 900) - (trip.phaseElapsedSec || 0));
+        const left = Math.max(0, trip.rideDurSec - (trip.phaseElapsedSec || 0));
         if (rem >= left) {
           rem -= left;
+          if (cursorMs !== null) cursorMs += left * 1000;
           trip.phase = 'hiking';
           trip.phaseElapsedSec = 0;
           trip.progress = 0;
           say(`落車起步！由「${trail.startTc}」踏上「${trail.title}」！`, 5500);
-          addLog('起步', `落車抵達起點「${trail.startTc}」，正式按真實步速踏上「${trail.title}」！`);
+          addLog('起步', `落車抵達起點「${trail.startTc}」，正式按真實步速踏上「${trail.title}」！`, cursorMs);
           saveState();
           renderAllUI();
         } else {
           trip.phaseElapsedSec = (trip.phaseElapsedSec || 0) + rem;
+          if (cursorMs !== null) cursorMs += rem * 1000;
           rem = 0;
         }
       } else if (trip.phase === 'hiking') {
         // hiking phase
         const hikeSec = trip.hikeDurSec || Math.max(1800, Math.round(((trail.km / 3.5) + (trail.ascentM / 600)) * 3600));
         const speedBonus = state.gear.poles ? 1.12 : 1;
-        const leftHike = Math.max(0, hikeSec - (trip.phaseElapsedSec || 0));
+        const prevElapsed = trip.phaseElapsedSec || 0;
+        const leftHike = Math.max(0, hikeSec - prevElapsed);
         const stepHike = rem * speedBonus;
-        if (stepHike >= leftHike) {
-          rem = Math.max(0, (stepHike - leftHike) / speedBonus);
-          trip.phaseElapsedSec = 0;
-          trip.progress = 1;
-          trip.phase = 'returning_bus';
-          say(`完成「${trail.title}」！喺終點坐回程車返${trip.homeName || '屯門市中心'}！`, 6000);
-          addLog('完賽回程', `安全抵達終點「${trail.finishTc}」，完成「${trail.title}」（${trail.km.toFixed(1)} km，+${trail.ascentM} m），登上回程車返回「${trip.homeName || '屯門市中心'}」（車程約 ${Math.round((trip.rideDurSec || 900) / 60)} 分鐘）。`);
-          saveState();
-          renderAllUI();
-        } else {
-          trip.phaseElapsedSec = (trip.phaseElapsedSec || 0) + stepHike;
-          trip.progress = Math.min(1, trip.phaseElapsedSec / hikeSec);
-          rem = 0;
+        const actualAdvance = Math.min(stepHike, leftHike);
+        const newElapsed = prevElapsed + actualAdvance;
 
-          const sample = sampleProfile(trail, trip.progress);
-          const mIdx = trip.progress >= 0.75 ? 2 : trip.progress >= 0.5 ? 1 : trip.progress >= 0.25 ? 0 : -1;
-          if (mIdx > trip.lastMilestoneIdx) {
+        // Record any crossed milestones (25%, 50%, 75%) at their exact chronological timestamps!
+        const thresholds = [0.25, 0.5, 0.75];
+        for (let mIdx = 0; mIdx < thresholds.length; mIdx++) {
+          const thSec = hikeSec * thresholds[mIdx];
+          if (mIdx > trip.lastMilestoneIdx && newElapsed >= thSec) {
             trip.lastMilestoneIdx = mIdx;
+            const mWallSec = Math.max(0, (thSec - prevElapsed) / speedBonus);
+            const mAtMs = cursorMs !== null ? cursorMs + mWallSec * 1000 : null;
+            const sample = sampleProfile(trail, thresholds[mIdx]);
             if (mIdx === 0) {
               say('經過首段山徑，風景好開揚！', 4500);
-              addLog('途中', `行至 ${sample.distKm.toFixed(1)} km（海拔 ${Math.round(sample.elevM)} m），調整呼吸繼續上山。`);
+              addLog('途中', `行至 ${sample.distKm.toFixed(1)} km（海拔 ${Math.round(sample.elevM)} m），調整呼吸繼續上山。`, mAtMs);
             } else if (mIdx === 1) {
               say('過咗半程！喺避雨亭飲啖水先', 4500);
-              addLog('補給', `抵達「${trail.title}」半程（海拔 ${Math.round(sample.elevM)} m），稍作補水休息。`);
+              addLog('補給', `抵達「${trail.title}」半程（海拔 ${Math.round(sample.elevM)} m），稍作補水休息。`, mAtMs);
             } else if (mIdx === 2) {
               say(`接近最高點 ${trail.maxElevM}m！影張山脊相！`, 4800);
-              addLog('登頂', `登上「${trail.title}」高點（最高 ${trail.maxElevM} m），拍下山脊風景紀錄！`);
+              addLog('登頂', `登上「${trail.title}」高點（最高 ${trail.maxElevM} m），拍下山脊風景紀錄！`, mAtMs);
             }
             saveState();
           }
         }
+
+        if (stepHike >= leftHike) {
+          const usedWallSec = leftHike / speedBonus;
+          rem = Math.max(0, rem - usedWallSec);
+          if (cursorMs !== null) cursorMs += usedWallSec * 1000;
+          trip.phaseElapsedSec = 0;
+          trip.progress = 1;
+          trip.phase = 'returning_bus';
+          say(`完成「${trail.title}」！喺終點坐回程車返${trip.homeName || '屯門市中心'}！`, 6000);
+          addLog('完賽回程', `安全抵達終點「${trail.finishTc}」，完成「${trail.title}」（${trail.km.toFixed(1)} km，+${trail.ascentM} m），登上回程車返回「${trip.homeName || '屯門市中心'}」（車程約 ${Math.round(trip.rideDurSec / 60)} 分鐘）。`, cursorMs);
+          saveState();
+          renderAllUI();
+        } else {
+          trip.phaseElapsedSec = newElapsed;
+          trip.progress = Math.min(1, trip.phaseElapsedSec / hikeSec);
+          if (cursorMs !== null) cursorMs += rem * 1000;
+          rem = 0;
+        }
       } else if (trip.phase === 'returning_bus') {
-        const left = Math.max(0, (trip.rideDurSec || 900) - (trip.phaseElapsedSec || 0));
+        const left = Math.max(0, trip.rideDurSec - (trip.phaseElapsedSec || 0));
         if (rem >= left) {
           rem -= left;
+          if (cursorMs !== null) cursorMs += left * 1000;
           trip.phase = 'walking_home';
           trip.phaseElapsedSec = 0;
           say(`返到${trip.homeName || '屯門市中心'}落車啦！行路返屋企沖涼休息！`, 5500);
-          addLog('返抵社區', `回程車抵達「${trip.homeName || '屯門市中心'}」，落車步行返屋企。`);
+          addLog('返抵社區', `回程車抵達「${trip.homeName || '屯門市中心'}」，落車步行返屋企。`, cursorMs);
           saveState();
           renderAllUI();
         } else {
           trip.phaseElapsedSec = (trip.phaseElapsedSec || 0) + rem;
+          if (cursorMs !== null) cursorMs += rem * 1000;
           rem = 0;
         }
       } else {
@@ -1967,6 +2002,8 @@
         const left = Math.max(0, (trip.walkDurSec || 360) - (trip.phaseElapsedSec || 0));
         if (rem >= left) {
           rem -= left;
+          if (cursorMs !== null) cursorMs += left * 1000;
+          const finishMs = cursorMs !== null ? cursorMs : Date.now();
           state.completed.unshift({
             slug: trail.slug,
             title: trail.title,
@@ -1974,26 +2011,27 @@
             km: trail.km,
             ascentM: trail.ascentM,
             maxElevM: trail.maxElevM,
-            date: new Date().toISOString().slice(0, 10),
+            date: new Date(finishMs).toISOString().slice(0, 10),
             temp: trip.weather ? trip.weather.temp : 22,
           });
           const restHours = Math.max(4, Math.min(8, Math.round(3 + trail.km * 0.45)));
-          state.restUntilMs = Date.now() + restHours * 3600 * 1000;
+          state.restUntilMs = finishMs + restHours * 3600 * 1000;
           state.lastFinishedTitle = trail.title;
           const lostKg = Math.max(0.25, Math.min(1.2, Number((trail.km * 0.06 + trail.ascentM * 0.0008).toFixed(2))));
           state.weightKg = Math.max(MIN_WEIGHT_KG, Number(((state.weightKg || DEFAULT_WEIGHT_KG) - lostKg).toFixed(2)));
-          state.lastWeightSyncMs = Date.now();
+          state.lastWeightSyncMs = finishMs;
           const homeName = trip.homeName || getHomeHub().name;
           state.trip = null;
           saveState();
           const wakeDt = new Date(state.restUntilMs);
           const wakeStr = `${String(wakeDt.getHours()).padStart(2, '0')}:${String(wakeDt.getMinutes()).padStart(2, '0')}`;
           say(`安全返到${homeName}屋企！今次行山輕咗 ${lostKg.toFixed(2)} kg（現 ${state.weightKg.toFixed(1)} kg），沖涼休養 ${restHours} 小時！`, 7000);
-          addLog('返家休養', `安全返抵「${homeName}」屋企，帶返「${trail.title}」明信片！今次行山減重 ${lostKg.toFixed(2)} kg（現 ${state.weightKg.toFixed(1)} kg），沖涼拉筋休養約 ${restHours} 小時（預計 ${wakeStr} 恢復）。`);
+          addLog('返家休養', `安全返抵「${homeName}」屋企，帶返「${trail.title}」明信片！今次行山減重 ${lostKg.toFixed(2)} kg（現 ${state.weightKg.toFixed(1)} kg），沖涼拉筋休養約 ${restHours} 小時（預計 ${wakeStr} 恢復）。`, finishMs);
           if (elBuddyState) elBuddyState.textContent = `返家休養中 · 預計 ${wakeStr} 恢復`;
           renderAllUI();
         } else {
           trip.phaseElapsedSec = (trip.phaseElapsedSec || 0) + rem;
+          if (cursorMs !== null) cursorMs += rem * 1000;
           rem = 0;
         }
       }
@@ -2294,8 +2332,9 @@
   if (state.trip && (state.trip.lastSyncMs || state.trip.startedAt)) {
     const trail = TRAILS.find((t) => t.slug === state.trip.slug);
     if (trail) {
-      const awaySec = Math.max(0, (Date.now() - (state.trip.lastSyncMs || state.trip.startedAt)) / 1000);
-      if (awaySec > 1) advanceTripBySeconds(awaySec);
+      const syncBaseMs = state.trip.lastSyncMs || state.trip.startedAt;
+      const awaySec = Math.max(0, (Date.now() - syncBaseMs) / 1000);
+      if (awaySec > 1) advanceTripBySeconds(awaySec, syncBaseMs);
       if (state.trip) {
         state.trip.lastSyncMs = Date.now();
         saveState();
