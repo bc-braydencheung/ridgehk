@@ -811,21 +811,24 @@
       ctx.fill();
     }
 
-    // Destination signpost on right
+    // Destination signpost on right (auto-sized so text NEVER overflows!)
     const destLabel = isGoingHome ? `返回：${trip.homeName || '屯門市中心'}屋企` : `前往：${trip.homeStop || '車站'}`;
+    ctx.font = '700 13px "Noto Sans TC", sans-serif';
+    const signW = Math.min(300, Math.max(150, ctx.measureText(destLabel).width + 28));
+    const signX = W - signW - 18;
+    const poleX = signX + signW / 2;
     ctx.fillStyle = '#0f261d';
     ctx.strokeStyle = isGoingHome ? '#fbbf24' : '#34d399';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(W - 224, walkY - 76, 198, 34, 8) : ctx.rect(W - 224, walkY - 76, 198, 34);
+    ctx.roundRect ? ctx.roundRect(signX, walkY - 76, signW, 34, 8) : ctx.rect(signX, walkY - 76, signW, 34);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#ecfdf5';
-    ctx.font = '700 13px "Noto Sans TC", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(destLabel.slice(0, 16), W - 125, walkY - 54);
+    ctx.fillText(destLabel, poleX, walkY - 54, signW - 18);
     ctx.fillStyle = '#94a3b8';
-    ctx.fillRect(W - 128, walkY - 42, 5, 42);
+    ctx.fillRect(poleX - 2.5, walkY - 42, 5, 42);
 
     // Animated walking hiker!
     const hx = W * 0.22 + ratio * (W * 0.46);
@@ -936,21 +939,24 @@
       const bounce = Math.sin(sec * 18) * 1.6;
       drawHkVehicle(ctx, busX, roadY + 18 + bounce, brand, sec, true);
 
-      // Destination sign ahead on right
+      // Destination sign ahead on right (auto-sized so text NEVER overflows!)
+      const destTxt = isReturning ? `返屋企：${trip.homeName || '屯門市中心'}` : `前往：${activeTrail.startTc}`;
+      ctx.font = '700 13px "Noto Sans TC", sans-serif';
+      const signW = Math.min(280, Math.max(146, ctx.measureText(destTxt).width + 28));
+      const signX = W - signW - 18;
+      const poleX = signX + signW / 2;
       ctx.fillStyle = '#0f261d';
       ctx.strokeStyle = '#34d399';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect ? ctx.roundRect(W - 188, roadY - 78, 162, 34, 8) : ctx.rect(W - 188, roadY - 78, 162, 34);
+      ctx.roundRect ? ctx.roundRect(signX, roadY - 78, signW, 34, 8) : ctx.rect(signX, roadY - 78, signW, 34);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#ecfdf5';
-      ctx.font = '700 13px "Noto Sans TC", sans-serif';
       ctx.textAlign = 'center';
-      const destTxt = isReturning ? `返屋企：${trip.homeName || '屯門市中心'}` : `前往：${activeTrail.startTc}`;
-      ctx.fillText(destTxt.slice(0, 15), W - 107, roadY - 56);
+      ctx.fillText(destTxt, poleX, roadY - 56, signW - 18);
       ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(W - 110, roadY - 44, 5, 44);
+      ctx.fillRect(poleX - 2.5, roadY - 44, 5, 44);
 
       const rem = Math.max(0, trip.rideDurSec - trip.phaseElapsedSec);
       const rideBanner = isReturning
@@ -1624,11 +1630,11 @@
     }
     ctx.restore();
 
-    // Floating speech bubble
+    // Floating speech bubble (clamped & maxWidth-bounded so text NEVER overflows!)
     if (speechText && performance.now() < speechUntil) {
       ctx.save();
-      ctx.font = '600 15px "Noto Sans TC", sans-serif';
-      const tw = ctx.measureText(speechText).width + 22;
+      ctx.font = '600 14px "Noto Sans TC", sans-serif';
+      const tw = Math.min(960 - 32, ctx.measureText(speechText).width + 26);
       const bx = Math.max(-x + 16, Math.min(960 - x - tw - 16, -tw / 2));
       const by = -86;
       ctx.fillStyle = 'rgba(13, 35, 27, 0.92)';
@@ -1640,7 +1646,7 @@
       ctx.stroke();
       ctx.fillStyle = '#fff9f0';
       ctx.textAlign = 'center';
-      ctx.fillText(speechText, bx + tw / 2, by + 20);
+      ctx.fillText(speechText, bx + tw / 2, by + 20, tw - 22);
       ctx.restore();
     }
 
